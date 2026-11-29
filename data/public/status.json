@@ -3,22 +3,22 @@
     "title": "Ops-Hub // Personal Operations Console",
     "author": "Leo (insistgang)",
     "version": "2.0.0",
-    "last_synced": "2026-11-28 21:00:14",
+    "last_synced": "2026-11-29 09:13:03",
     "sync_mode": "Level 2 Real Probe (Zero Mock)",
     "github_repo": "https://github.com/insistgang/ops-hub",
     "sanitized": true,
-    "sanitized_at": "2026-11-28 21:00:14",
+    "sanitized_at": "2026-11-29 09:13:03",
     "sanitize_note": "公开版保留投递阶段，已移除备注、简历文件名、同事真名、内网地址与本地路径。"
   },
   "topology": {
-    "timestamp": "2026-11-28 21:00:14",
+    "timestamp": "2026-11-29 09:13:03",
     "mac": {
       "device": "MacBook Air (Apple M5, 16GB)",
       "ip": "100.86.x.x",
       "role": "移动生产力中枢 // 图书馆深度工作主场",
-      "battery": "50%",
-      "power_state": "Discharging (Battery)",
-      "load_avg": "3.23 4.62 5.33",
+      "battery": "80%",
+      "power_state": "Charging",
+      "load_avg": "11.29 7.49 7.36",
       "status": "Online",
       "services": [
         "Ops-Hub Console",
@@ -475,13 +475,13 @@
       "type": "exam",
       "target_date": "2026-12-12",
       "status": "日常积累与听力专项",
-      "next_action": "考前 14 天 · 核心考纲高频词汇与听力真题精听",
+      "next_action": "考前 13 天 · 核心考纲高频词汇与听力真题精听",
       "priority": "Medium",
-      "days_left": 14
+      "days_left": 13
     }
   ],
   "daily_checks": {
-    "date": "2026-11-28",
+    "date": "2026-11-29",
     "checks": {
       "起了": false,
       "动了": false,
@@ -752,6 +752,15 @@
       },
       {
         "date": "2026-11-27",
+        "checks": {
+          "起了": false,
+          "动了": false,
+          "写了": false,
+          "关了": false
+        }
+      },
+      {
+        "date": "2026-11-28",
         "checks": {
           "起了": false,
           "动了": false,
