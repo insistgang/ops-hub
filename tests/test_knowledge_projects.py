@@ -342,6 +342,31 @@ class FinanceDirectoryTest(unittest.TestCase):
         self.assertEqual(result["file"], "06-Growth/Finance/2026-11-financial-review.md")
         self.assertEqual(result["month"], "2026-11")
 
+    def test_empty_current_directory_does_not_block_legacy_reports(self):
+        (self.root / "03-Growth" / "Finance").mkdir(parents=True)
+        finance = self.root / "06-Growth" / "Finance"
+        finance.mkdir(parents=True)
+        (finance / "2026-11-financial-review.md").write_text(self.REVIEW, encoding="utf-8")
+
+        result = knowledge_source.parse_finance(self.root)
+
+        self.assertEqual(result["file"], "06-Growth/Finance/2026-11-financial-review.md")
+
+    def test_empty_override_does_not_block_finance_home(self):
+        override = self.root / "empty-override"
+        override.mkdir()
+        (override / "2026-12-financial-review.md").mkdir()
+        finance = self.root / "finance-home"
+        finance.mkdir()
+        (finance / "2026-11-financial-review.md").write_text(self.REVIEW, encoding="utf-8")
+
+        with patch.dict(os.environ, {"OPS_FINANCE_DIR": str(override)}), \
+                patch.object(knowledge_source, "FINANCE_HOME", finance), \
+                patch.object(knowledge_source, "KNOWLEDGE_DIR", self.root):
+            result = knowledge_source.parse_finance(self.root)
+
+        self.assertEqual(result["file"], "finance/2026-11-financial-review.md")
+
     def test_standalone_finance_home_is_preferred(self):
         """财务材料 2026-11-22 迁到个人工具项目，OPS_FINANCE_DIR 指向真源时优先使用。"""
         finance = self.root / "finance-home"

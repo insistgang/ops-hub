@@ -863,9 +863,7 @@ def _finalize_project_items(gathered: list[dict]) -> tuple[list[dict], list[str]
 # 知识库 03-Growth/Finance 保留软链接，旧编号 06-Growth 作为历史回退。
 # --------------------------------------------------------------------------
 
-FINANCE_HOME = Path(
-    os.environ.get("OPS_FINANCE_DIR") or "~/Desktop/个人工具/finance"
-).expanduser()
+FINANCE_HOME = Path("~/Desktop/个人工具/finance").expanduser()
 FINANCE_DIRS = (Path("03-Growth") / "Finance", Path("06-Growth") / "Finance")
 FINANCE_FILE_RE = re.compile(r"^(\d{4})-(\d{2})-(?:financial?-review|finance-review)")
 FINANCE_ROW_RE = re.compile(r"^\|(.+)\|\s*$")
@@ -877,7 +875,7 @@ def _latest_finance_file(finance_dir: Path) -> Path | None:
     candidates: list[tuple[str, Path]] = []
     for entry in finance_dir.glob("*.md"):
         match = FINANCE_FILE_RE.match(entry.name)
-        if match:
+        if match and entry.is_file():
             candidates.append((f"{match.group(1)}-{match.group(2)}", entry))
     if not candidates:
         return None
@@ -885,34 +883,33 @@ def _latest_finance_file(finance_dir: Path) -> Path | None:
     return candidates[0][1]
 
 
-def _finance_root(knowledge_dir: Path) -> tuple[Path | None, str]:
-    """定位财务复盘目录，返回 (目录, 公开输出用的路径前缀)。
-
-    顺序：OPS_FINANCE_DIR → 财务项目真源（仅默认知识库根时启用）→ 知识库
-    03-Growth/Finance 软链接 → 旧编号 06-Growth/Finance。
-    """
+def _finance_roots(knowledge_dir: Path) -> list[tuple[Path, str]]:
+    """按优先级返回待查目录及其公开路径前缀。"""
+    roots = []
     override = os.environ.get("OPS_FINANCE_DIR")
     if override:
-        candidate = Path(override).expanduser()
-        if candidate.is_dir():
-            return candidate, "finance"
-    if knowledge_dir == KNOWLEDGE_DIR and FINANCE_HOME.is_dir():
-        return FINANCE_HOME, "finance"
-    for candidate in FINANCE_DIRS:
-        if (knowledge_dir / candidate).is_dir():
-            return knowledge_dir / candidate, candidate.as_posix()
-    return None, ""
+        roots.append((Path(override).expanduser(), "finance"))
+    if knowledge_dir == KNOWLEDGE_DIR:
+        roots.append((FINANCE_HOME, "finance"))
+    roots.extend((knowledge_dir / candidate, candidate.as_posix()) for candidate in FINANCE_DIRS)
+    return roots
 
 
 def parse_finance(knowledge_dir: Path = KNOWLEDGE_DIR) -> dict:
-    """抽取最近一份月度财务复盘的核心数字。只读，不推断、不改写口径。"""
-    root, label_prefix = _finance_root(knowledge_dir)
-    if root is None:
+    """抽取首个有复盘的目录中最近一份复盘的核心数字。只读，不改写口径。"""
+    first_existing = None
+    for root, label_prefix in _finance_roots(knowledge_dir):
+        if not root.is_dir():
+            continue
+        if first_existing is None:
+            first_existing = root
+        path = _latest_finance_file(root)
+        if path is not None:
+            break
+    else:
+        if first_existing is not None:
+            raise KnowledgeSourceError(f"{first_existing} 下没有 YYYY-MM-*-review.md")
         raise KnowledgeSourceError(f"缺少财务复盘目录：{knowledge_dir / FINANCE_DIRS[0]}")
-
-    path = _latest_finance_file(root)
-    if path is None:
-        raise KnowledgeSourceError(f"{root} 下没有 YYYY-MM-*-review.md")
 
     text = _read(path)
     month = FINANCE_FILE_RE.match(path.name).group(0)[:7]
