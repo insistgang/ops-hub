@@ -1,6 +1,6 @@
 {
   "available": true,
-  "generated_at": "2026-11-29T09:13:03+08:00",
+  "generated_at": "2026-11-29T21:00:13+08:00",
   "today": "2026-11-29",
   "warnings": [
     "缺少 2026-11-29 的今日计划，已回退到 2026-11-22"
@@ -120,19 +120,6 @@
       },
       {
         "kind": "node",
-        "date": "2026-11-30 12:00",
-        "type": "学工/填表",
-        "title": "2026 年国内外学术、技术、研究生会议/论坛参会情况统计表",
-        "decision": "2026-11-30 上午",
-        "status": "活跃",
-        "day_basis": "单日",
-        "date_precision": "day",
-        "effective_date": "2026-11-30",
-        "days_left": 1,
-        "impact": "学委朱沙政 11/27 17:38 群发通知：请 2026 年参与过国内外学术、技术、研究生会议/论坛的同学完成群内表格（本人含 11/19--11/20 湖州论坛），下周一 12:00 截止"
-      },
-      {
-        "kind": "node",
         "date": "2026-12-01",
         "type": "到期",
         "title": "豆包会员续费评估（实际到期 2026-12-15）",
@@ -143,19 +130,6 @@
         "effective_date": "2026-12-01",
         "days_left": 2,
         "impact": "费用与归属待补"
-      },
-      {
-        "kind": "node",
-        "date": "2026-12-02",
-        "type": "业务拜访",
-        "title": "赴另一业务的客户地址谈业务",
-        "decision": "—",
-        "status": "活跃",
-        "day_basis": "单日",
-        "date_precision": "day",
-        "effective_date": "2026-12-02",
-        "days_left": 3,
-        "impact": "2026-11-26 本人确认：下周三（12/02）需前往另一业务的客户地址谈业务，地址向同事 G的老板从雷问得（尚未取得具体地址）"
       },
       {
         "kind": "node",
@@ -283,6 +257,11 @@
         "trigger": "每周日 20:00",
         "title": "周复盘",
         "note": "weekly-review 技能"
+      },
+      {
+        "trigger": "每周日",
+        "title": "全量 harness 更新至最新版本",
+        "note": "2026-11-29 本人新增：每周日检查并将本机全部 AI 编程 harness 升级至最新版本（可触发 harness-upgrade 技能执行 scripts/harness_scan.sh 与 scripts/harness_update.sh；不占用 WIP 位，今日 11/29 已完成升级）"
       },
       {
         "trigger": "每周一 08:00",
