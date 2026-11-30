@@ -17,12 +17,13 @@
   - **验证**：`projects` 恢复 12 条（8 条当前主线 + 4 条项目索引）、`finance` 恢复 2026-11 月度复盘，`warnings` 为空，公开产物无本地绝对路径泄露；新增 10 项回归测试（归档结构解析、结构优先级、旧结构回退、缺失总览告警、财务目录迁移）。
   - **发布**：修复提交 `cfb7e0b` 已推送 `origin/main`；`ops sync --all` 全链路成功，阿里云 `9074115` 已发布并通过线上核验 37/37，GitHub Pages 镜像与阿里云主站 `data/public/knowledge.json` 均恢复 `projects: 12 / finance: 2026-11`；账本 asOf 2026-11-21，无新数据无需发布。
 
+- **2026-11-20 · 私有日报接入今日页**：按北京时间实时读本机计划、四象限全文及硬节点台账，支持按日查看已生成的报告并提示缺失。手机 H5 复用同一组件，通过独立回环后端接入 Tailscale Serve，仅允许本机所属账号访问。历史雷达快照与 WorkBuddy 执行回执尚未接入。
+
 ## 最新线上验证
 
 - 2026-11-22 09:52 · 阿里云主站 `https://ops.insistgang.top/data/public/knowledge.json`：`generated_at=2026-11-22T09:51:21+08:00`，`projects=12`（`04-Resources/Archive/项目管理`）、`finance=2026-11`、`warnings=[]`，线上核验 37/37 通过。
 - 2026-11-22 09:52 · GitHub Pages 镜像 `https://insistgang.top/ops-hub/data/public/knowledge.json`：`generated_at=2026-11-22T09:51:21+08:00`，`projects=12`、`finance=2026-11`，与阿里云主站一致。
 - 2026-11-22 09:52 · 财务账本 `https://finance.insistgang.top/data/financial_data.json`：`asOf=2026-11-21`，11 月流水已逐日去重，无需发布。
-
 - **2026-11-18 · v2.0 全栈瘦身与模块化重构**：
   - **清理冗余与体积暴降**：清理 `.tmp/`（17 MB 历史调试残留）、`docs/superpowers/` 一次性计划、`PRD_REVIEW.md`、退役的 `weight_challenge` 死代码及 VitaFlow 12 个旧独立启动/迁移脚本与冗余 `.ttf` 字体；`vitaflow/build-html.mjs` 剥离 FA4/FA5 重复兼容段与 TTF 内联，`vitaflow/native-workspace.css` 从 **3.2 MB 降至 484 KB（-85%）**，`schedule-system-2.0.html` 从 **3.8 MB 降至 1.1 MB（-71%）**；VitaFlow 18 项测试统一收拢至 `vitaflow/tests/`。
   - **前后端同源模块化重构**：新增前端公共底座 `js/core.js` 与算力模块 `js/compute.js`，`js/app.js` 瘦身约 30% 并移除 `index.html` 内联事件；新增后端公共底座 `scripts/ops_common.py` 与 `scripts/cli_commands.py`，`ops` 入口收敛为纯声明式路由，前后端任务分流关键词由单测强制同源对齐。

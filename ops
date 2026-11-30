@@ -14,7 +14,7 @@ ops: Ops-Hub 个人数字化运营工作总台 CLI 入口（纯 Python 3 标准�
   ops finance                   同步日记个人实付消费至财务账本并发布
   ops sync-service <status|deploy|nginx-diff|nginx-install>  核对/部署阿里云 VitaFlow 同步服务与 nginx 路由
   ops quota                     查看 AI 额度快照与早停判定
-  ops serve [--port 3000]       启动仅监听 127.0.0.1 的本地 Web 预览
+  ops serve [--port 3000]       启动本地总台与私有日报
   ops schedule <install|status|uninstall>  管理 macOS launchd 定时同步服务
 """
 
@@ -63,8 +63,10 @@ def build_parser():
 
     sub.add_parser("memory", help="查看个人记忆与秩序原则")
 
-    p_serve = sub.add_parser("serve", help="本地回环静态 Web 预览服务")
+    p_serve = sub.add_parser("serve", help="本地回环预览与日报服务")
     p_serve.add_argument("--port", type=int, default=3000, help="预览端口 (默认 3000)")
+    p_serve.add_argument("--no-open", action="store_true", help="启动时不打开浏览器")
+    p_serve.add_argument("--private-h5", action="store_true", help="只提供本人 Tailscale 账号可访问的日报 H5")
 
     sub.add_parser("publish", help="发布公开产物到阿里云 ops-hub 站点")
     sub.add_parser("finance", help="同步日记个人消费至财务账本并发布")

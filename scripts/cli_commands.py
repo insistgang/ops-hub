@@ -485,12 +485,35 @@ def cmd_quota(_args):
 
 
 def cmd_serve(args):
+    import daily_reports
+
     port = args.port or 3000
-    print("🌐 正在启动 Ops-Hub Web 总台本地预览（仅监听本机回环 127.0.0.1）...")
-    print(f"👉 访问地址: http://localhost:{port}")
-    webbrowser.open(f"http://localhost:{port}")
+    phone = None
+    if args.private_h5:
+        try:
+            status = json.loads(subprocess.check_output(
+                ["tailscale", "status", "--json"], timeout=5, text=True
+            ))
+            device = status["Self"]
+            host = device["DNSName"].rstrip(".")
+            user = status["User"][str(device["UserID"])]["LoginName"]
+            if status["BackendState"] != "Running" or not host or not user:
+                raise ValueError("没有活跃的 Tailscale 身份")
+            phone = (host, user)
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+            print("无法核实本机 Tailscale 身份，私有 H5 未启动。", file=sys.stderr)
+            sys.exit(1)
+
     try:
-        subprocess.run(["python3", "-m", "http.server", str(port), "--bind", "127.0.0.1"], cwd=str(BASE_DIR))
+        with daily_reports.make_server(port, BASE_DIR, daily_reports.knowledge_source.KNOWLEDGE_DIR, phone=phone) as server:
+            if phone:
+                print(f"私有 H5 后端已监听 127.0.0.1:{port}，仅接受 Tailscale 本人身份。", flush=True)
+            else:
+                url = f"http://localhost:{port}"
+                print(f"Ops-Hub 本机预览与日报：{url}", flush=True)
+                if not args.no_open:
+                    webbrowser.open(url)
+            server.serve_forever()
     except KeyboardInterrupt:
         print("\n👋 Web 预览服务已停止。")
 

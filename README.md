@@ -114,6 +114,10 @@ docs/               # PRD、财务访问说明、云同步说明等
 
 ## 本地开发与验证
 
+运行 `./ops serve` 后，「今日」页可以按日期查看本机计划与四象限全文，以及当前台账的逾期和未来七天节点。界面根据源文件报告产出状态，历史计划按实际日期读取。
+
+手机 H5 使用独立的日报入口。先运行 `./ops serve --port 3001 --private-h5`，再用 `tailscale serve --bg http://127.0.0.1:3001` 将此端口接入私网 HTTPS。用与 Mac 相同的 Tailscale 账号，在手机浏览器访问 Serve 地址下的 `/daily-reports`。此入口只提供日报与页面资源。
+
 ```bash
 node build.mjs           # Rebuild native artifacts after editing VitaFlow/weight/finance sources
 node build.mjs --check   # Verify artifacts match sources; required before committing
