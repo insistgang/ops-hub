@@ -3,22 +3,22 @@
     "title": "Ops-Hub // Personal Operations Console",
     "author": "Leo (insistgang)",
     "version": "2.0.0",
-    "last_synced": "2026-11-30 09:27:45",
+    "last_synced": "2026-11-30 21:00:09",
     "sync_mode": "Level 2 Real Probe (Zero Mock)",
     "github_repo": "https://github.com/insistgang/ops-hub",
     "sanitized": true,
-    "sanitized_at": "2026-11-30 09:27:45",
+    "sanitized_at": "2026-11-30 21:00:09",
     "sanitize_note": "公开版保留投递阶段，已移除备注、简历文件名、同事真名、内网地址与本地路径。"
   },
   "topology": {
-    "timestamp": "2026-11-30 09:27:45",
+    "timestamp": "2026-11-30 21:00:08",
     "mac": {
       "device": "MacBook Air (Apple M5, 16GB)",
       "ip": "100.86.x.x",
       "role": "移动生产力中枢 // 图书馆深度工作主场",
-      "battery": "23%",
+      "battery": "29%",
       "power_state": "Discharging (Battery)",
-      "load_avg": "65.28 25.09 11.93",
+      "load_avg": "12.16 14.75 11.10",
       "status": "Online",
       "services": [
         "Ops-Hub Console",
@@ -30,18 +30,18 @@
       "device": "Windows 性能主机 (i5-12600KF, 32GB, RTX 4070S 12GB)",
       "ip": "100.98.x.x",
       "role": "算力后端 // CUDA 训练 // 批量构建 // 冷备仓库",
-      "status": "Offline",
-      "latency_ms": null,
-      "via": "DERP · tok",
-      "control_online": false,
-      "last_seen": "2026-11-29T06:07:37.1Z",
+      "status": "Online",
+      "latency_ms": 10.3,
+      "via": "DERP · nai",
+      "control_online": true,
+      "last_seen": "",
       "ssh_port": 22,
-      "ssh_active": false,
+      "ssh_active": true,
       "smb_port": 445,
-      "smb_active": false,
+      "smb_active": true,
       "services": [
-        "SSH Remote (Standby)",
-        "SMB Storage (Standby)",
+        "SSH Remote (Active :22)",
+        "SMB Storage (Active :445)",
         "CUDA 12 Compute",
         "Tailscale Mesh"
       ]
@@ -52,7 +52,7 @@
       "role": "边缘感知节点 // 端侧视觉与机器人感知部署",
       "network_type": "局域网 (LAN Only)",
       "status": "Online",
-      "latency_ms": 1.7,
+      "latency_ms": 15.2,
       "via": "",
       "control_online": false,
       "ssh_port": 22,
@@ -64,7 +64,7 @@
         "Edge AI Perception"
       ]
     },
-    "mesh_latency_ms": null,
+    "mesh_latency_ms": 10.3,
     "tailscale_checked": true
   },
   "career_summary": {
