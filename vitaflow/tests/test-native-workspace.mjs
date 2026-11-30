@@ -242,7 +242,12 @@ const brandedVendor = `globalThis.Chart = class {
   destroy() { delete globalThis.Chart.instances[this.id]; }
   resize() { window.getComputedStyle(document.body); }
 };`;
-const chartProbe = fixture({}, {}, built.js.replace(vendorPattern, brandedVendor), true);
+const frozenNow = Date.parse('2026-12-01T04:00:00Z');
+class FrozenDate extends Date {
+  constructor(...args) { super(...(args.length ? args : [frozenNow])); }
+  static now() { return frozenNow; }
+}
+const chartProbe = fixture({}, { Date: FrozenDate }, built.js.replace(vendorPattern, brandedVendor), true);
 for (let i = 0; i < 8 && !chartProbe.api.isReady(); i++) await Promise.resolve();
 assert.ok(chartProbe.context.physicalTrend, 'chart fields must persist on the real window');
 assert.equal(chartProbe.context.physicalTrend.canvas, chartProbe.elements.get('physicalTrendChart'));

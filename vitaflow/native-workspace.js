@@ -7563,6 +7563,10 @@ updateScorePreview: updateScorePreview };
     if (nativeAccounts.includes(view)) openDetail(view);
     else {
       goBack();
+      if (date) {
+        renderCalendar();
+        renderTodoList();
+      }
       document.getElementById(view)?.scrollIntoView({ behavior: 'auto', block: 'start' });
     }
     const resize = () => {
