@@ -6,6 +6,12 @@ const test = require('node:test');
 
 const root = path.join(__dirname, '..');
 const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const OPTIONAL_PRIVATE_ASSETS = new Set([
+  'data/status.js',
+  'data/memory_rules.js',
+  'data/private/knowledge.js',
+  'data/private/weight.js',
+]);
 
 /** index.html 中引用的本地 js/css 资源（外链 CDN、图标不在管辖范围）。 */
 function localAssets(html) {
@@ -40,6 +46,12 @@ function hasGit() {
   }
 }
 
+function missingRequiredAssets(assetList, exists) {
+  return assetList
+    .filter(({ file }) => !exists(file) && !OPTIONAL_PRIVATE_ASSETS.has(file))
+    .map(({ file }) => file);
+}
+
 const assets = localAssets(indexHtml);
 const withQuery = assets.map((url) => {
   const [file, query] = url.split('?');
@@ -54,8 +66,21 @@ test('每个本地资源都带 ?v= 版本号', () => {
 });
 
 test('引用的资源文件真实存在', () => {
-  const absent = withQuery.filter((asset) => !fs.existsSync(path.join(root, asset.file)));
-  assert.deepEqual(absent.map((a) => a.file), [], 'index.html 引用了不存在的文件');
+  const absent = missingRequiredAssets(
+    withQuery,
+    (file) => fs.existsSync(path.join(root, file)),
+  );
+  assert.deepEqual(absent, [], 'index.html 引用了不存在的文件');
+});
+
+test('clean clones may omit ignored private snapshots but still require application assets', () => {
+  const privateAssets = withQuery.filter(({ file }) => OPTIONAL_PRIVATE_ASSETS.has(file));
+  assert.ok(privateAssets.length > 0, 'expected optional private assets in the host page');
+  assert.deepEqual(missingRequiredAssets(privateAssets, () => false), []);
+  assert.deepEqual(
+    missingRequiredAssets([{ file: 'js/required.js' }], () => false),
+    ['js/required.js'],
+  );
 });
 
 test('修改过的前端文件必须同步提升版本号', { skip: hasGit() ? false : '当前目录不是完整 Git 仓库' }, () => {
