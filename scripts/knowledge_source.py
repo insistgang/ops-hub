@@ -26,7 +26,7 @@ from pathlib import Path
 
 # 知识库根目录；可用 OPS_KNOWLEDGE_DIR 覆盖（例如换机器或测试）。
 KNOWLEDGE_DIR = Path(
-    os.environ.get("OPS_KNOWLEDGE_DIR") or "/Users/insistgang/Documents/knowledge"
+    os.environ.get("OPS_KNOWLEDGE_DIR") or Path.home() / "Documents" / "knowledge"
 ).expanduser()
 
 TODAY_PLAN_DIR = Path("01-Daily") / "今日计划"
