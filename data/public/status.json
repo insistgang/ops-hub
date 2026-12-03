@@ -3,22 +3,22 @@
     "title": "Ops-Hub // Personal Operations Console",
     "author": "Leo (insistgang)",
     "version": "2.0.0",
-    "last_synced": "2026-12-02 21:33:08",
+    "last_synced": "2026-12-03 09:00:10",
     "sync_mode": "Level 2 Real Probe (Zero Mock)",
     "github_repo": "https://github.com/insistgang/ops-hub",
     "sanitized": true,
-    "sanitized_at": "2026-12-02 21:33:08",
+    "sanitized_at": "2026-12-03 09:00:10",
     "sanitize_note": "公开版保留投递阶段，已移除备注、简历文件名、同事真名、内网地址与本地路径。"
   },
   "topology": {
-    "timestamp": "2026-12-02 21:33:07",
+    "timestamp": "2026-12-03 09:00:10",
     "mac": {
       "device": "MacBook Air (Apple M5, 16GB)",
       "ip": "100.86.x.x",
       "role": "移动生产力中枢 // 图书馆深度工作主场",
-      "battery": "90%",
-      "power_state": "Discharging (Battery)",
-      "load_avg": "4.43 6.19 5.34",
+      "battery": "58%",
+      "power_state": "Charging",
+      "load_avg": "2.25 2.05 2.00",
       "status": "Online",
       "services": [
         "Ops-Hub Console",
@@ -30,18 +30,18 @@
       "device": "Windows 性能主机 (i5-12600KF, 32GB, RTX 4070S 12GB)",
       "ip": "100.98.x.x",
       "role": "算力后端 // CUDA 训练 // 批量构建 // 冷备仓库",
-      "status": "Offline",
-      "latency_ms": null,
+      "status": "Online",
+      "latency_ms": 579.0,
       "via": "DERP · hkg",
       "control_online": true,
       "last_seen": "",
       "ssh_port": 22,
       "ssh_active": false,
       "smb_port": 445,
-      "smb_active": false,
+      "smb_active": true,
       "services": [
         "SSH Remote (Standby)",
-        "SMB Storage (Standby)",
+        "SMB Storage (Active :445)",
         "CUDA 12 Compute",
         "Tailscale Mesh"
       ]
@@ -52,7 +52,7 @@
       "role": "边缘感知节点 // 端侧视觉与机器人感知部署",
       "network_type": "局域网 (LAN Only)",
       "status": "Online",
-      "latency_ms": 0.3,
+      "latency_ms": 0.6,
       "via": "",
       "control_online": false,
       "ssh_port": 22,
@@ -64,7 +64,7 @@
         "Edge AI Perception"
       ]
     },
-    "mesh_latency_ms": null,
+    "mesh_latency_ms": 579.0,
     "tailscale_checked": true
   },
   "career_summary": {
@@ -475,13 +475,13 @@
       "type": "exam",
       "target_date": "2026-12-12",
       "status": "日常积累与听力专项",
-      "next_action": "考前 10 天 · 核心考纲高频词汇与听力真题精听",
+      "next_action": "考前 9 天 · 核心考纲高频词汇与听力真题精听",
       "priority": "Medium",
-      "days_left": 10
+      "days_left": 9
     }
   ],
   "daily_checks": {
-    "date": "2026-12-02",
+    "date": "2026-12-03",
     "checks": {
       "起了": false,
       "动了": false,
@@ -788,6 +788,15 @@
       },
       {
         "date": "2026-12-01",
+        "checks": {
+          "起了": false,
+          "动了": false,
+          "写了": false,
+          "关了": false
+        }
+      },
+      {
+        "date": "2026-12-02",
         "checks": {
           "起了": false,
           "动了": false,
