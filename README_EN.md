@@ -114,6 +114,10 @@ docs/               # PRD, finance access notes, cloud sync notes, and more
 
 ## Development & verification
 
+Run `./ops serve` to read the full daily plan and quadrants by date from the Today page, alongside overdue items and deadlines in the next seven days. Report status reflects the source files.
+
+For the private mobile page, start `./ops serve --port 3001 --private-h5` and run `tailscale serve --bg http://127.0.0.1:3001` to provide HTTPS inside your tailnet. Open `/daily-reports` at the Serve address in your phone browser while signed into the same Tailscale account as the Mac. This endpoint serves the reports and their page assets only.
+
 ```bash
 node build.mjs           # Rebuild native artifacts after editing VitaFlow/weight/finance sources
 node build.mjs --check   # Verify artifacts match sources; required before committing
