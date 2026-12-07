@@ -3,22 +3,22 @@
     "title": "Ops-Hub // Personal Operations Console",
     "author": "Leo (insistgang)",
     "version": "2.0.0",
-    "last_synced": "2026-12-07 09:35:04",
+    "last_synced": "2026-12-07 21:12:46",
     "sync_mode": "Level 2 Real Probe (Zero Mock)",
     "github_repo": "https://github.com/insistgang/ops-hub",
     "sanitized": true,
-    "sanitized_at": "2026-12-07 09:35:04",
+    "sanitized_at": "2026-12-07 21:12:46",
     "sanitize_note": "公开版保留投递阶段，已移除备注、简历文件名、同事真名、内网地址与本地路径。"
   },
   "topology": {
-    "timestamp": "2026-12-07 09:35:04",
+    "timestamp": "2026-12-07 21:12:46",
     "mac": {
       "device": "MacBook Air (Apple M5, 16GB)",
       "ip": "100.86.x.x",
       "role": "移动生产力中枢 // 图书馆深度工作主场",
-      "battery": "50%",
+      "battery": "63%",
       "power_state": "Discharging (Battery)",
-      "load_avg": "9.34 11.86 10.26",
+      "load_avg": "7.60 3.67 3.19",
       "status": "Online",
       "services": [
         "Ops-Hub Console",
@@ -30,9 +30,9 @@
       "device": "Windows 性能主机 (i5-12600KF, 32GB, RTX 4070S 12GB)",
       "ip": "100.98.x.x",
       "role": "算力后端 // CUDA 训练 // 批量构建 // 冷备仓库",
-      "status": "Offline",
-      "latency_ms": null,
-      "via": "DERP · nue",
+      "status": "Online",
+      "latency_ms": 1635.2,
+      "via": "DERP · hkg",
       "control_online": true,
       "last_seen": "",
       "ssh_port": 22,
@@ -52,7 +52,7 @@
       "role": "边缘感知节点 // 端侧视觉与机器人感知部署",
       "network_type": "局域网 (LAN Only)",
       "status": "Online",
-      "latency_ms": 65.0,
+      "latency_ms": 0.6,
       "via": "",
       "control_online": false,
       "ssh_port": 22,
@@ -64,7 +64,7 @@
         "Edge AI Perception"
       ]
     },
-    "mesh_latency_ms": null,
+    "mesh_latency_ms": 1635.2,
     "tailscale_checked": true
   },
   "career_summary": {
