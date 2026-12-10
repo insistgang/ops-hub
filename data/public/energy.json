@@ -1,10 +1,31 @@
 {
   "available": true,
-  "generated_at": "2026-12-09T21:00:09+08:00",
+  "generated_at": "2026-12-10T09:04:47+08:00",
   "latest": {
-    "date": "2026-12-08"
+    "date": "2026-12-09"
   },
   "days": [
+    {
+      "date": "2026-12-09",
+      "metrics": {
+        "精力": {
+          "score": 6.0,
+          "scale": 10,
+          "basis": ""
+        },
+        "情绪": {
+          "score": 5.5,
+          "scale": 10,
+          "basis": ""
+        },
+        "专注": {
+          "score": 7.5,
+          "scale": 10,
+          "basis": ""
+        }
+      },
+      "extra": {}
+    },
     {
       "date": "2026-12-08",
       "metrics": {
@@ -125,27 +146,6 @@
         },
         "专注": {
           "score": 6.0,
-          "scale": 10,
-          "basis": ""
-        }
-      },
-      "extra": {}
-    },
-    {
-      "date": "2026-12-02",
-      "metrics": {
-        "精力": {
-          "score": 3.5,
-          "scale": 10,
-          "basis": ""
-        },
-        "情绪": {
-          "score": 3.0,
-          "scale": 10,
-          "basis": ""
-        },
-        "专注": {
-          "score": 5.5,
           "scale": 10,
           "basis": ""
         }
