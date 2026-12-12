@@ -10,6 +10,8 @@
 
 [Today](https://ops.insistgang.top/#today) brings priorities, calendar tasks, lesson progress and the selected financial period together. Add a lesson or a financial review to your schedule and return to it from the checklist. You can also preview and merge learned words from a CET-6 JSON backup in your browser. Select a row to compare the last check with the date of the underlying data. Press ⌘ K or Ctrl K to find a workspace or project.
 
+The home rings show completed plans, words learned in the selected lesson and today's habits. Select a count to open its workspace. Motion follows the system preference and can be disabled in display settings.
+
 - [Reading and learning](https://ops.insistgang.top/#reader/english) offers illustrated vocabulary, examples, and recent AI knowledge entries. The news view uses recent public knowledge entries on hosted sites. Personal news is available on the loopback server only.
 - [Run calendar](https://ops.insistgang.top/#runtime) distinguishes planned times, observed events and content dates.
 - [My plans](https://ops.insistgang.top/#plans) keeps daily priorities, yesterday’s unfinished items and the existing workspaces within reach.

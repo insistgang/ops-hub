@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="css/hub-native.css?v=3.1.0">
   <link rel="stylesheet" href="css/hub-layout.css?v=3.2.0">
   <link rel="stylesheet" href="css/hub-day.css?v=3.3.0">
+  <link rel="stylesheet" href="css/hub-motion.css?v=3.4.0">
   <!-- Theme bootstrap: apply saved theme before first paint (anti-FOUC) -->
   <script>
     try { if (localStorage.getItem("ops_theme") === "light") document.documentElement.classList.remove("dark"); } catch (e) {}
@@ -266,12 +267,40 @@
 
     <section id="tab-today" data-ops-workspace class="tab-content today-home" aria-label="工作总台">
       <div id="hub-home" hidden>
-        <div class="hq-overview">
+        <div class="hq-overview" id="ops-glance">
+          <div class="glance-light" aria-hidden="true"><i></i><i></i><i></i></div>
           <div class="hq-intro">
             <div class="hq-date-row"><i data-lucide="calendar-days"></i><time id="hub-date"></time><span id="hq-mode"></span></div>
             <h1 id="hub-summary" role="status">今日工作台</h1>
             <div class="hq-hero-actions"><button type="button" data-hub-action="focus"><i data-lucide="plus"></i>添加重点</button><button type="button" data-hub-nav="plans">我的安排<i data-lucide="chevron-right"></i></button></div>
           </div>
+          <section id="glance-progress" aria-label="清单、学习与习惯进度">
+            <svg class="glance-rings" viewBox="0 0 168 168" fill="none" aria-hidden="true" focusable="false">
+              <g transform="rotate(-90 84 84)" stroke-width="12" stroke-linecap="round">
+                <g class="glance-band band-tasks">
+                  <circle cx="84" cy="84" r="72" class="glance-track"/>
+                  <circle cx="84" cy="84" r="72" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" class="glance-arc"/>
+                  <circle cx="156" cy="84" r="3" class="glance-start"/>
+                </g>
+                <g class="glance-band band-english">
+                  <circle cx="84" cy="84" r="55" class="glance-track"/>
+                  <circle cx="84" cy="84" r="55" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" class="glance-arc"/>
+                  <circle cx="139" cy="84" r="3" class="glance-start"/>
+                </g>
+                <g class="glance-band band-habits">
+                  <circle cx="84" cy="84" r="38" class="glance-track"/>
+                  <circle cx="84" cy="84" r="38" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" class="glance-arc"/>
+                  <circle cx="122" cy="84" r="3" class="glance-start"/>
+                </g>
+              </g>
+              <path class="glance-spark" d="M84 63C86 78 90 82 105 84C90 86 86 90 84 105C82 90 78 86 63 84C78 82 82 78 84 63Z" fill="currentColor"/>
+            </svg>
+            <div class="glance-key">
+              <button type="button" class="band-tasks" data-hub-nav="plans"><span>今日清单</span><b>—</b></button>
+              <button type="button" class="band-english" data-hub-launch="english"><span>本期单词</span><b>—</b></button>
+              <button type="button" class="band-habits" data-hub-nav="memory"><span>习惯打卡</span><b>—</b></button>
+            </div>
+          </section>
           <button id="hq-pulse" data-hub-nav="runtime" type="button" aria-label="查看今天的运行日历">查看运行日历</button>
         </div>
         <section id="day-board" aria-label="今天的安排和进度">
@@ -673,14 +702,15 @@
 
   <script src="js/core.js?v=1.0.1"></script>
   <script src="js/site-style.js?v=1.2.0"></script>
-  <script src="js/hub-day.js?v=3.3.0"></script>
+  <script src="js/hub-motion.js?v=3.4.0"></script>
+  <script src="js/hub-day.js?v=3.4.0"></script>
   <script src="vitaflow/native-workspace.js?v=3.3.0"></script>
   <script src="js/vitaflow.js?v=2.2.3"></script>
   <script src="js/vitaflow-public.js?v=1.2.0"></script>
   <script src="weight-tracker/native-workspace.js?v=1.0.2"></script>
   <script src="finance/native-workspace.js?v=3.3.0"></script>
   <script src="js/compute.js?v=3.1.0"></script>
-  <script src="js/app.js?v=3.1.0"></script>
+  <script src="js/app.js?v=3.4.0"></script>
   <script src="js/today.js?v=3.3.0"></script>
   <script src="js/vitaflow-today.js?v=1.0.1"></script>
   <script src="js/life-today.js?v=1.0.2"></script>
@@ -692,11 +722,11 @@
   <script src="data/public/diary-todos.js?v=1.0.0"></script>
   <script src="js/diary-todos.js?v=1.1.0"></script>
   <script src="js/hub-data.js?v=3.3.0"></script>
-  <script src="js/hub-reader.js?v=3.3.0"></script>
+  <script src="js/hub-reader.js?v=3.4.0"></script>
   <script src="js/hub-runtime.js?v=3.1.0"></script>
   <script src="js/hub-overview.js?v=3.3.0"></script>
   <script src="js/hub-tools.js?v=3.3.0"></script>
-  <script src="js/workbench.js?v=3.3.0"></script>
+  <script src="js/workbench.js?v=3.4.0"></script>
   <script src="js/hub-sections.js?v=3.2.0"></script>
   <script src="js/hub-native.js?v=3.1.0"></script>
   <!-- app.js self-boots via its own readyState check; no manual boot() call here -->

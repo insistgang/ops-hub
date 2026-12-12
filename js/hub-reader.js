@@ -795,6 +795,7 @@
           view.state.cursor = { edition, index: wordIndex };
           toggleMark(view.state, 'learned', keys[wordIndex]);
           updateWord();
+          if (!view.state.notice && view.state.learned.includes(keys[wordIndex])) global.OpsMotion?.confirm(learned);
           syncStatus();
           emitProgress(view);
         },
@@ -838,6 +839,7 @@
         saveState(view.state);
         showMemory = false;
         updateWord();
+        global.OpsMotion?.word(content, step);
         syncStatus();
         emitProgress(view);
       }

@@ -221,6 +221,7 @@
         $('day-study').innerHTML = study();
         $('day-money').innerHTML = finance();
         const s = dayState;
+        scope.OpsMotion?.update(s, progress);
         $('hub-summary').textContent = s.total
           ? s.remaining
             ? `今天还有 ${s.remaining} 项安排`
@@ -270,9 +271,12 @@
           $('day-feedback').textContent = '日期已变化，请核对后再操作。';
           return true;
         }
+        const parent = button.closest('#day-context, #day-board .day-panel');
+        let accepted = false;
         try {
           if (action === 'plan') {
             const res = scope.OpsVitaFlowNative.addWorkspaceTask(kind, dayState.day, progress?.date);
+            accepted = res.added;
             message = res.added ? '已加入今日日程。' : '今日日程中已有这项安排。';
           } else if (action === 'toggle') {
             const item = dayState.rows.find((r) => r.type + '-' + r.index === button.dataset.item);
@@ -287,7 +291,6 @@
         } catch {
           message = '未能保存。请核对日程、同步状态或浏览器存储。';
         }
-        const parent = button.closest('#day-context, #day-board .day-panel');
         refresh();
         const target =
           parent &&
@@ -299,6 +302,9 @@
                 : next.dataset.dayAction === action
           );
         target?.focus({ preventScroll: true });
+        if (accepted || (['mark', 'toggle'].includes(action) && !message && target?.getAttribute('aria-pressed') === 'true')) {
+          scope.OpsMotion?.confirm(target);
+        }
       }
       return true;
     }

@@ -620,6 +620,8 @@ function renderMemoryHub() {
   if (dateBadge) dateBadge.innerText = todayStr;
 
   const renderedRecord = readDailyChecks(todayStr);
+  window.OpsMotion?.checks(todayStr, DAILY_CHECK_KEYS.filter(key => renderedRecord.checks[key] === true).length,
+    DAILY_CHECK_KEYS.length, renderedRecord.valid);
   const feedback = document.getElementById("daily-checks-feedback");
   if (!renderedRecord.valid) setDailyChecksFeedback(renderedRecord.error, "read");
   else if (feedback?.dataset.kind === "read" || (feedback?.dataset.day && feedback.dataset.day !== todayStr)) setDailyChecksFeedback("");
@@ -690,6 +692,7 @@ function renderMemoryHub() {
         setDailyChecksFeedback("");
         renderMemoryHub();
         safeCreateIcons();
+        if (nextRecord[key]) window.OpsMotion?.confirm(checksContainer.querySelector('[data-check-key="' + key + '"]'));
       };
       checksContainer.appendChild(item);
     });

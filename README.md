@@ -10,6 +10,8 @@
 
 首页直接显示今天的重点、日程、六级学习进度和所选财务期间。从词表或[财务流水](https://ops.insistgang.top/#finance/spend)加入日程，回到今天即可继续。点击[使用说明](docs/workbench.md)查看进度导入、提醒与隐私设置。点开提醒，可以核对来源和数据日期，再进入对应工具。按 `⌘ K` 或 `Ctrl K` 搜索，方向键选择，回车打开。
 
+首页三圈进度分别对应今日清单、本期单词和习惯打卡。点击相应的数字直达该工作区。顶部「界面设置」可以[关闭动效](docs/workbench.md#首页圆环与动效)。
+
 | 用途 | 直接进入 |
 | --- | --- |
 | 阅读与练习 | [六级英语](https://ops.insistgang.top/#reader/english)　[AI 资讯](https://ops.insistgang.top/#reader/news)　[技术知识库](https://ops.insistgang.top/#reader/knowledge) |

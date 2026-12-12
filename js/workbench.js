@@ -637,9 +637,17 @@
       ['ocean', '海蓝'],
     ];
     const style = window.OpsAppearance?.getStyle();
+    const quiet = window.OpsMotion?.isQuiet();
+    const reduced = window.OpsMotion?.reduced();
     modal(
       '界面与数据',
       `<h3>工作台风格</h3><div class="hub-actions">${themes.map(([k, v]) => btn('style-' + k, v, k !== style)).join('')}</div>
+      <div class="hub-rule"></div><h3>界面动效</h3>
+      <div class="hub-actions" role="group" aria-label="界面动效">
+        <button type="button" class="hub-btn${quiet ? ' is-secondary' : ''}" data-hub-action="motion-auto" aria-pressed="${!quiet}">跟随系统</button>
+        <button type="button" class="hub-btn${quiet ? '' : ' is-secondary'}" data-hub-action="motion-off" aria-pressed="${!!quiet}">关闭动效</button>
+      </div>
+      <p id="motion-note" role="status">${quiet ? '已关闭工作台动效。' : reduced ? '系统已开启减少动态效果。' : '首页圆环随实际进度更新，切换工作区时轻柔过渡。'}</p>
       <div class="hub-rule"></div><p>${esc($('hub-mode').textContent)}。重新读取会检查已有记录，不会运行采集、补账或发布。</p>
       <div class="hub-actions">${btn('refresh', '重新读取')}${ext(links.ops, '查看项目源码')}</div>`
     );
@@ -698,6 +706,7 @@
       window.OpsRuntime.render($('tab-runtime'), kit.services(data, status, finance), jump);
   }
   function routeChanged(id, record = true) {
+    const changed = route !== id;
     route = id;
     closeNav();
     back();
@@ -712,6 +721,7 @@
     if (record) routeHistory(hash);
     if (route === 'today') renderHome();
     drawWorkspace(route === 'reader' ? readerSection : undefined);
+    if (changed) window.OpsMotion?.enter(id);
     window.scrollTo(0, 0);
   }
   function go(id, section, record = true) {
@@ -853,6 +863,12 @@
       closeNav();
       window.OpsVitaFlow?.open('creativeSpace');
     } else if (action === 'appearance') appearance();
+    else if (action === 'motion-auto' || action === 'motion-off') {
+      const saved = window.OpsMotion?.setQuiet(action === 'motion-off');
+      appearance();
+      dialog().querySelector('[data-hub-action="' + action + '"]')?.focus({ preventScroll: true });
+      if (!saved) $('motion-note').textContent = '偏好仅对当前页面生效，请检查浏览器存储权限。';
+    }
     else if (action.startsWith('style-')) {
       window.OpsAppearance.setStyle(action.slice(6));
       appearance();
