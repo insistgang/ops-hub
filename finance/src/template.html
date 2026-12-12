@@ -29,8 +29,15 @@
   </div>
   <div class="finance-grid finance-analysis">
     <article id="finance-expense-composition" class="finance-card"><h3>支出结构 <span id="finance-period-tag" data-finance-value></span></h3><p id="finance-composition-status" data-finance-value></p><span id="finance-expense-count-tag" data-finance-value></span><div class="finance-composition-layout"><div id="finance-expense-pie-chart" class="finance-chart"></div><div id="finance-expense-list" data-finance-dynamic></div></div></article>
-    <article id="finance-income-composition" class="finance-card"><h3>收入来源 <span id="finance-income-total-badge" data-finance-value></span></h3><p>仅已登记收入，不含报销与债权回款</p><div class="finance-composition-layout"><div id="finance-income-pie-chart" class="finance-chart"></div><div><div id="finance-income-bar" class="finance-bar" data-finance-dynamic></div><div id="finance-income-legend" data-finance-dynamic></div></div></div></article>
+    <article id="finance-income-composition" class="finance-card"><h3>收入来源 <span id="finance-income-total-badge" data-finance-value></span></h3><p>仅已登记收入，不含报销与债权回款</p><div id="finance-income-zero-note" class="finance-income-note" hidden>该期间已登记收入为零；不将它解释为收入缺失。</div><div id="finance-income-empty-state" class="finance-income-note" hidden><p id="finance-income-empty-note">所选期间收入尚未完整登记，不按零处理。</p><div id="finance-income-empty-jumps" data-finance-dynamic class="finance-history-shortcuts" role="group" aria-label="跳转到已有收入记录的月份或年度"></div></div><div class="finance-composition-layout"><div id="finance-income-pie-chart" class="finance-chart"></div><div><div id="finance-income-bar" class="finance-bar" data-finance-dynamic></div><div id="finance-income-legend" data-finance-dynamic></div></div></div></article>
   </div>
+  <details id="finance-income-history" class="finance-card finance-income-history">
+    <summary>查看跨月收入对比</summary>
+    <p class="finance-history-note">点击柱形或下方月份查看对应期间。未核实的收入留空，已登记的零收入显示为 0。</p>
+    <div id="finance-income-history-chart" class="finance-chart finance-income-history-chart" role="img" aria-label="按月比较已登记收入；可用下方月份按钮切换期间"></div>
+    <p id="finance-income-history-status" data-finance-dynamic class="finance-muted" role="status" aria-live="polite"></p>
+    <div id="finance-income-history-jumps" data-finance-dynamic class="finance-history-shortcuts" role="group" aria-label="跨月收入对比的键盘月份与年度快捷入口"></div>
+  </details>
   <div class="finance-recovery-strip"><p id="finance-overview-recovery-note" data-finance-value>回款记录尚未加载</p></div>
   <details class="finance-card finance-extra"><summary>期间趋势与更多指标</summary>
     <article id="finance-period-trend-section"><h3 id="finance-trend-title" data-finance-value>期间趋势</h3><p id="finance-trend-note" data-finance-value></p><div id="finance-trend-bar-chart" class="finance-chart finance-chart-wide"></div></article>

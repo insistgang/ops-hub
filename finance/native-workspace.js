@@ -2,7 +2,7 @@
   if (realWindow.OpsFinanceNative) return;
   const root = realDocument.getElementById('finance-native');
   if (!root) return;
-  const html = "<header class=\"finance-heading\">\n  <div><p class=\"finance-eyebrow\">FINANCIAL JOURNAL</p><h2 id=\"finance-app-heading\">财务工作区</h2></div>\n  <div class=\"finance-actions\"><button id=\"finance-refresh\" type=\"button\">刷新记录</button><a href=\"https://finance.insistgang.top/\" target=\"_blank\" rel=\"noopener noreferrer\">打开财务站 ↗</a></div>\n</header>\n<p id=\"finance-access-note\">按接口权限只读加载；如需授权，请打开财务站完成登录。本页不接收或保存密码，也不持久化账本。</p>\n<div id=\"finance-header-badge\" role=\"status\" aria-live=\"polite\"><span id=\"finance-header-badge-text\" data-finance-value>尚未读取财务记录</span></div>\n<nav id=\"finance-tab-bar\" class=\"finance-tabs\" aria-label=\"财务分区\" role=\"tablist\">\n  <button id=\"finance-tab-overview\" type=\"button\" role=\"tab\" data-finance-tab=\"overview\" aria-controls=\"finance-panel-overview\" aria-selected=\"true\">收支概览</button>\n  <button id=\"finance-tab-assets\" type=\"button\" role=\"tab\" data-finance-tab=\"assets\" aria-controls=\"finance-panel-assets\" aria-selected=\"false\">资产与应收</button>\n  <button id=\"finance-tab-spend\" type=\"button\" role=\"tab\" data-finance-tab=\"spend\" aria-controls=\"finance-panel-spend\" aria-selected=\"false\">流水明细 <span id=\"finance-tab-badge-spend\" data-finance-value hidden></span></button>\n  <button id=\"finance-tab-review\" type=\"button\" role=\"tab\" data-finance-tab=\"review\" aria-controls=\"finance-panel-review\" aria-selected=\"false\">复盘与行动</button>\n</nav>\n<div class=\"finance-period finance-card\">\n  <h3 id=\"finance-period-title\" data-finance-value>选择已记录的期间</h3>\n  <div class=\"finance-period-controls\">\n    <button id=\"finance-period-week\" type=\"button\" data-finance-period=\"week\" aria-pressed=\"false\">周</button><button id=\"finance-period-month\" type=\"button\" data-finance-period=\"month\" aria-pressed=\"true\">月</button><button id=\"finance-period-year\" type=\"button\" data-finance-period=\"year\" aria-pressed=\"false\">年</button>\n    <button id=\"finance-period-prev\" type=\"button\" aria-label=\"上一期间\">←</button><label class=\"finance-sr-only\" for=\"finance-period-select\">已记录期间</label><select id=\"finance-period-select\"></select><button id=\"finance-period-next\" type=\"button\" aria-label=\"下一期间\">→</button>\n  </div>\n  <details class=\"finance-coverage\"><summary><span id=\"finance-period-status\" role=\"status\" aria-live=\"polite\" data-finance-value>尚未读取</span> · 查看记录口径</summary><p id=\"finance-period-coverage\" data-finance-value>日期缺口不会自动补零。</p><p id=\"finance-period-availability\" data-finance-value></p><p id=\"finance-period-sources\" data-finance-value></p></details>\n</div>\n<div id=\"finance-chart-error\" class=\"finance-notice\" hidden><span id=\"finance-chart-error-text\"></span><button id=\"finance-chart-retry\" type=\"button\">重试图表</button></div>\n<section id=\"finance-panel-overview\" data-finance-panel=\"overview\" role=\"tabpanel\" aria-labelledby=\"finance-tab-overview\">\n  <div class=\"finance-balance\"><div><p>已登记账户记录合计</p><strong id=\"finance-overview-account-total\" data-finance-value>—</strong><p>快照不随期间筛选变化，不含待收款；不是完整净资产</p></div><div class=\"finance-balance-side\"><p>另有待收款</p><strong id=\"finance-overview-receivables-total\" data-finance-value>—</strong></div></div>\n  <div class=\"finance-grid finance-kpis finance-overview-kpis\">\n    <article class=\"finance-card\"><h3>已登记收入</h3><strong id=\"finance-kpi-income\" data-finance-value>—</strong><p id=\"finance-kpi-income-sub\" data-finance-value></p></article>\n    <article class=\"finance-card\"><h3>已列报销 / 回款</h3><strong id=\"finance-kpi-recoveries\" data-finance-value>—</strong><p>仅已列项目，不计收入，不叠加余额</p></article>\n    <article class=\"finance-card\"><h3>已记录支出</h3><strong id=\"finance-kpi-expense\" data-finance-value>—</strong><p>含一次性支出；缺失不按零</p></article>\n    <article class=\"finance-card\"><h3>收入与支出差额</h3><strong id=\"finance-kpi-period-net\" data-finance-value>—</strong><p>不含报销回款，非完整结余</p></article>\n  </div>\n  <div class=\"finance-grid finance-analysis\">\n    <article id=\"finance-expense-composition\" class=\"finance-card\"><h3>支出结构 <span id=\"finance-period-tag\" data-finance-value></span></h3><p id=\"finance-composition-status\" data-finance-value></p><span id=\"finance-expense-count-tag\" data-finance-value></span><div class=\"finance-composition-layout\"><div id=\"finance-expense-pie-chart\" class=\"finance-chart\"></div><div id=\"finance-expense-list\" data-finance-dynamic></div></div></article>\n    <article id=\"finance-income-composition\" class=\"finance-card\"><h3>收入来源 <span id=\"finance-income-total-badge\" data-finance-value></span></h3><p>仅已登记收入，不含报销与债权回款</p><div class=\"finance-composition-layout\"><div id=\"finance-income-pie-chart\" class=\"finance-chart\"></div><div><div id=\"finance-income-bar\" class=\"finance-bar\" data-finance-dynamic></div><div id=\"finance-income-legend\" data-finance-dynamic></div></div></div></article>\n  </div>\n  <div class=\"finance-recovery-strip\"><p id=\"finance-overview-recovery-note\" data-finance-value>回款记录尚未加载</p></div>\n  <details class=\"finance-card finance-extra\"><summary>期间趋势与更多指标</summary>\n    <article id=\"finance-period-trend-section\"><h3 id=\"finance-trend-title\" data-finance-value>期间趋势</h3><p id=\"finance-trend-note\" data-finance-value></p><div id=\"finance-trend-bar-chart\" class=\"finance-chart finance-chart-wide\"></div></article>\n    <div class=\"finance-grid\"><article><h3>日常逐笔日均</h3><strong id=\"finance-kpi-daily\" data-finance-value>—</strong><p id=\"finance-kpi-daily-note\" data-finance-value></p></article><article><h3>已记录差额与比例</h3><span id=\"finance-kpi-savings\" data-finance-value></span><strong id=\"finance-kpi-period-rate\" data-finance-value>—</strong><p id=\"finance-detail-routine\" data-finance-value>收入不完整时不计算比例</p></article></div>\n    <div class=\"finance-grid\"><article><h3>结余观察</h3><strong id=\"finance-savings-rate-val\" data-finance-value>—</strong><div class=\"finance-bar\"><div id=\"finance-savings-rate-bar\"></div></div><p id=\"finance-savings-rate-note\" data-finance-value></p></article><article><h3>一次性支出占比</h3><strong id=\"finance-onetime-val\" data-finance-value>—</strong><div class=\"finance-bar\"><div id=\"finance-onetime-bar\"></div></div><p id=\"finance-onetime-note\" data-finance-value></p></article></div>\n  </details>\n</section>\n<section id=\"finance-panel-assets\" data-finance-panel=\"assets\" role=\"tabpanel\" aria-labelledby=\"finance-tab-assets\" hidden>\n  <details id=\"finance-snapshot-summary\" class=\"finance-card\"><summary>完整资产与核对说明</summary><h3 id=\"finance-hero-headline\" data-finance-value>尚未读取资产记录</h3><p id=\"finance-hero-desc\" data-finance-value></p><p id=\"finance-asset-snapshot-note\" data-finance-value></p>\n    <div class=\"finance-grid finance-kpis\"><article><h3>完整总资产</h3><strong id=\"finance-kpi-total-assets\" data-finance-value>—</strong><p id=\"finance-kpi-assets-note\" data-finance-value></p><p id=\"finance-kpi-receivables-note\" data-finance-value></p></article><article><h3>现金类账面</h3><strong id=\"finance-kpi-cash\" data-finance-value>—</strong><p>分类不等于支取条件已核实</p></article><article><h3>净资产口径</h3><strong id=\"finance-kpi-net-assets\" data-finance-value>—</strong></article><article><h3>历史支出折算参考</h3><strong id=\"finance-kpi-runway\" data-finance-value>—</strong><p>不是必要成本安全垫</p></article></div>\n  </details>\n  <article class=\"finance-card\"><h3>账户资金分布 <span id=\"finance-asset-layer-badge\" data-finance-value></span></h3><p>待收款另列，不混入本图</p><div class=\"finance-grid\"><div id=\"finance-asset-donut-chart\" class=\"finance-chart\"></div><div id=\"finance-asset-layer-list\" data-finance-dynamic></div></div></article>\n  <article class=\"finance-card\"><h3>账户记录 <span id=\"finance-assets-badge\" data-finance-value></span></h3><p id=\"finance-accounts-title\" data-finance-value></p><div id=\"finance-accounts-grid\" class=\"finance-grid\" data-finance-dynamic></div></article>\n  <article class=\"finance-card\"><h3>应收记录 <span id=\"finance-receivables-count\" data-finance-value></span></h3><strong id=\"finance-receivables-total\" data-finance-value>—</strong><div id=\"finance-receivables-grid\" class=\"finance-grid\" data-finance-dynamic></div></article>\n</section>\n<section id=\"finance-panel-spend\" data-finance-panel=\"spend\" role=\"tabpanel\" aria-labelledby=\"finance-tab-spend\" hidden>\n  <p id=\"finance-detail-range-note\" data-finance-value></p><article id=\"finance-income-details-section\" class=\"finance-card\"><h3>收入与回款明细 <span id=\"finance-income-detail-tag\" data-finance-value></span></h3><div id=\"finance-income-detail-list\" data-finance-dynamic></div><p id=\"finance-income-detail-footnote\" data-finance-value></p></article>\n  <article id=\"finance-txn-section\" class=\"finance-card\"><h3>逐笔支出 <span id=\"finance-txn-coverage-badge\" data-finance-value></span></h3><p id=\"finance-txn-subtitle\" data-finance-value></p><div id=\"finance-txn-daily-chart\" class=\"finance-chart finance-chart-wide\"></div><div id=\"finance-txn-stat-cards\" class=\"finance-grid\" data-finance-dynamic></div><div id=\"finance-txn-filters\" class=\"finance-filters\" data-finance-dynamic></div><div id=\"finance-txn-list\" data-finance-dynamic></div><p id=\"finance-txn-footnote\" data-finance-value></p></article>\n</section>\n<section id=\"finance-panel-review\" data-finance-panel=\"review\" role=\"tabpanel\" aria-labelledby=\"finance-tab-review\" hidden>\n  <p id=\"finance-review-snapshot-note\" data-finance-value></p><article class=\"finance-card\"><h3>历史对照</h3><div id=\"finance-legacy-history\" data-finance-dynamic></div></article><details class=\"finance-card\"><summary>历史评分记录（非当前状态） <span id=\"finance-health-avg-badge\" data-finance-value></span></summary><div id=\"finance-health-score-list\" class=\"finance-grid\" data-finance-dynamic></div></details><article class=\"finance-card\"><h3>行动项</h3><div id=\"finance-action-list\" class=\"finance-grid\" data-finance-dynamic></div></article>\n  <article class=\"finance-card\"><h3>口径与边界</h3><dl><dt>历史支出折算</dt><dd id=\"finance-philosophy-runway\" data-finance-value>—</dd><dt>现金分类账面</dt><dd id=\"finance-philosophy-cash\" data-finance-value>—</dd><dt>应收款</dt><dd id=\"finance-philosophy-receivables\" data-finance-value>—</dd><dt>资产日期</dt><dd id=\"finance-philosophy-date\" data-finance-value>—</dd></dl><p id=\"finance-liabilities-note\" data-finance-value></p></article>\n</section>\n";
+  const html = "<header class=\"finance-heading\">\n  <div><p class=\"finance-eyebrow\">FINANCIAL JOURNAL</p><h2 id=\"finance-app-heading\">财务工作区</h2></div>\n  <div class=\"finance-actions\"><button id=\"finance-refresh\" type=\"button\">刷新记录</button><a href=\"https://finance.insistgang.top/\" target=\"_blank\" rel=\"noopener noreferrer\">打开财务站 ↗</a></div>\n</header>\n<p id=\"finance-access-note\">按接口权限只读加载；如需授权，请打开财务站完成登录。本页不接收或保存密码，也不持久化账本。</p>\n<div id=\"finance-header-badge\" role=\"status\" aria-live=\"polite\"><span id=\"finance-header-badge-text\" data-finance-value>尚未读取财务记录</span></div>\n<nav id=\"finance-tab-bar\" class=\"finance-tabs\" aria-label=\"财务分区\" role=\"tablist\">\n  <button id=\"finance-tab-overview\" type=\"button\" role=\"tab\" data-finance-tab=\"overview\" aria-controls=\"finance-panel-overview\" aria-selected=\"true\">收支概览</button>\n  <button id=\"finance-tab-assets\" type=\"button\" role=\"tab\" data-finance-tab=\"assets\" aria-controls=\"finance-panel-assets\" aria-selected=\"false\">资产与应收</button>\n  <button id=\"finance-tab-spend\" type=\"button\" role=\"tab\" data-finance-tab=\"spend\" aria-controls=\"finance-panel-spend\" aria-selected=\"false\">流水明细 <span id=\"finance-tab-badge-spend\" data-finance-value hidden></span></button>\n  <button id=\"finance-tab-review\" type=\"button\" role=\"tab\" data-finance-tab=\"review\" aria-controls=\"finance-panel-review\" aria-selected=\"false\">复盘与行动</button>\n</nav>\n<div class=\"finance-period finance-card\">\n  <h3 id=\"finance-period-title\" data-finance-value>选择已记录的期间</h3>\n  <div class=\"finance-period-controls\">\n    <button id=\"finance-period-week\" type=\"button\" data-finance-period=\"week\" aria-pressed=\"false\">周</button><button id=\"finance-period-month\" type=\"button\" data-finance-period=\"month\" aria-pressed=\"true\">月</button><button id=\"finance-period-year\" type=\"button\" data-finance-period=\"year\" aria-pressed=\"false\">年</button>\n    <button id=\"finance-period-prev\" type=\"button\" aria-label=\"上一期间\">←</button><label class=\"finance-sr-only\" for=\"finance-period-select\">已记录期间</label><select id=\"finance-period-select\"></select><button id=\"finance-period-next\" type=\"button\" aria-label=\"下一期间\">→</button>\n  </div>\n  <details class=\"finance-coverage\"><summary><span id=\"finance-period-status\" role=\"status\" aria-live=\"polite\" data-finance-value>尚未读取</span> · 查看记录口径</summary><p id=\"finance-period-coverage\" data-finance-value>日期缺口不会自动补零。</p><p id=\"finance-period-availability\" data-finance-value></p><p id=\"finance-period-sources\" data-finance-value></p></details>\n</div>\n<div id=\"finance-chart-error\" class=\"finance-notice\" hidden><span id=\"finance-chart-error-text\"></span><button id=\"finance-chart-retry\" type=\"button\">重试图表</button></div>\n<section id=\"finance-panel-overview\" data-finance-panel=\"overview\" role=\"tabpanel\" aria-labelledby=\"finance-tab-overview\">\n  <div class=\"finance-balance\"><div><p>已登记账户记录合计</p><strong id=\"finance-overview-account-total\" data-finance-value>—</strong><p>快照不随期间筛选变化，不含待收款；不是完整净资产</p></div><div class=\"finance-balance-side\"><p>另有待收款</p><strong id=\"finance-overview-receivables-total\" data-finance-value>—</strong></div></div>\n  <div class=\"finance-grid finance-kpis finance-overview-kpis\">\n    <article class=\"finance-card\"><h3>已登记收入</h3><strong id=\"finance-kpi-income\" data-finance-value>—</strong><p id=\"finance-kpi-income-sub\" data-finance-value></p></article>\n    <article class=\"finance-card\"><h3>已列报销 / 回款</h3><strong id=\"finance-kpi-recoveries\" data-finance-value>—</strong><p>仅已列项目，不计收入，不叠加余额</p></article>\n    <article class=\"finance-card\"><h3>已记录支出</h3><strong id=\"finance-kpi-expense\" data-finance-value>—</strong><p>含一次性支出；缺失不按零</p></article>\n    <article class=\"finance-card\"><h3>收入与支出差额</h3><strong id=\"finance-kpi-period-net\" data-finance-value>—</strong><p>不含报销回款，非完整结余</p></article>\n  </div>\n  <div class=\"finance-grid finance-analysis\">\n    <article id=\"finance-expense-composition\" class=\"finance-card\"><h3>支出结构 <span id=\"finance-period-tag\" data-finance-value></span></h3><p id=\"finance-composition-status\" data-finance-value></p><span id=\"finance-expense-count-tag\" data-finance-value></span><div class=\"finance-composition-layout\"><div id=\"finance-expense-pie-chart\" class=\"finance-chart\"></div><div id=\"finance-expense-list\" data-finance-dynamic></div></div></article>\n    <article id=\"finance-income-composition\" class=\"finance-card\"><h3>收入来源 <span id=\"finance-income-total-badge\" data-finance-value></span></h3><p>仅已登记收入，不含报销与债权回款</p><div id=\"finance-income-zero-note\" class=\"finance-income-note\" hidden>该期间已登记收入为零；不将它解释为收入缺失。</div><div id=\"finance-income-empty-state\" class=\"finance-income-note\" hidden><p id=\"finance-income-empty-note\">所选期间收入尚未完整登记，不按零处理。</p><div id=\"finance-income-empty-jumps\" data-finance-dynamic class=\"finance-history-shortcuts\" role=\"group\" aria-label=\"跳转到已有收入记录的月份或年度\"></div></div><div class=\"finance-composition-layout\"><div id=\"finance-income-pie-chart\" class=\"finance-chart\"></div><div><div id=\"finance-income-bar\" class=\"finance-bar\" data-finance-dynamic></div><div id=\"finance-income-legend\" data-finance-dynamic></div></div></div></article>\n  </div>\n  <details id=\"finance-income-history\" class=\"finance-card finance-income-history\">\n    <summary>查看跨月收入对比</summary>\n    <p class=\"finance-history-note\">点击柱形或下方月份查看对应期间。未核实的收入留空，已登记的零收入显示为 0。</p>\n    <div id=\"finance-income-history-chart\" class=\"finance-chart finance-income-history-chart\" role=\"img\" aria-label=\"按月比较已登记收入；可用下方月份按钮切换期间\"></div>\n    <p id=\"finance-income-history-status\" data-finance-dynamic class=\"finance-muted\" role=\"status\" aria-live=\"polite\"></p>\n    <div id=\"finance-income-history-jumps\" data-finance-dynamic class=\"finance-history-shortcuts\" role=\"group\" aria-label=\"跨月收入对比的键盘月份与年度快捷入口\"></div>\n  </details>\n  <div class=\"finance-recovery-strip\"><p id=\"finance-overview-recovery-note\" data-finance-value>回款记录尚未加载</p></div>\n  <details class=\"finance-card finance-extra\"><summary>期间趋势与更多指标</summary>\n    <article id=\"finance-period-trend-section\"><h3 id=\"finance-trend-title\" data-finance-value>期间趋势</h3><p id=\"finance-trend-note\" data-finance-value></p><div id=\"finance-trend-bar-chart\" class=\"finance-chart finance-chart-wide\"></div></article>\n    <div class=\"finance-grid\"><article><h3>日常逐笔日均</h3><strong id=\"finance-kpi-daily\" data-finance-value>—</strong><p id=\"finance-kpi-daily-note\" data-finance-value></p></article><article><h3>已记录差额与比例</h3><span id=\"finance-kpi-savings\" data-finance-value></span><strong id=\"finance-kpi-period-rate\" data-finance-value>—</strong><p id=\"finance-detail-routine\" data-finance-value>收入不完整时不计算比例</p></article></div>\n    <div class=\"finance-grid\"><article><h3>结余观察</h3><strong id=\"finance-savings-rate-val\" data-finance-value>—</strong><div class=\"finance-bar\"><div id=\"finance-savings-rate-bar\"></div></div><p id=\"finance-savings-rate-note\" data-finance-value></p></article><article><h3>一次性支出占比</h3><strong id=\"finance-onetime-val\" data-finance-value>—</strong><div class=\"finance-bar\"><div id=\"finance-onetime-bar\"></div></div><p id=\"finance-onetime-note\" data-finance-value></p></article></div>\n  </details>\n</section>\n<section id=\"finance-panel-assets\" data-finance-panel=\"assets\" role=\"tabpanel\" aria-labelledby=\"finance-tab-assets\" hidden>\n  <details id=\"finance-snapshot-summary\" class=\"finance-card\"><summary>完整资产与核对说明</summary><h3 id=\"finance-hero-headline\" data-finance-value>尚未读取资产记录</h3><p id=\"finance-hero-desc\" data-finance-value></p><p id=\"finance-asset-snapshot-note\" data-finance-value></p>\n    <div class=\"finance-grid finance-kpis\"><article><h3>完整总资产</h3><strong id=\"finance-kpi-total-assets\" data-finance-value>—</strong><p id=\"finance-kpi-assets-note\" data-finance-value></p><p id=\"finance-kpi-receivables-note\" data-finance-value></p></article><article><h3>现金类账面</h3><strong id=\"finance-kpi-cash\" data-finance-value>—</strong><p>分类不等于支取条件已核实</p></article><article><h3>净资产口径</h3><strong id=\"finance-kpi-net-assets\" data-finance-value>—</strong></article><article><h3>历史支出折算参考</h3><strong id=\"finance-kpi-runway\" data-finance-value>—</strong><p>不是必要成本安全垫</p></article></div>\n  </details>\n  <article class=\"finance-card\"><h3>账户资金分布 <span id=\"finance-asset-layer-badge\" data-finance-value></span></h3><p>待收款另列，不混入本图</p><div class=\"finance-grid\"><div id=\"finance-asset-donut-chart\" class=\"finance-chart\"></div><div id=\"finance-asset-layer-list\" data-finance-dynamic></div></div></article>\n  <article class=\"finance-card\"><h3>账户记录 <span id=\"finance-assets-badge\" data-finance-value></span></h3><p id=\"finance-accounts-title\" data-finance-value></p><div id=\"finance-accounts-grid\" class=\"finance-grid\" data-finance-dynamic></div></article>\n  <article class=\"finance-card\"><h3>应收记录 <span id=\"finance-receivables-count\" data-finance-value></span></h3><strong id=\"finance-receivables-total\" data-finance-value>—</strong><div id=\"finance-receivables-grid\" class=\"finance-grid\" data-finance-dynamic></div></article>\n</section>\n<section id=\"finance-panel-spend\" data-finance-panel=\"spend\" role=\"tabpanel\" aria-labelledby=\"finance-tab-spend\" hidden>\n  <p id=\"finance-detail-range-note\" data-finance-value></p><article id=\"finance-income-details-section\" class=\"finance-card\"><h3>收入与回款明细 <span id=\"finance-income-detail-tag\" data-finance-value></span></h3><div id=\"finance-income-detail-list\" data-finance-dynamic></div><p id=\"finance-income-detail-footnote\" data-finance-value></p></article>\n  <article id=\"finance-txn-section\" class=\"finance-card\"><h3>逐笔支出 <span id=\"finance-txn-coverage-badge\" data-finance-value></span></h3><p id=\"finance-txn-subtitle\" data-finance-value></p><div id=\"finance-txn-daily-chart\" class=\"finance-chart finance-chart-wide\"></div><div id=\"finance-txn-stat-cards\" class=\"finance-grid\" data-finance-dynamic></div><div id=\"finance-txn-filters\" class=\"finance-filters\" data-finance-dynamic></div><div id=\"finance-txn-list\" data-finance-dynamic></div><p id=\"finance-txn-footnote\" data-finance-value></p></article>\n</section>\n<section id=\"finance-panel-review\" data-finance-panel=\"review\" role=\"tabpanel\" aria-labelledby=\"finance-tab-review\" hidden>\n  <p id=\"finance-review-snapshot-note\" data-finance-value></p><article class=\"finance-card\"><h3>历史对照</h3><div id=\"finance-legacy-history\" data-finance-dynamic></div></article><details class=\"finance-card\"><summary>历史评分记录（非当前状态） <span id=\"finance-health-avg-badge\" data-finance-value></span></summary><div id=\"finance-health-score-list\" class=\"finance-grid\" data-finance-dynamic></div></details><article class=\"finance-card\"><h3>行动项</h3><div id=\"finance-action-list\" class=\"finance-grid\" data-finance-dynamic></div></article>\n  <article class=\"finance-card\"><h3>口径与边界</h3><dl><dt>历史支出折算</dt><dd id=\"finance-philosophy-runway\" data-finance-value>—</dd><dt>现金分类账面</dt><dd id=\"finance-philosophy-cash\" data-finance-value>—</dd><dt>应收款</dt><dd id=\"finance-philosophy-receivables\" data-finance-value>—</dd><dt>资产日期</dt><dd id=\"finance-philosophy-date\" data-finance-value>—</dd></dl><p id=\"finance-liabilities-note\" data-finance-value></p></article>\n</section>\n";
   root.innerHTML = html;
   const document = {
     getElementById(id) { return String(id).startsWith('finance-') ? root.querySelector('#' + id) : null; },
@@ -265,6 +265,41 @@ let financialData = null;
       return (financialData?.nonIncomeFlows || []).filter(flow => flow.dateISO >= derived.range.start && flow.dateISO <= derived.range.end);
     }
 
+    function incomeHistoryRows(data = financialData) {
+      if (!data) return [];
+      return monthlyRows(data).map(row => {
+        const known = knownAmount(row.income) &&
+          (row.incomeRecordStatus !== 'unrecorded' || row.incomeCoverage === 'partial');
+        return { period: row.period, through: row.through || null, income: known ? Number(row.income) : null };
+      }).sort((a, b) => a.period.localeCompare(b.period));
+    }
+
+    function recordedIncomeHistory(rows = incomeHistoryRows()) {
+      return rows.filter(row => row.income !== null);
+    }
+
+    function incomeHistoryYears(rows = incomeHistoryRows()) {
+      return [...new Set(recordedIncomeHistory(rows).map(row => row.period.slice(0, 4)))].sort();
+    }
+
+    function incomeHistoryShortcuts() {
+      const rows = recordedIncomeHistory();
+      if (!rows.length) return '<span class="finance-muted">暂无可跳转的已登记收入期间。</span>';
+      const months = rows.map(row => `<button type="button" data-finance-history-mode="month" data-finance-history-anchor="${escapeHTML(row.period + '-01')}" aria-label="查看 ${escapeHTML(row.period)} 已登记收入">${escapeHTML(row.period)}</button>`).join('');
+      const years = incomeHistoryYears(rows).map(year => `<button type="button" data-finance-history-mode="year" data-finance-history-anchor="${escapeHTML(year + '-01-01')}" aria-label="查看 ${escapeHTML(year)} 年度财务">${escapeHTML(year)} 年</button>`).join('');
+      return `<div class="finance-history-group"><span>月份</span>${months}</div><div class="finance-history-group"><span>年度</span>${years}</div>`;
+    }
+
+    function handleIncomeHistoryJump(event) {
+      const button = event.target?.closest?.('[data-finance-history-mode][data-finance-history-anchor]');
+      if (!button) return;
+      const mode = button.dataset.financeHistoryMode;
+      const anchor = button.dataset.financeHistoryAnchor;
+      if (!['month', 'year'].includes(mode) || !anchor) return;
+      selectPeriod(mode, anchor);
+      document.getElementById('finance-period-select').focus?.();
+    }
+
     function renderDashboard() {
       if (!financialData) return;
       if (!periodState.anchor) periodState.anchor = financialData.asOf;
@@ -330,6 +365,8 @@ let financialData = null;
 
 
       renderIncomeBreakdown();
+      document.getElementById('finance-income-history-jumps').innerHTML = incomeHistoryShortcuts();
+      document.getElementById('finance-income-empty-jumps').innerHTML = incomeHistoryShortcuts();
       renderIncomeDetails();
 
 
@@ -504,6 +541,13 @@ let financialData = null;
       const items = derived.incomeBreakdown;
       const total = items.reduce((a, b) => a + b.amount, 0);
       const palette = items.map((item, index) => incomeSourceColor(item.source, index));
+      const incomeTotal = derived.summary.incomeTotal;
+      const knownIncome = knownAmount(incomeTotal);
+      const emptyState = document.getElementById('finance-income-empty-state');
+      const zeroNote = document.getElementById('finance-income-zero-note');
+      emptyState.hidden = knownIncome;
+      zeroNote.hidden = !(knownIncome && Number(incomeTotal) === 0);
+      document.getElementById('finance-income-empty-note').textContent = '所选期间收入尚未完整登记；这不代表零收入。可直接切换到已有收入记录的历史月或年度。';
 
       document.getElementById("finance-income-total-badge").innerText = `合计 ${yuan(derived.summary.incomeTotal)}`;
 
@@ -782,6 +826,43 @@ let financialData = null;
           }))
         }]
       }, true);
+    };
+
+    chartPainters["finance-income-history-chart"] = chart => {
+      const rows = incomeHistoryRows();
+      const knownRows = recordedIncomeHistory(rows);
+      const narrow = chart.getWidth() < 480;
+      chart.setOption({
+        aria: { enabled: true, label: { description: '按月比较已登记收入。未完整核验的月份留空，键盘用户可使用图表下方的月份和年度按钮切换期间。' } },
+        title: knownRows.length ? undefined : {
+          show: true, text: '暂无已登记收入历史', left: 'center', top: 'middle',
+          textStyle: { color: '#94a3b8', fontSize: narrow ? 11 : 13, fontWeight: 'normal' }
+        },
+        tooltip: {
+          trigger: 'axis', axisPointer: { type: 'shadow' },
+          formatter: params => {
+            const period = String(params?.[0]?.axisValue ?? '');
+            const row = rows.find(item => item.period === period);
+            if (!row) return escapeHTML(period);
+            const value = row.income === null ? '收入尚未完整核实' : `已登记收入 ${yuan(row.income)}`;
+            return `<b>${escapeHTML(period)}</b><br/>${value}${row.through ? `<br/>截至 ${escapeHTML(row.through)}` : ''}`;
+          }
+        },
+        grid: { left: narrow ? 2 : '3%', right: narrow ? 4 : '3%', bottom: narrow ? 4 : '8%', top: narrow ? 20 : '12%', containLabel: true },
+        xAxis: {
+          type: 'category', data: rows.map(row => row.period),
+          axisLine: { lineStyle: { color: '#cbd5e1' } }, axisTick: { show: false },
+          axisLabel: { color: '#64748b', fontWeight: 'bold', fontSize: narrow ? 9 : 11,
+            formatter: value => /^\d{4}-\d{2}$/.test(String(value)) ? `${Number(String(value).slice(5))}月` : String(value) }
+        },
+        yAxis: { type: 'value', min: 0, splitNumber: narrow ? 3 : 5, axisLabel: { color: '#94a3b8', fontSize: narrow ? 9 : 11 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+        series: [{ name: '已登记收入', type: 'bar', data: rows.map(row => row.income), itemStyle: { color: FINANCE_THEME.income, borderRadius: [4, 4, 0, 0] }, barMaxWidth: narrow ? 18 : 30 }]
+      }, true);
+      chart.off?.('click');
+      chart.on?.('click', params => {
+        const row = rows.find(item => item.period === String(params?.name || ''));
+        if (row && row.income !== null) selectPeriod('month', row.period + '-01');
+      });
     };
 
 
@@ -1070,6 +1151,17 @@ let financialData = null;
       error: dataState.error || null
     };
   }
+  function periodSummary() {
+    if (status !== 'ready' || !financialData || !derived || derived.status === 'empty') return null;
+    return {
+      label: derived.label,
+      period: periodState.mode,
+      asOf: financialData.asOf ?? null,
+      expense: knownAmount(derived.summary.expenseTotal) ? Number(derived.summary.expenseTotal) : null,
+      income: knownAmount(derived.summary.incomeTotal) ? Number(derived.summary.incomeTotal) : null,
+      count: Array.isArray(derived.transactions?.items) ? derived.transactions.items.length : null
+    };
+  }
   function disposeCharts() {
     for (const [id, chart] of Object.entries(chartInstances)) {
       try { chart.clear?.(); } catch (_) {}
@@ -1080,6 +1172,10 @@ let financialData = null;
   }
   function clearVisibleData() {
     disposeCharts();
+    for (const id of ['finance-income-empty-state','finance-income-zero-note']) {
+      const notice = document.getElementById(id);
+      if (notice) notice.hidden = true;
+    }
     root.querySelectorAll('[data-finance-dynamic]').forEach(element => { element.innerHTML = ''; });
     root.querySelectorAll('[data-finance-value]').forEach(element => { element.textContent = '—'; });
     document.getElementById('finance-period-select').innerHTML = '';
@@ -1215,6 +1311,8 @@ let financialData = null;
     theme = value; root.setAttribute('data-ops-theme', value);
     if (financialData) scheduleChartPaint();
   }
+  document.getElementById('finance-income-empty-jumps').addEventListener('click', handleIncomeHistoryJump);
+  document.getElementById('finance-income-history-jumps').addEventListener('click', handleIncomeHistoryJump);
   document.getElementById('finance-refresh').addEventListener('click', financeRefresh);
   root.querySelectorAll('[data-finance-period]').forEach(button => button.addEventListener('click', () => selectPeriod(button.dataset.financePeriod)));
   document.getElementById('finance-period-select').addEventListener('change', event => selectPeriod(periodState.mode, event.target.value));
@@ -1228,7 +1326,7 @@ let financialData = null;
     activate(TABS[next]); document.getElementById('finance-tab-' + TABS[next]).focus();
   });
   realWindow.addEventListener('ops:style-changed', () => { if (financialData) scheduleChartPaint(); });
-  realWindow.OpsFinanceNative = { isReady: () => true, activate, refresh: financeRefresh, getSummary: summary, setTheme, selectPeriod, movePeriod, retryCharts };
+  realWindow.OpsFinanceNative = { isReady: () => true, activate, refresh: financeRefresh, getSummary: summary, getPeriodSummary: periodSummary, setTheme, selectPeriod, movePeriod, retryCharts };
   clearVisibleData(); periodControls(); switchTab('overview'); updateHeaderBadge();
   notify('ops:finance-ready');
   // 本人 2026-11-10 要求：账本自动读取，不再要求手动点击「读取 / 刷新财务记录」。

@@ -32,7 +32,7 @@ function setup(storage = new Map(), initialTime = '2026-11-06T08:00:00Z') {
   const localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
   vm.runInNewContext(appSource + '\n' + source, { document, window, localStorage, Date: Clock, Intl });
   const add = value => { ids['focus-input'].value = value; ids['focus-form'].listeners.submit({ preventDefault() {} }); };
-  return { ids, add, storage, document,
+  return { ids, add, storage, document, focus: window.OpsFocus,
     setTime(value) { now = value; },
     storageEvent(key) { windowEvents.storage?.({ key, storageArea: localStorage }); },
     dayChanged() { windowEvents['ops:day-changed']?.({}); },
@@ -185,4 +185,20 @@ test('focus stays on the rebuilt control and returns to the input after the last
   assert.equal(app.document.activeElement, app.ids['focus-list'].children[0].children[0]);
   app.ids['focus-list'].children[0].children[2].click();
   assert.equal(app.document.activeElement, app.ids['focus-input']);
+});
+
+test('the home checklist and My plans share focus items and decline stale edits', () => {
+  const app = setup();
+  app.add('call');
+  const before = app.focus.getSummary();
+  assert.equal(before.items.length, 1);
+  assert.equal(app.focus.toggle(before.day, 0, before.items[0]), true);
+  assert.equal(app.ids['focus-list'].children[0].children[0].attrs['aria-pressed'], 'true');
+  assert.equal(app.focus.toggle(before.day, 0, before.items[0]), false);
+  const next = app.focus.getSummary();
+  assert.equal(next.items[0].done, true);
+  const external = JSON.stringify([{ text: 'new', done: false }]);
+  app.storage.set('ops_focus_'+next.day, external);
+  assert.equal(app.focus.toggle(next.day, 0, next.items[0]), false);
+  assert.equal(app.storage.get('ops_focus_'+next.day), external);
 });

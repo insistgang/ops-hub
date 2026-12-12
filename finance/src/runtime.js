@@ -37,6 +37,17 @@
       error: dataState.error || null
     };
   }
+  function periodSummary() {
+    if (status !== 'ready' || !financialData || !derived || derived.status === 'empty') return null;
+    return {
+      label: derived.label,
+      period: periodState.mode,
+      asOf: financialData.asOf ?? null,
+      expense: knownAmount(derived.summary.expenseTotal) ? Number(derived.summary.expenseTotal) : null,
+      income: knownAmount(derived.summary.incomeTotal) ? Number(derived.summary.incomeTotal) : null,
+      count: Array.isArray(derived.transactions?.items) ? derived.transactions.items.length : null
+    };
+  }
   function disposeCharts() {
     for (const [id, chart] of Object.entries(chartInstances)) {
       try { chart.clear?.(); } catch (_) {}
@@ -47,6 +58,10 @@
   }
   function clearVisibleData() {
     disposeCharts();
+    for (const id of ['finance-income-empty-state','finance-income-zero-note']) {
+      const notice = document.getElementById(id);
+      if (notice) notice.hidden = true;
+    }
     root.querySelectorAll('[data-finance-dynamic]').forEach(element => { element.innerHTML = ''; });
     root.querySelectorAll('[data-finance-value]').forEach(element => { element.textContent = '—'; });
     document.getElementById('finance-period-select').innerHTML = '';
@@ -182,6 +197,8 @@
     theme = value; root.setAttribute('data-ops-theme', value);
     if (financialData) scheduleChartPaint();
   }
+  document.getElementById('finance-income-empty-jumps').addEventListener('click', handleIncomeHistoryJump);
+  document.getElementById('finance-income-history-jumps').addEventListener('click', handleIncomeHistoryJump);
   document.getElementById('finance-refresh').addEventListener('click', financeRefresh);
   root.querySelectorAll('[data-finance-period]').forEach(button => button.addEventListener('click', () => selectPeriod(button.dataset.financePeriod)));
   document.getElementById('finance-period-select').addEventListener('change', event => selectPeriod(periodState.mode, event.target.value));
@@ -195,7 +212,7 @@
     activate(TABS[next]); document.getElementById('finance-tab-' + TABS[next]).focus();
   });
   realWindow.addEventListener('ops:style-changed', () => { if (financialData) scheduleChartPaint(); });
-  realWindow.OpsFinanceNative = { isReady: () => true, activate, refresh: financeRefresh, getSummary: summary, setTheme, selectPeriod, movePeriod, retryCharts };
+  realWindow.OpsFinanceNative = { isReady: () => true, activate, refresh: financeRefresh, getSummary: summary, getPeriodSummary: periodSummary, setTheme, selectPeriod, movePeriod, retryCharts };
   clearVisibleData(); periodControls(); switchTab('overview'); updateHeaderBadge();
   notify('ops:finance-ready');
   // 本人 2026-11-10 要求：账本自动读取，不再要求手动点击「读取 / 刷新财务记录」。

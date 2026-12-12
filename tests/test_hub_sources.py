@@ -83,6 +83,31 @@ class SourcesTest(unittest.TestCase):
         self.assertEqual(result['image'], 'images/daily/lesson.png')
         self.assertEqual(set(result['words'][0]), {'word', 'phonetic', 'definition_cn', 'example_en', 'example_cn'})
 
+    def test_archive_links_reuse_approved_lesson_fields(self):
+        words = self.words()
+        words[0].update(id="d:word0", memory="hint", group="lesson", private="not-for-reader")
+        self.write('liuji/frontend/public/data/daily_words.json', {'lessons': [
+            {'date':'2026-12-01','words': words, 'source':'not-for-reader'},
+            {'date':'2026-12-12','words': self.words()},
+            {'date':'2026-12-12','words': self.words()},
+            {'date':'2026-12-13','words': self.words()}]})
+        for number in (1, 2):
+            day = f'2026-12-{number:02d}'
+            self.write('ai-news-radar/daily/' + day + '.json', {
+                'date': day, 'items': [{'title':'entry','private':'not-for-reader'}]})
+        data = hub.collect_sources(self.root, online=False)
+        self.assertEqual([x['date'] for x in data['english']['lessons']], ['2026-12-12','2026-12-01'])
+        self.assertEqual(data['english']['lessons'][1]['words'][0]['memory'], 'hint')
+        self.assertEqual([x['date'] for x in data['news']['editions']], ['2026-12-02','2026-12-01'])
+        self.assertNotIn('not-for-reader', json.dumps(data))
+
+    def test_catalog_never_returns_pending_material_or_draft_paths(self):
+        self.local_knowledge()
+        result = hub.collect_sources(self.root, online=False)['knowledge']
+        self.assertEqual(len(result['catalog']), 1)
+        self.assertNotIn('never returned', json.dumps(result))
+        self.assertEqual(set(result['catalog'][0]), {'title','date','summary','url','source','tags'})
+
     def test_english_uses_matching_publication_commit_not_export_mtime(self):
         self.write('liuji/frontend/public/data/daily_words.json', {'lessons': [
             {'date': '2026-12-12', 'words': self.words()}]})

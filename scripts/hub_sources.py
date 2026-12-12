@@ -113,11 +113,14 @@ def _base(name):
 def _news(root, deadline):
     result = _base('news')
     folder = root / 'ai-news-radar/daily'
+    editions = {}
     today = _now().date().isoformat()
     for path in sorted(folder.glob('*.json'), reverse=True):
         if time.monotonic() >= deadline:
             break
         try:
+            if path.is_symlink():
+                continue
             raw = _read_json(path)
             day = _day(raw.get('date')) if isinstance(raw, dict) else None
             if not day or day > today or not isinstance(raw.get('items'), list):
@@ -130,43 +133,71 @@ def _news(root, deadline):
                               for key in ('title', 'summary', 'url', 'category', 'source')})
             if raw['items'] and not items:
                 continue
-            result.update(date=day, updatedAt=_mtime(path), items=items)
-            return result
+            editions.setdefault(day, {'date': day, 'updatedAt': _mtime(path), 'items': items})
+            if len(editions) >= 90:
+                break
         except (OSError, ValueError, TypeError):
             continue
-    return {**result, 'error': '暂无有效资讯归档'}
+    if not editions:
+        return {**result, 'error': '暂无有效资讯归档'}
+    history = [editions[key] for key in sorted(editions, reverse=True)]
+    return {**result, **history[0], 'editions': history}
+
+
+def _lesson_image(public, image):
+    """Accept a public illustration only when its resolved file stays in the lesson folder."""
+    folder = public / 'images/daily'
+    if (not isinstance(image, str) or not re.fullmatch(r'images/daily/[a-zA-Z0-9][a-zA-Z0-9._-]*\.(?:png|jpe?g|webp)', image, re.I)
+            or '..' in image or PRIVATE.search(image)):
+        return None
+    path = public / image
+    if (path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(public.resolve())
+            or not path.resolve().is_relative_to(folder.resolve())):
+        return None
+    return image
 
 
 def _english(root, deadline):
+    """Return every complete released lesson; keep the latest fields for existing readers."""
     result = _base('english')
     public = root / 'liuji/frontend/public'
     path = public / 'data/daily_words.json'
     try:
         raw = _read_json(path)
         lessons = raw.get('lessons', []) if isinstance(raw, dict) else []
-        fields = ('word', 'phonetic', 'definition_cn', 'example_en', 'example_cn')
-        valid = []
+        required = ('word', 'phonetic', 'definition_cn', 'example_en', 'example_cn')
+        today = _now().date().isoformat()
+        editions = {}
         for lesson in lessons:
             if not isinstance(lesson, dict):
                 continue
             day = _day(lesson.get('date'))
             rows = lesson.get('words')
-            if not day or day > _now().date().isoformat() or not isinstance(rows, list) or len(rows) != 20:
+            if not day or day > today or day in editions or not isinstance(rows, list) or len(rows) != 20:
                 continue
-            words = [{key: _text(row.get(key)) for key in fields} for row in rows if isinstance(row, dict)]
-            if len(words) == 20 and all(all(word.values()) for word in words):
-                valid.append((day, lesson, words))
-        if not valid:
+            words = []
+            for row in rows:
+                if not isinstance(row, dict):
+                    break
+                word = {key: _text(row.get(key)) for key in required}
+                if not all(word.values()):
+                    break
+                for field in ('id', 'memory', 'group'):
+                    value = _text(row.get(field))
+                    if value:
+                        word[field] = value
+                words.append(word)
+            if len(words) != 20:
+                continue
+            editions[day] = {
+                'date': day, 'title': _text(lesson.get('title'), 160) or day, 'words': words,
+                'image': _lesson_image(public, lesson.get('image')),
+            }
+        if not editions:
             raise ValueError('no lesson')
-        day, lesson, words = max(valid, key=lambda entry: entry[0])
-        image = lesson.get('image')
-        # Exactly one filename below the known public image directory.
-        if (not isinstance(image, str) or not re.fullmatch(r'images/daily/[^/\\\x00]+\.(?:png|jpg|jpeg|webp)', image, re.I)
-                or PRIVATE.search(image) or '%' in image or not (public / image).is_file()
-                or not (public / image).resolve().is_relative_to(public.resolve())):
-            image = None
-        published_at = _english_published_at(root, day, deadline)
-        result.update(date=day, updatedAt=published_at or _mtime(path), words=words, image=image,
+        history = [editions[k] for k in sorted(editions, reverse=True)]
+        published_at = _english_published_at(root, history[0]['date'], deadline)
+        result.update(history[0], lessons=history, updatedAt=published_at or _mtime(path),
                       updatedAtSource='publish-commit' if published_at else 'export-mtime')
         if not published_at:
             result['updatedAtNote'] = '未找到对应发布提交，时间取本机导出文件'
@@ -233,11 +264,31 @@ def _article_items(rows, day):
     return result[:20]
 
 
+def _catalog(rows, today):
+    """Only approved display fields, never pending-review bodies or file paths."""
+    entries = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        stamp = _dt(row.get('collected_at'))
+        title = _text(row.get('title'))
+        if not title or not stamp or stamp.date() > today:
+            continue
+        tags = row.get('tags') if isinstance(row.get('tags'), list) else []
+        entries.append({'title': title, 'summary': _text(row.get('summary')),
+                        'url': _url(row.get('source_url') or row.get('url')),
+                        'source': _text(row.get('source'), 80), 'date': stamp.date().isoformat(),
+                        'tags': [tag for raw in tags[:10] if (tag := _text(raw, 60))]})
+    return sorted(entries, key=lambda row: row['date'], reverse=True)
+
+
 def _local_knowledge(root, deadline):
     result = _base('knowledge')
     project = root / 'ai-knowledge-base'
     folder = project / 'knowledge'
     articles, pending, stamps = [], [], []
+    # Obtain the last complete collection first. A timed-out directory scan cannot date a checkout.
+    events = _local_events(project, deadline)
     failed = False
     for kind, output in (('articles', articles), ('pending_review', pending)):
         for path in sorted((folder / kind).glob('*.json')):
@@ -253,7 +304,6 @@ def _local_knowledge(root, deadline):
                     failed = True
             except (OSError, ValueError, TypeError):
                 failed = True
-    events = _local_events(project, deadline)
     if events:
         latest = events[0][0]
         day = latest.date().isoformat()
@@ -265,7 +315,7 @@ def _local_knowledge(root, deadline):
         latest = max(stamps)
         day = latest.date().isoformat()
         counts = lambda rows, d: sum(_dt(row['collected_at']).date().isoformat() == d for row in rows)
-        result.update(date=day, localDate=day, updatedAt=latest.isoformat(),
+        result.update(date=day, localDate=None if failed else day, updatedAt=latest.isoformat(),
                       added=counts(articles, day) if (folder / 'articles').is_dir() and not failed else None,
                       pending=counts(pending, day) if (folder / 'pending_review').is_dir() and not failed else None,
                       history=[{'date': (_now().date() - timedelta(days=i)).isoformat(),
@@ -273,6 +323,7 @@ def _local_knowledge(root, deadline):
                                for i in range(6, -1, -1)])
     if result['date']:
         result['items'] = _article_items(articles, result['date'])
+        result['catalog'] = _catalog(articles, _now().date())
     if failed:
         result['error'] = '本地知识记录不完整'
     return result
@@ -360,6 +411,7 @@ def _cloud_knowledge(deadline):
         if not isinstance(payload.get('articles'), list):
             raise ValueError('articles')
         result['items'] = _article_items(payload['articles'], day)
+        result['catalog'] = _catalog(payload['articles'], _now().date())
     except (OSError, ValueError, TypeError, TimeoutError, AttributeError):
         result['error'] = '云端摘要暂不可读'
     return result

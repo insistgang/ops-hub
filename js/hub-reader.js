@@ -3,9 +3,13 @@
 
   const STORAGE_KEY = 'ops_hub_reader_v1';
   const MAX_MARKS = 2000;
+  const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+  const MAX_IMPORT_RECORDS = 5000;
   const views = new WeakMap();
+  let activeView = null;
   const sites = {
     english: 'https://insistgang.top/liuji/#/daily',
+    review: 'https://insistgang.top/liuji/#/daily?tab=review',
     knowledge: 'https://insistgang.top/ai-knowledge-base/',
   };
   const text = (value) => (typeof value === 'string' ? value.trim() : '');
@@ -54,6 +58,324 @@
     if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return '';
     const date = new Date(raw + 'T00:00:00Z');
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === raw ? raw : '';
+  }
+  function lessonRows(english) {
+    const source = Array.isArray(english.lessons) ? english.lessons : [english];
+    return source
+      .map((item) => record(item))
+      .filter((item) => day(item.date))
+      .map((item) => ({
+        ...item,
+        date: day(item.date),
+        words: list(item.words).map(record).filter((word) => text(word.word)),
+      }))
+      .filter((item) => item.words.length > 0)
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }
+  function wordKeys(lesson) {
+    return lesson.words.map((item) =>
+      hash([day(lesson.date), text(item.word), text(item.definition_cn)].join('\u001f'))
+    );
+  }
+  function editionOf(lesson) {
+    return hash(wordKeys(lesson).join(','));
+  }
+  function selectedLesson(lessons, state) {
+    if (!lessons.length) return null;
+    const savedEdition = state?.cursor?.edition;
+    return lessons.find((lesson) => editionOf(lesson) === savedEdition) || lessons[0];
+  }
+  function progressFor(data, state) {
+    const english = record(record(data).english);
+    const lessons = lessonRows(english);
+    const lesson = selectedLesson(lessons, state);
+    if (!lesson) return null;
+    const keys = wordKeys(lesson);
+    const edition = editionOf(lesson);
+    const index =
+      state?.cursor?.edition === edition
+        ? Math.min(state.cursor.index, lesson.words.length - 1)
+        : 0;
+    const learned = new Set(keys.filter((key) => list(state?.learned).includes(key))).size;
+    return {
+      date: lesson.date,
+      total: lesson.words.length,
+      learned,
+      index,
+      word: text(lesson.words[index]?.word),
+      readingCount: new Set(list(state?.reading)).size,
+    };
+  }
+  function stateFingerprint(state) {
+    return JSON.stringify({
+      learned: [...list(state?.learned)].sort(),
+      reading: [...list(state?.reading)].sort(),
+      cursor: state?.cursor ? { edition: state.cursor.edition, index: state.cursor.index } : null,
+    });
+  }
+  function validProgressRecord(item) {
+    return !!item && typeof item === 'object' && !Array.isArray(item) &&
+      day(item.learned) && day(item.due) && Array.isArray(item.reviewed) &&
+      item.reviewed.every((value) => !!day(value)) &&
+      typeof item.interval === 'number' && Number.isFinite(item.interval) && item.interval >= 0 &&
+      (item.stage === undefined || (Number.isInteger(item.stage) && item.stage >= 0 && item.stage <= 6));
+  }
+  function dailyWordIndex(lessons) {
+    const index = new Map();
+    for (const lesson of lessons) {
+      for (const word of lesson.words) {
+        const id = text(word.id);
+        if (!id) continue;
+        const separator = id.indexOf(':');
+        if (separator <= 0 || day(id.slice(0, separator)) !== lesson.date || !id.slice(separator + 1)) continue;
+        const mark = hash([lesson.date, text(word.word), text(word.definition_cn)].join('\u001f'));
+        if (index.has(id) && index.get(id) !== mark) throw new Error('当前词库存在重复词条标识，无法安全匹配。');
+        index.set(id, mark);
+      }
+    }
+    return index;
+  }
+  function vocabularyFingerprint(lessons) {
+    const pairs = [];
+    for (const lesson of lessons) {
+      const keys = wordKeys(lesson);
+      lesson.words.forEach((word, index) => {
+        if (text(word.id)) pairs.push(text(word.id) + ':' + keys[index]);
+      });
+    }
+    return hash(pairs.sort().join('\u001f'));
+  }
+  function prepareImportState(view) {
+    if (!Object.hasOwn(view, 'importPreview')) view.importPreview = null;
+    if (!Object.hasOwn(view, 'importStatus')) view.importStatus = '';
+    if (!Number.isSafeInteger(view.importReadToken)) view.importReadToken = 0;
+  }
+  function parseDailyBackup(raw, lessons, learned) {
+    let payload;
+    try {
+      payload = JSON.parse(raw);
+    } catch (_) {
+      throw new Error('文件不是有效 JSON；未修改 OPS 记录。');
+    }
+    if (
+      !payload || typeof payload !== 'object' || Array.isArray(payload) ||
+      payload.app !== 'liuji' || payload.version !== 1 ||
+      typeof payload.exportedAt !== 'string' || !Number.isFinite(Date.parse(payload.exportedAt)) ||
+      !payload.dailyRecords || typeof payload.dailyRecords !== 'object' || Array.isArray(payload.dailyRecords)
+    ) throw new Error('备份格式不受支持；请从六级原站导出 JSON 备份。');
+
+    const records = Object.entries(payload.dailyRecords);
+    if (records.length > MAX_IMPORT_RECORDS) throw new Error('备份记录数量超出安全上限；未修改 OPS 记录。');
+    for (const [id, item] of records) {
+      const split = id.indexOf(':');
+      if (split <= 0 || !day(id.slice(0, split)) || !id.slice(split + 1) || !validProgressRecord(item))
+        throw new Error('备份含有损坏的学习记录；未修改 OPS 记录。');
+    }
+
+    const byId = dailyWordIndex(lessons);
+    const targets = new Set();
+    let matched = 0;
+    let ignored = 0;
+    for (const [id] of records) {
+      const mark = byId.get(id);
+      if (mark) {
+        matched += 1;
+        targets.add(mark);
+      } else ignored += 1;
+    }
+    const existing = new Set(learned);
+    const added = [...targets].filter((mark) => !existing.has(mark));
+    if (new Set([...existing, ...targets]).size > MAX_MARKS)
+      throw new Error('合并后会超过本机标记上限；未修改 OPS 记录。');
+    return { hashes: [...targets], matched, added: added.length, ignored, already: targets.size - added.length };
+  }
+  function emitProgress(view) {
+    if (typeof global.dispatchEvent !== 'function' || typeof global.CustomEvent !== 'function') return;
+    const progress = progressFor(view.data, view.state);
+    if (!progress) return;
+    // Keep task consumers on counts and position only; do not send word or definition text.
+    const { date, total, learned, index, readingCount } = progress;
+    global.dispatchEvent(
+      new global.CustomEvent('ops:reader-progress', {
+        detail: { date, total, learned, index, readingCount },
+      })
+    );
+  }
+  function renderImportPanel(study, view, lessons, redraw) {
+    if (!lessons.length) return;
+    prepareImportState(view);
+    const details = element('details', 'hub-reader-import');
+    details.open = !!view.importStatus || !!view.importPreview;
+    const summary = element('summary', '', '导入六级原站进度');
+    const instructions = element(
+      'p',
+      'hub-reader-import-help',
+      '仅合并原站中已开始学习的词条为本机“已学”标记；不导入原站复习日期、间隔或界面偏好，也不修改原站。文件只在此浏览器本地读取，不会上传。'
+    );
+    const steps = element(
+      'p',
+      'hub-reader-import-help',
+      '导出方法：打开六级原站 → 个人中心 → 学习记录备份与跨设备同步 → 导出 JSON 备份，然后在此选择该文件。'
+    );
+    const fileLabel = element('label', 'hub-reader-import-file-label', '选择 JSON 备份');
+    const file = element('input', 'hub-reader-import-file');
+    file.type = 'file';
+    file.accept = '.json,application/json';
+    file.setAttribute('aria-label', '选择六级原站 JSON 备份文件');
+    fileLabel.appendChild(file);
+    const status = element('p', 'hub-reader-import-status', view.importStatus);
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    status.hidden = !view.importStatus;
+    const preview = element('div', 'hub-reader-import-preview');
+    preview.setAttribute('role', 'group');
+    preview.setAttribute('aria-label', '进度导入预览');
+    preview.hidden = !view.importPreview;
+    if (view.importPreview) {
+      const counts = view.importPreview;
+      preview.appendChild(
+        element(
+          'p',
+          '',
+          `匹配 ${counts.matched} 项 · 新增 ${counts.added} 个 OPS 已学标记 · 忽略 ${counts.ignored} 项（不在当前词库） · 已存在 ${counts.already} 项`
+        )
+      );
+      const confirm = button('确认合并', () => commitImport(), 'hub-reader-button hub-reader-import-confirm');
+      const cancel = button('取消', () => cancelImport(), 'hub-reader-button hub-reader-import-cancel');
+      add(preview, confirm, cancel);
+    }
+    file.addEventListener('change', async () => {
+      const token = ++view.importReadToken;
+      view.importPreview = null;
+      view.importStatus = '';
+      const selected = file.files?.[0];
+      if (!selected) {
+        redraw();
+        return;
+      }
+      if (Number.isFinite(selected.size) && selected.size > MAX_IMPORT_BYTES) {
+        fail('备份文件超过 2 MiB 安全上限；未修改 OPS 记录。');
+        return;
+      }
+      let snapshot;
+      try {
+        snapshot = readSnapshot();
+      } catch (error) {
+        fail(error.message);
+        return;
+      }
+      details.open = true;
+      status.hidden = false;
+      status.textContent = '正在本机读取 JSON 文件…';
+      try {
+        if (typeof selected.text !== 'function') throw new Error('此浏览器无法本地读取所选文件；未修改 OPS 记录。');
+        const raw = await selected.text();
+        if (token !== view.importReadToken) return;
+        if (typeof raw !== 'string' || raw.length > MAX_IMPORT_BYTES)
+          throw new Error('备份文件超过 2 MiB 安全上限；未修改 OPS 记录。');
+        const current = readSnapshot();
+        if (current.raw !== snapshot.raw || current.fingerprint !== snapshot.fingerprint)
+          throw new Error('读取期间 OPS 记录发生变化；未写入，请重新选择备份。');
+        const counts = parseDailyBackup(raw, lessons, snapshot.state.learned);
+        view.importPreview = {
+          ...counts,
+          capturedRaw: snapshot.raw,
+          capturedFingerprint: snapshot.fingerprint,
+          vocabulary: vocabularyFingerprint(lessons),
+        };
+        view.importStatus = '';
+        redraw();
+      } catch (error) {
+        if (token !== view.importReadToken) return;
+        fail(error.message || '读取备份文件失败；OPS 旧记录保持不变。');
+      }
+    });
+    add(details, summary, instructions, steps, fileLabel, status, preview);
+    study.appendChild(details);
+
+    function readSnapshot() {
+      let raw;
+      try {
+        raw = global.localStorage.getItem(STORAGE_KEY);
+      } catch (_) {
+        throw new Error('无法读取 OPS 本机记录；未修改任何数据。');
+      }
+      const persisted = loadState();
+      if (persisted.blocked || view.state.blocked)
+        throw new Error('OPS 本机记录无法安全读取；原记录已保留，未执行导入。');
+      const fingerprint = stateFingerprint(persisted);
+      if (stateFingerprint(view.state) !== fingerprint)
+        throw new Error('OPS 页面中有尚未保存或刚变更的记录；请刷新后重新预览。');
+      return { raw, state: persisted, fingerprint };
+    }
+    function fail(message) {
+      view.importPreview = null;
+      view.importStatus = message;
+      details.open = true;
+      redraw();
+    }
+    function cancelImport() {
+      view.importReadToken += 1;
+      view.importPreview = null;
+      view.importStatus = '已取消；没有写入 OPS 记录。';
+      redraw();
+    }
+    function commitImport() {
+      const pending = view.importPreview;
+      if (!pending) return;
+      let latestRaw;
+      try {
+        latestRaw = global.localStorage.getItem(STORAGE_KEY);
+      } catch (_) {
+        fail('无法复核 OPS 本机记录；未写入任何数据。');
+        return;
+      }
+      if (latestRaw !== pending.capturedRaw) {
+        fail('预览后 OPS 记录已变化；为保留新记录，本次未写入，请重新选择备份。');
+        return;
+      }
+      let current;
+      try {
+        current = readSnapshot();
+      } catch (error) {
+        fail(error.message);
+        return;
+      }
+      if (current.raw !== pending.capturedRaw || current.fingerprint !== pending.capturedFingerprint) {
+        fail('预览后 OPS 记录已变化；为保留新记录，本次未写入，请重新选择备份。');
+        return;
+      }
+      const latestLessons = lessonRows(record(view.data?.english));
+      if (vocabularyFingerprint(latestLessons) !== pending.vocabulary) {
+        fail('预览后词库发生变化；本次未写入，请重新选择备份。');
+        return;
+      }
+      const merged = [...new Set([...current.state.learned, ...pending.hashes])];
+      if (merged.length > MAX_MARKS) {
+        fail('合并后会超过本机标记上限；未修改 OPS 记录。');
+        return;
+      }
+      if (pending.added > 0) {
+        const next = {
+          ...current.state,
+          learned: merged,
+          reading: [...current.state.reading],
+          cursor: current.state.cursor ? { ...current.state.cursor } : null,
+          notice: '',
+          blocked: false,
+        };
+        if (!saveState(next)) {
+          view.state.notice = next.notice;
+          fail('浏览器未能写入 OPS 记录；旧记录保持不变，导入未完成。');
+          return;
+        }
+        view.state = next;
+      } else view.state = current.state;
+      view.importPreview = null;
+      view.importStatus = `合并完成：匹配 ${pending.matched} 项，新增 ${pending.added} 个已学标记，忽略 ${pending.ignored} 项，已存在 ${pending.already} 项。`;
+      redraw();
+      emitProgress(view);
+    }
   }
   function today() {
     return new Intl.DateTimeFormat('sv-SE', {
@@ -157,7 +479,7 @@
     return state;
   }
   function saveState(state) {
-    if (state.blocked) return;
+    if (state.blocked) return false;
     try {
       global.localStorage.setItem(
         STORAGE_KEY,
@@ -169,8 +491,10 @@
         })
       );
       state.notice = '';
+      return true;
     } catch (_) {
       state.notice = '浏览器未能保存练习记录；本次操作仅在当前页面有效。';
+      return false;
     }
   }
   function toggleMark(state, field, id) {
@@ -196,6 +520,8 @@
       };
       views.set(container, view);
     }
+    prepareImportState(view);
+    activeView = view;
     if (['english', 'news', 'knowledge'].includes(section)) view.section = section;
     const sources = record(rawData);
     const publicItems = list(sources.knowledge?.publicReading);
@@ -216,15 +542,25 @@
   function paint(container, view) {
     const data = view.data;
     const english = record(data.english),
-      news = record(data.news),
+      lessons = lessonRows(record(data.english)),
+      lesson = selectedLesson(lessons, view.state),
+      words = lesson ? lesson.words : [],
+      keys = lesson ? wordKeys(lesson) : [],
+      edition = lesson ? editionOf(lesson) : '',
+      selectedEnglish = lesson
+        ? { ...english, ...lesson, updatedAt: lesson.updatedAt || (lesson.date === english.date ? english.updatedAt : null) }
+        : english,
+      originalNews = record(data.news),
+      editions = list(originalNews.editions).filter((item) => day(item?.date) && Array.isArray(item.items)),
+      news = editions.find((item) => item.date === view.newsDate) || originalNews,
       knowledge = record(data.knowledge);
-    const words = list(english.words)
-      .map(record)
-      .filter((item) => text(item.word));
-    const articles = list(news.items)
+    const allNews = view.newsDate === 'all' && editions.length > 0;
+    const articles = (allNews ? editions.flatMap((edition) => edition.items.map((row) =>
+      ({ ...record(row), editionDate: edition.date }))) : list(news.items))
       .map(record)
       .filter((item) => text(item.title));
-    const entries = list(knowledge.items)
+    const catalog = list(knowledge.catalog).map(record).filter((item) => text(item.title));
+    const entries = (catalog.length ? catalog : list(knowledge.items))
       .map(record)
       .filter((item) => text(item.title));
     const root = element('div', 'hub-reader hub-reader--' + view.section);
@@ -289,7 +625,7 @@
             news: news.publicReading
               ? '以下是 AI 技术知识库最近的公开文章。私人日报只在本机显示。'
               : '筛选主题，把想细读的内容加入待读。',
-            knowledge: '查看新收录的技术文章和最近七天的入库记录。',
+            knowledge: '搜索已收录的技术文章，按日期查看来源和摘要。',
           }[view.section]
         )
       )
@@ -305,10 +641,11 @@
       add(
         element('div', 'hub-reader-section-head'),
         element('h3', '', '看图记词'),
-        link('六级原站 ↗', sites.english)
+        link('六级原站 ↗', sites.english),
+        link('到期复习 ↗', sites.review)
       )
     );
-    const imageUrl = safeImage(english.image);
+    const imageUrl = safeImage(selectedEnglish.image);
     if (imageUrl) {
       const imageLink = link('', imageUrl, 'hub-reader-image');
       imageLink.setAttribute('aria-label', '在新窗口查看完整英语图记');
@@ -327,21 +664,99 @@
       add(imageLink, img, element('span', 'hub-reader-enlarge', '展开原图 ↗'));
       visual.appendChild(imageLink);
     } else visual.appendChild(empty('本期图记尚未载入', '有词表时仍可使用词卡练习。'));
-    add(visual, element('figcaption', 'hub-reader-meta', stamp(english, '内容日期')));
+    add(visual, element('figcaption', 'hub-reader-meta', stamp(selectedEnglish, '内容日期')));
     if (text(english.error)) visual.appendChild(element('p', 'hub-reader-boundary', text(english.error)));
     const study = element('div', 'hub-reader-study');
-    const wordKeys = words.map((item) =>
-      hash([day(english.date), text(item.word), text(item.definition_cn)].join('\u001f'))
-    );
-    const edition = hash(wordKeys.join(','));
-    let wordIndex = wordKeys.indexOf(view.wordId);
+    let wordIndex = keys.indexOf(view.wordId);
     if (wordIndex < 0)
       wordIndex =
         view.state.cursor && view.state.cursor.edition === edition
           ? Math.min(view.state.cursor.index, Math.max(0, words.length - 1))
           : 0;
     view.edition = edition;
-    view.wordId = wordKeys[wordIndex] || '';
+    view.lessonDate = lesson?.date || '';
+    view.wordId = keys[wordIndex] || '';
+
+    if (lessons.length > 1) {
+      const course = element('div', 'hub-reader-course');
+      course.setAttribute('aria-label', '每日词表课程选择');
+      const older = button('← 上一期', () => chooseLesson(lessons[Math.min(lessons.length - 1, lessons.indexOf(lesson) + 1)]), 'hub-reader-button hub-reader-course-step');
+      older.disabled = lessons.indexOf(lesson) >= lessons.length - 1;
+      const newer = button('下一期 →', () => chooseLesson(lessons[Math.max(0, lessons.indexOf(lesson) - 1)]), 'hub-reader-button hub-reader-course-step');
+      newer.disabled = lessons.indexOf(lesson) <= 0;
+      const selectLabel = element('label', 'hub-reader-course-label', '日期');
+      const select = element('select', 'hub-reader-course-select');
+      select.setAttribute('aria-label', '选择每日词表日期');
+      for (const item of lessons) {
+        const number = text(item.title).match(/第\s*\d+\s*期/);
+        const option = element('option', '', item.date + (number ? ' · ' + number[0] : ''));
+        option.title = text(item.title) || item.date;
+        option.value = item.date;
+        if (item.date === lesson?.date) option.setAttribute('selected', 'selected');
+        select.appendChild(option);
+      }
+      select.value = lesson?.date || '';
+      selectLabel.appendChild(select);
+      const latest = button('回到最新一期', () => chooseLesson(lessons[0]), 'hub-reader-button hub-reader-course-latest');
+      latest.disabled = lessons.indexOf(lesson) <= 0;
+      select.addEventListener('change', (event) => {
+        chooseLesson(lessons.find((item) => item.date === day(event.target.value)));
+      });
+      add(course, older, selectLabel, newer, latest);
+      study.appendChild(course);
+
+      function chooseLesson(nextLesson) {
+        if (!nextLesson) return;
+        const nextEdition = editionOf(nextLesson);
+        view.state.cursor = { edition: nextEdition, index: 0 };
+        view.wordId = '';
+        saveState(view.state);
+        emitProgress(view);
+        redraw();
+      }
+    }
+
+
+    if (words.length) {
+      const search = element('input', 'hub-reader-search');
+      search.type = 'search';
+      search.placeholder = '查找单词或释义';
+      search.setAttribute('aria-label', '查找当前词表的单词或释义');
+      const results = element('div', 'hub-reader-search-results');
+      results.hidden = true;
+      function updateSearch() {
+        const query = text(search.value).toLocaleLowerCase();
+        results.replaceChildren();
+        results.hidden = !query;
+        if (!query) return;
+        const matches = words
+          .map((item, index) => ({ item, index }))
+          .filter(({ item }) =>
+            [item.word, item.definition_cn].some((value) => text(value).toLocaleLowerCase().includes(query))
+          );
+        if (!matches.length) {
+          results.appendChild(element('p', 'hub-reader-search-empty', '没有找到匹配词条'));
+          return;
+        }
+        matches.slice(0, 12).forEach(({ item, index }) => {
+          const result = button(
+            [text(item.word), text(item.definition_cn)].filter(Boolean).join(' · '),
+            () => {
+              wordIndex = index;
+              view.wordId = keys[index];
+              view.state.cursor = { edition, index: wordIndex };
+              saveState(view.state);
+              emitProgress(view);
+              redraw();
+            },
+            'hub-reader-search-result'
+          );
+          results.appendChild(result);
+        });
+      }
+      search.addEventListener('input', updateSearch);
+      add(study, search, results);
+    }
     if (!words.length)
       study.appendChild(empty('本期词表尚未载入', '请刷新工作台获取内容，或前往六级原站学习。'));
     else {
@@ -355,6 +770,12 @@
       const example = element('div', 'hub-reader-example');
       const exampleEn = element('p'),
         exampleCn = element('p');
+      const memory = element('p', 'hub-reader-memory');
+      let showMemory = false;
+      const memoryButton = button('查看记忆提示 ＋', () => {
+        showMemory = !showMemory;
+        updateWord();
+      }, 'hub-reader-memory-toggle');
       exampleEn.lang = 'en';
       add(example, exampleEn, exampleCn);
       word.lang = 'en';
@@ -367,14 +788,15 @@
         },
         'hub-reader-meaning'
       );
-      add(content, word, phonetic, definition, meaning);
+      add(content, word, phonetic, definition, meaning, memoryButton, memory);
       const learned = button(
         '',
         () => {
           view.state.cursor = { edition, index: wordIndex };
-          toggleMark(view.state, 'learned', wordKeys[wordIndex]);
+          toggleMark(view.state, 'learned', keys[wordIndex]);
           updateWord();
           syncStatus();
+          emitProgress(view);
         },
         'hub-reader-learn'
       );
@@ -384,7 +806,7 @@
       meter.setAttribute('aria-label', '本期工作台独立本机练习进度');
       function updateWord() {
         const current = words[wordIndex];
-        view.wordId = wordKeys[wordIndex];
+        view.wordId = keys[wordIndex];
         fraction.textContent = wordIndex + 1 + ' / ' + words.length;
         word.textContent = text(current.word);
         phonetic.textContent = text(current.phonetic) || '音标未提供';
@@ -397,19 +819,27 @@
         example.hidden = !text(current.example_en) && !text(current.example_cn);
         meaning.textContent = showMeaning ? '收起中文释义 −' : '查看中文释义 ＋';
         meaning.setAttribute('aria-expanded', String(showMeaning));
-        const marked = view.state.learned.includes(wordKeys[wordIndex]);
+        const marked = view.state.learned.includes(keys[wordIndex]);
         learned.textContent = marked ? '已学 · 取消标记 ✓' : '标记已学 ＋';
         learned.setAttribute('aria-pressed', String(marked));
-        const total = new Set(wordKeys.filter((key) => view.state.learned.includes(key))).size;
+        const total = new Set(keys.filter((key) => view.state.learned.includes(key))).size;
         progress.textContent = '本期已学 ' + total + ' / ' + words.length;
         meter.value = total;
+        const memoryText = text(current.memory);
+        memoryButton.hidden = !memoryText;
+        memory.hidden = !showMemory || !memoryText;
+        memory.textContent = memoryText;
+        memoryButton.textContent = showMemory ? '收起记忆提示 −' : '查看记忆提示 ＋';
+        memoryButton.setAttribute('aria-expanded', String(showMemory));
       }
       function move(step) {
         wordIndex = (wordIndex + step + words.length) % words.length;
         view.state.cursor = { edition, index: wordIndex };
         saveState(view.state);
+        showMemory = false;
         updateWord();
         syncStatus();
+        emitProgress(view);
       }
       const prev = button('←', () => move(-1), 'hub-reader-arrow');
       prev.setAttribute('aria-label', '上一个单词');
@@ -429,6 +859,7 @@
       study,
       element('p', 'hub-reader-boundary', '工作台独立本机练习，成功保存后可恢复；不覆盖六级原站学习记录。')
     );
+    renderImportPanel(study, view, lessons, redraw);
     add(hero, study, visual);
     root.appendChild(hero);
 
@@ -441,10 +872,46 @@
       newsPanel,
       add(
         element('div', 'hub-reader-section-head'),
-        element('p', 'hub-reader-meta', stamp(news, '内容日期')),
+        element('p', 'hub-reader-meta', allNews ? '全部日报 · ' + editions.length + ' 期' : stamp(news, '内容日期')),
         articleCount
       )
     );
+    const editionBar = element('div', 'hub-reader-archive-head');
+    if (editions.length > 1) {
+      const choose = element('select', 'hub-reader-editions');
+      choose.setAttribute('aria-label', '选择 AI 日报日期');
+      const allOption = element('option', '', '全部日期');
+      allOption.value = 'all';
+      choose.appendChild(allOption);
+      editions.forEach((item) => {
+        const option = element('option', '', item.date + ' · ' + item.items.length + ' 条');
+        option.value = item.date;
+        choose.appendChild(option);
+      });
+      choose.value = allNews ? 'all' : news.date;
+      choose.addEventListener('change', () => {
+        if (choose.value !== 'all' && !editions.some((item) => item.date === choose.value)) return;
+        view.newsDate = choose.value === originalNews.date ? '' : choose.value;
+        view.newsPage = 0;
+        view.category = '';
+        view.pendingOnly = false;
+        redraw();
+        container.querySelector('.hub-reader-editions')?.focus();
+      });
+      add(editionBar, element('span', 'hub-reader-meta', '历史日报'), choose);
+    }
+    const newsSearch = element('input', 'hub-reader-catalog-search');
+    newsSearch.type = 'search';
+    newsSearch.placeholder = '搜索资讯、摘要或来源';
+    newsSearch.setAttribute('aria-label', '搜索资讯');
+    newsSearch.value = view.newsQuery || '';
+    newsSearch.addEventListener('input', () => {
+      view.newsQuery = newsSearch.value;
+      view.newsPage = 0;
+      updateFeed();
+    });
+    add(editionBar, newsSearch, link('打开独立日报 ↗', 'https://news.insistgang.top/'));
+    newsPanel.appendChild(editionBar);
     if (text(news.error)) newsPanel.appendChild(element('p', 'hub-reader-boundary', text(news.error)));
     const categories = [...new Set(articles.map((item) => text(item.category) || '未分类'))];
     if (!categories.includes(view.category) || categories.length < 2) view.category = '';
@@ -474,7 +941,7 @@
     filters.appendChild(pending);
     const newsPages = element('div', 'hub-reader-pagination');
     function articleId(item) {
-      return hash(safeLink(item.url) || [text(item.title), text(item.source), day(news.date)].join('\u001f'));
+      return hash(safeLink(item.url) || [text(item.title), text(item.source), day(item.editionDate || news.date)].join('\u001f'));
     }
     // Show expansion only if the two-line preview really cuts off text in this viewport.
     function updateClamps() {
@@ -493,8 +960,10 @@
         node.setAttribute('aria-pressed', String(category === view.category))
       );
       pending.setAttribute('aria-pressed', String(view.pendingOnly));
+      const terms = newsSearch.value.normalize('NFKC').trim().toLowerCase().split(/\s+/);
       const filtered = articles.filter(
         (item) =>
+          terms.every((part) => [item.title, item.summary, item.source, item.category].map(text).join(' ').normalize('NFKC').toLowerCase().includes(part)) &&
           (!view.category || (text(item.category) || '未分类') === view.category) &&
           (!view.pendingOnly || view.state.reading.includes(articleId(item)))
       );
@@ -515,7 +984,7 @@
       filtered.slice(view.newsPage * 5, (view.newsPage + 1) * 5).forEach((item, index) => {
         const article = element('article', 'hub-reader-article');
         const url = safeLink(item.url);
-        const meta = [text(item.category) || '未分类', text(item.source)].filter(Boolean).join(' · ');
+        const meta = [day(item.editionDate), text(item.category) || '未分类', text(item.source)].filter(Boolean).join(' · ');
         add(
           article,
           element(
@@ -694,17 +1163,56 @@
     }
     const entryList = element('div', 'hub-reader-entries');
     const knowledgePages = element('div', 'hub-reader-pagination');
+    const archiveBar = element('div', 'hub-reader-archive-head');
+    const archiveSearch = element('input', 'hub-reader-catalog-search');
+    archiveSearch.type = 'search';
+    archiveSearch.value = view.knowledgeQuery || '';
+    archiveSearch.placeholder = '搜索文章、标签或来源';
+    archiveSearch.setAttribute('aria-label', '搜索技术知识库');
+    const archiveDay = element('select', 'hub-reader-editions');
+    archiveDay.setAttribute('aria-label', '按收录日期筛选');
+    const options = [...new Set(entries.map((item) => day(item.date)).filter(Boolean))].sort().reverse();
+    for (const date of ['', ...options]) {
+      const option = element('option', '', date || '全部日期');
+      option.value = date;
+      archiveDay.appendChild(option);
+    }
+    archiveDay.value = options.includes(view.knowledgeDay) ? view.knowledgeDay : '';
+    const archiveResult = element('span', 'hub-reader-meta');
+    archiveResult.setAttribute('role', 'status');
+    if (catalog.length) {
+      add(archiveBar, archiveSearch, archiveDay, archiveResult);
+      knowledgePanel.appendChild(archiveBar);
+    }
+    function filterArchive() {
+      view.knowledgeDay = archiveDay.value;
+      view.knowledgeQuery = archiveSearch.value;
+      view.knowledgePage = 0;
+      updateEntries();
+    }
+    archiveSearch.addEventListener('input', filterArchive);
+    archiveDay.addEventListener('change', filterArchive);
     function updateEntries() {
       entryList.replaceChildren();
-      view.knowledgePage = Math.min(view.knowledgePage, Math.max(0, Math.ceil(entries.length / 6) - 1));
-      entries.slice(view.knowledgePage * 6, (view.knowledgePage + 1) * 6).forEach((item) => {
+      const terms = archiveSearch.value.normalize('NFKC').trim().toLowerCase().split(/\s+/);
+      const matches = catalog.length ? entries.filter((row) => {
+        if (archiveDay.value && row.date !== archiveDay.value) return false;
+        const fields = [row.title, row.summary, row.source, ...list(row.tags)].map(text).join(' ').normalize('NFKC').toLowerCase();
+        return terms.every((part) => fields.includes(part));
+      }) : entries;
+      archiveResult.textContent = matches.length + ' / ' + entries.length + ' 篇';
+      if (catalog.length && !matches.length) {
+        entryList.appendChild(element('p', 'hub-reader-meta', '没有匹配的文章，请调整时间或关键词。'));
+      }
+      view.knowledgePage = Math.min(view.knowledgePage, Math.max(0, Math.ceil(matches.length / 6) - 1));
+      matches.slice(view.knowledgePage * 6, (view.knowledgePage + 1) * 6).forEach((item) => {
         const entry = element('article', 'hub-reader-entry');
         const url = safeLink(item.url);
         let source = text(item.source);
         if (!source && url) source = new URL(url).hostname;
         add(
           entry,
-          element('p', 'hub-reader-article-meta', source || '来源未提供'),
+          element('p', 'hub-reader-article-meta', [day(item.date), source || '来源未提供', ...list(item.tags).map(text).slice(0, 3)].filter(Boolean).join(' · ')),
           element('h4', '', text(item.title)),
           element('p', '', text(item.summary) || '本条收录未提供摘要。')
         );
@@ -713,7 +1221,7 @@
       });
       paginate(
         knowledgePages,
-        entries.length,
+        matches.length,
         view.knowledgePage,
         (page) => {
           view.knowledgePage = page;
@@ -737,5 +1245,50 @@
       view.clamps.observe(feed);
     }
   }
-  global.OpsReader = Object.freeze({ render });
+  function selectLesson(container, rawData, date) {
+    if (!container || typeof container.appendChild !== 'function') return false;
+    const sources = record(rawData);
+    const english = record(sources.english);
+    const lesson = lessonRows(english).find((item) => item.date === day(date));
+    if (!lesson) return false;
+    let view = views.get(container);
+    if (!view) {
+      view = {
+        state: loadState(),
+        section: 'english',
+        category: '',
+        pendingOnly: false,
+        wordId: '',
+        edition: '',
+        newsPage: 0,
+        knowledgePage: 0,
+        expanded: new Set(),
+      };
+      views.set(container, view);
+    }
+    view.section = 'english';
+    view.data = sources.news?.private && list(sources.knowledge?.publicReading).length
+      ? {
+          ...sources,
+          news: {
+            publicReading: true,
+            date: sources.knowledge.date,
+            updatedAt: sources.knowledge.updatedAt,
+            items: list(sources.knowledge.publicReading),
+          },
+        }
+      : sources;
+    view.state.cursor = { edition: editionOf(lesson), index: 0 };
+    view.wordId = '';
+    activeView = view;
+    saveState(view.state);
+    paint(container, view);
+    emitProgress(view);
+    return true;
+  }
+  function getProgress(data) {
+    const sameData = activeView && (activeView.data === data || activeView.data?.english === data?.english);
+    return progressFor(data, sameData ? activeView.state : loadState());
+  }
+  global.OpsReader = Object.freeze({ render, getProgress, selectLesson });
 })(window);

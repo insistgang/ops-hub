@@ -7451,13 +7451,31 @@ updateScorePreview: updateScorePreview };
     return raw === null ? fallback : JSON.parse(raw);
   }
   function importDiaryTodo(item) {
+    const id = item?.id;
+    if (typeof id !== 'string' || !/^diary-[a-f0-9]{24}$/.test(id)) throw new Error('待办数据无效');
+    return appendTask(id, item.title, item.date);
+  }
+  // Links in the calendar are derived from fixed task kinds. Never store ledger values or URLs.
+  function addWorkspaceTask(kind, day, edition) {
+    const labels = {finance: '核对财务流水', news: '阅读 AI 资讯', knowledge: '查看技术知识库'};
+    if (kind === 'english') {
+      if (!validTaskDay(edition) || edition > day) throw new Error('词表日期无效');
+      const stamp = edition.slice(5).replace('-', '/');
+      return appendTask('hub-english-' + day + '-' + edition, '六级英语 · ' + stamp + ' 词表', day);
+    }
+    if (!Object.hasOwn(labels, kind)) throw new Error('未知工作区');
+    return appendTask('hub-' + kind + '-' + day, labels[kind], day);
+  }
+  function validTaskDay(day) {
+    if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+    const parsed = new Date(day + 'T00:00:00Z');
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day;
+  }
+  function appendTask(id, text, day) {
     if (!nativeReady) throw new Error('日程工作区尚未就绪');
     if (localSyncConflict) throw new Error('请先处理数据同步冲突');
-    const id = item?.id, title = typeof item?.title === 'string' ? item.title.trim() : '', day = item?.date;
-    if (typeof id !== 'string' || !/^diary-[a-f0-9]{24}$/.test(id) || !title || title.length > 500 ||
-        typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error('待办数据无效');
-    const parsed = new Date(day + 'T00:00:00Z');
-    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day) throw new Error('待办日期无效');
+    const title = typeof text === 'string' ? text.trim() : '';
+    if (!title || title.length > 500 || !validTaskDay(day)) throw new Error('待办数据无效');
     const todos = nativeRead('vitaflow_todos', []);
     if (!Array.isArray(todos)) throw new Error('待办记录格式有误，原记录已保留');
     const canonical = text => text.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -7492,6 +7510,25 @@ updateScorePreview: updateScorePreview };
       .map(item => ({ id: item.id, text: item.text, completed: item.completed === true, account: item.account }));
     return { accounts, todos, completed: todos.filter(item => item.completed).length, total: todos.length, storage: nativeStorage(), conflict: !!localSyncConflict, error };
   }
+  // Keep standalone VitaFlow untouched. Only the embedded calendar knows the host navigation.
+  const renderDayList = renderTodoList;
+  renderTodoList = function () {
+    renderDayList();
+    if (!realWindow.OpsDay?.destination) return;
+    const records = nativeSummary(selectedDate).todos;
+    const list = document.getElementById('todoList');
+    list?.querySelectorAll?.('.todo-item').forEach((row, index) => {
+      const task = records[index];
+      const target = realWindow.OpsDay.destination(task?.id);
+      if (!target) return;
+      const action = document.createElement('button');
+      action.type = 'button';
+      action.className = 'hub-resume-task';
+      action.textContent = target.label;
+      action.setAttribute('data-day-open', task.id);
+      row.querySelector('.todo-left')?.appendChild(action);
+    });
+  };
   function nativeRefresh() {
     try {
       initData();
@@ -7592,6 +7629,7 @@ updateScorePreview: updateScorePreview };
     setTheme(theme) { if (['dark', 'light'].includes(theme)) nativeRoot.setAttribute('data-ops-theme', theme); },
     getSummary: nativeSummary,
     importDiaryTodo,
+    addWorkspaceTask,
     toggleTodo(id) { const result = toggleTodo(id); nativeNotify(); return result; },
     connect: nativeConnect,
     useBrowser: nativeUseBrowser,

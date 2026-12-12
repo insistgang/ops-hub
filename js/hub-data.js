@@ -43,27 +43,25 @@
     }
   }
   function lesson(feed, today) {
-    const item = arr(feed.content?.lessons)
-      .filter(
-        (x) =>
-          x &&
-          dates(x.date) &&
-          x.date <= today &&
-          arr(x.words).length &&
-          x.words.every((v) => v && typeof v.word === 'string' && v.word.trim())
-      )
-      .sort((a, b) => b.date.localeCompare(a.date))[0];
-    if (!item) throw new Error('未找到词表');
-    return {
-      date: item.date,
-      words: item.words,
-      updatedAt: feed.modified || null,
-      image:
-        /^images\/daily\/[a-z0-9_-][a-z0-9_.-]*\.(png|jpe?g|webp)$/i.test(item.image) &&
-        !item.image.includes('..')
-          ? BASE + 'liuji/' + item.image
-          : null,
-    };
+    // Keep the same lesson identifiers on both sites. Never copy raw markdown or extra fields.
+    const catalog = new Map();
+    const fields = ['id', 'word', 'phonetic', 'definition_cn', 'example_en', 'example_cn', 'group', 'memory'];
+    for (const source of arr(feed.content?.lessons)) {
+      const date = dates(source?.date);
+      if (!date || date > today || catalog.has(date)) continue;
+      const rows = arr(source.words);
+      if (!rows.length || !rows.every((v) => typeof v?.word === 'string' && v.word.trim())) continue;
+      const words = rows.map((row) => Object.fromEntries(fields
+        .filter((key) => typeof row[key] === 'string')
+        .map((key) => [key, row[key].trim().slice(0, 700)])));
+      const image = typeof source.image === 'string' &&
+        /^images\/daily\/[a-z0-9][a-z0-9_.-]*\.(png|jpe?g|webp)$/i.test(source.image) && !source.image.includes('..')
+        ? BASE + 'liuji/' + source.image : null;
+      catalog.set(date, {date, words, image, title: typeof source.title === 'string' ? source.title.slice(0,160) : date});
+    }
+    const lessons = [...catalog.values()].sort((a, b) => b.date.localeCompare(a.date));
+    if (!lessons.length) throw new Error('未找到词表');
+    return { ...lessons[0], lessons, updatedAt: feed.modified || null };
   }
   function articles(html, commits, today) {
     const raw = html?.match(/<script\b[^>]*\bid=["']dashboard-data["'][^>]*>([\s\S]*?)<\/script>/i);
@@ -114,6 +112,12 @@
       date,
       updatedAt,
       items,
+      catalog: live.filter((x) => typeof x.title === 'string' && x.title.trim()).map((x) => ({
+        title: x.title, summary: typeof x.summary === 'string' ? x.summary : '',
+        date: x.at.slice(0, 10), url: x.source_url,
+        source: typeof x.source === 'string' ? x.source : '',
+        tags: arr(x.tags).filter((tag) => typeof tag === 'string').slice(0, 10),
+      })),
       // Public reading is explicitly sourced from the published technical catalogue.
       // It must never be counted as a run of the owner's private news job.
       publicReading: live

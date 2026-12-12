@@ -8,7 +8,7 @@
 
 **[Open OPS Hub](https://ops.insistgang.top/)** · [Tool directory](https://ops.insistgang.top/#directory) · [Quota monitor](https://ops.insistgang.top/#quota) · [GitHub Pages](https://insistgang.top/ops-hub/) · [Source and privacy notes (Chinese)](docs/workbench.md)
 
-[Today](https://ops.insistgang.top/#today) lets you choose six shortcuts and separates items needing attention from scheduled updates. Select a row to compare the last check with the date of the underlying data. Press ⌘ K or Ctrl K to find a workspace or project.
+[Today](https://ops.insistgang.top/#today) brings priorities, calendar tasks, lesson progress and the selected financial period together. Add a lesson or a financial review to your schedule and return to it from the checklist. You can also preview and merge learned words from a CET-6 JSON backup in your browser. Select a row to compare the last check with the date of the underlying data. Press ⌘ K or Ctrl K to find a workspace or project.
 
 - [Reading and learning](https://ops.insistgang.top/#reader/english) offers illustrated vocabulary, examples, and recent AI knowledge entries. The news view uses recent public knowledge entries on hosted sites. Personal news is available on the loopback server only.
 - [Run calendar](https://ops.insistgang.top/#runtime) distinguishes planned times, observed events and content dates.

@@ -250,6 +250,41 @@ let financialData = null;
       return (financialData?.nonIncomeFlows || []).filter(flow => flow.dateISO >= derived.range.start && flow.dateISO <= derived.range.end);
     }
 
+    function incomeHistoryRows(data = financialData) {
+      if (!data) return [];
+      return monthlyRows(data).map(row => {
+        const known = knownAmount(row.income) &&
+          (row.incomeRecordStatus !== 'unrecorded' || row.incomeCoverage === 'partial');
+        return { period: row.period, through: row.through || null, income: known ? Number(row.income) : null };
+      }).sort((a, b) => a.period.localeCompare(b.period));
+    }
+
+    function recordedIncomeHistory(rows = incomeHistoryRows()) {
+      return rows.filter(row => row.income !== null);
+    }
+
+    function incomeHistoryYears(rows = incomeHistoryRows()) {
+      return [...new Set(recordedIncomeHistory(rows).map(row => row.period.slice(0, 4)))].sort();
+    }
+
+    function incomeHistoryShortcuts() {
+      const rows = recordedIncomeHistory();
+      if (!rows.length) return '<span class="finance-muted">暂无可跳转的已登记收入期间。</span>';
+      const months = rows.map(row => `<button type="button" data-finance-history-mode="month" data-finance-history-anchor="${escapeHTML(row.period + '-01')}" aria-label="查看 ${escapeHTML(row.period)} 已登记收入">${escapeHTML(row.period)}</button>`).join('');
+      const years = incomeHistoryYears(rows).map(year => `<button type="button" data-finance-history-mode="year" data-finance-history-anchor="${escapeHTML(year + '-01-01')}" aria-label="查看 ${escapeHTML(year)} 年度财务">${escapeHTML(year)} 年</button>`).join('');
+      return `<div class="finance-history-group"><span>月份</span>${months}</div><div class="finance-history-group"><span>年度</span>${years}</div>`;
+    }
+
+    function handleIncomeHistoryJump(event) {
+      const button = event.target?.closest?.('[data-finance-history-mode][data-finance-history-anchor]');
+      if (!button) return;
+      const mode = button.dataset.financeHistoryMode;
+      const anchor = button.dataset.financeHistoryAnchor;
+      if (!['month', 'year'].includes(mode) || !anchor) return;
+      selectPeriod(mode, anchor);
+      document.getElementById('finance-period-select').focus?.();
+    }
+
     function renderDashboard() {
       if (!financialData) return;
       if (!periodState.anchor) periodState.anchor = financialData.asOf;
@@ -315,6 +350,8 @@ let financialData = null;
 
 
       renderIncomeBreakdown();
+      document.getElementById('finance-income-history-jumps').innerHTML = incomeHistoryShortcuts();
+      document.getElementById('finance-income-empty-jumps').innerHTML = incomeHistoryShortcuts();
       renderIncomeDetails();
 
 
@@ -489,6 +526,13 @@ let financialData = null;
       const items = derived.incomeBreakdown;
       const total = items.reduce((a, b) => a + b.amount, 0);
       const palette = items.map((item, index) => incomeSourceColor(item.source, index));
+      const incomeTotal = derived.summary.incomeTotal;
+      const knownIncome = knownAmount(incomeTotal);
+      const emptyState = document.getElementById('finance-income-empty-state');
+      const zeroNote = document.getElementById('finance-income-zero-note');
+      emptyState.hidden = knownIncome;
+      zeroNote.hidden = !(knownIncome && Number(incomeTotal) === 0);
+      document.getElementById('finance-income-empty-note').textContent = '所选期间收入尚未完整登记；这不代表零收入。可直接切换到已有收入记录的历史月或年度。';
 
       document.getElementById("finance-income-total-badge").innerText = `合计 ${yuan(derived.summary.incomeTotal)}`;
 
@@ -767,6 +811,43 @@ let financialData = null;
           }))
         }]
       }, true);
+    };
+
+    chartPainters["finance-income-history-chart"] = chart => {
+      const rows = incomeHistoryRows();
+      const knownRows = recordedIncomeHistory(rows);
+      const narrow = chart.getWidth() < 480;
+      chart.setOption({
+        aria: { enabled: true, label: { description: '按月比较已登记收入。未完整核验的月份留空，键盘用户可使用图表下方的月份和年度按钮切换期间。' } },
+        title: knownRows.length ? undefined : {
+          show: true, text: '暂无已登记收入历史', left: 'center', top: 'middle',
+          textStyle: { color: '#94a3b8', fontSize: narrow ? 11 : 13, fontWeight: 'normal' }
+        },
+        tooltip: {
+          trigger: 'axis', axisPointer: { type: 'shadow' },
+          formatter: params => {
+            const period = String(params?.[0]?.axisValue ?? '');
+            const row = rows.find(item => item.period === period);
+            if (!row) return escapeHTML(period);
+            const value = row.income === null ? '收入尚未完整核实' : `已登记收入 ${yuan(row.income)}`;
+            return `<b>${escapeHTML(period)}</b><br/>${value}${row.through ? `<br/>截至 ${escapeHTML(row.through)}` : ''}`;
+          }
+        },
+        grid: { left: narrow ? 2 : '3%', right: narrow ? 4 : '3%', bottom: narrow ? 4 : '8%', top: narrow ? 20 : '12%', containLabel: true },
+        xAxis: {
+          type: 'category', data: rows.map(row => row.period),
+          axisLine: { lineStyle: { color: '#cbd5e1' } }, axisTick: { show: false },
+          axisLabel: { color: '#64748b', fontWeight: 'bold', fontSize: narrow ? 9 : 11,
+            formatter: value => /^\d{4}-\d{2}$/.test(String(value)) ? `${Number(String(value).slice(5))}月` : String(value) }
+        },
+        yAxis: { type: 'value', min: 0, splitNumber: narrow ? 3 : 5, axisLabel: { color: '#94a3b8', fontSize: narrow ? 9 : 11 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+        series: [{ name: '已登记收入', type: 'bar', data: rows.map(row => row.income), itemStyle: { color: FINANCE_THEME.income, borderRadius: [4, 4, 0, 0] }, barMaxWidth: narrow ? 18 : 30 }]
+      }, true);
+      chart.off?.('click');
+      chart.on?.('click', params => {
+        const row = rows.find(item => item.period === String(params?.name || ''));
+        if (row && row.income !== null) selectPeriod('month', row.period + '-01');
+      });
     };
 
 

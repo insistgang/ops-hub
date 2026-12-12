@@ -180,6 +180,22 @@
       target?.focus();
     }
   }
+  // The home workspace uses the same validated state and conflict checks as My plans.
+  window.OpsFocus = Object.freeze({
+    getSummary() {
+      return { day, available: storageAvailable, items: items.map(({ text, done }) => ({ text, done })) };
+    },
+    toggle(shownDay, index, original) {
+      const item = items[index];
+      if (rollover() || day !== shownDay || !item || item.text !== original?.text || item.done !== original?.done) {
+        render();
+        return false;
+      }
+      const ok = save(items.map((entry, i) => i === index ? { ...entry, done: !entry.done } : entry));
+      render();
+      return ok;
+    }
+  });
   form.addEventListener('submit', event => {
     event.preventDefault();
     rollover();

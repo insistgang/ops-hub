@@ -102,6 +102,20 @@ function fixture(initial = {}, host = {}, script = built.js, canvasContexts = fa
 
 const day = '2026-11-07';
 assert.throws(() => fixture({}, { addTodo() {} }), /conflicts with the host: addTodo/);
+const joined = fixture({});
+for (let i = 0; i < 8 && !joined.api?.isReady(); i++) await Promise.resolve();
+assert.equal(joined.api.addWorkspaceTask('english', day, '2026-11-06').added, true);
+assert.equal(joined.api.addWorkspaceTask('english', day, '2026-11-06').added, false);
+assert.equal(joined.api.addWorkspaceTask('finance', day).added, true);
+assert.equal(joined.api.addWorkspaceTask('finance', day).added, false);
+assert.equal(joined.api.getSummary(day).total, 2);
+assert.equal(joined.api.getSummary(day).todos[0].id, 'hub-english-2026-11-07-2026-11-06');
+assert.equal(joined.api.getSummary(day).todos[1].text, '核对财务流水');
+assert.throws(() => joined.api.addWorkspaceTask('english', day, '2026-11-08'));
+assert.throws(() => joined.api.addWorkspaceTask('unknown', day));
+assert.throws(() => joined.api.addWorkspaceTask('finance', '2026-02-31'));
+assert.equal(joined.network.length, 0);
+
 const originalTodos = JSON.stringify([{ id: 'original-id', text: 'synthetic task', date: day, completed: false, account: 'focus' }]);
 const live = fixture({ vitaflow_todos: originalTodos, vitaflow_accounts: JSON.stringify({ physical: { score: 0, history: [] }, emotional: { score: null, history: [] }, focus: { score: null, history: [] }, meaning: { score: null, history: [] } }), ops_focus_2026: 'untouched' });
 for (let i = 0; i < 8 && !live.api?.isReady(); i++) await Promise.resolve();

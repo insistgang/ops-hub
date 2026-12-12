@@ -58,6 +58,7 @@
     ['ai-news-radar', 'AI 资讯', '在工作台浏览技术动态，或打开独立的 AI 日报。'],
     ['career', '求职助手', '跟进投递进度，查看公开求职页。'],
     ['portfolio', '作品集', '浏览作品、项目经历与竞赛成果。'],
+    ['ui-atlas', 'UI 风格图鉴', '浏览界面风格、对比色板，查找设计指南与开源资源。'],
     ['yds', '无障碍通行', '查看公开的视频分析大屏和竞赛成果。'],
     ['attention-trainer', '专注力训练', '练习记忆、注意力和反应速度。'],
     ['video-speech-search', '视频内容检索', '按内容搜索视频，定位对应画面。'],
@@ -76,6 +77,7 @@
     {
       'ops-hub': 'OPS 总台',
       'Career-Copilot': '求职助手',
+      'ui-style-atlas': 'UI 风格图鉴',
       'ai-quota-monitor': 'AI 额度监控',
       finance: '个人财务',
       Leo_Portfolio_作品集系统: '作品集',
@@ -112,6 +114,10 @@
     lastLoad = 0,
     checked = new Set(),
     dialogAction = null;
+  let dayView;
+  let requestedLesson = '';
+  let financeSection = 'overview';
+  const financeViews = new Set(['overview', 'spend', 'assets', 'review']);
   const dialog = () => $('hub-modal');
   const btn = (act, label, secondary = false) =>
     `<button type="button" class="hub-btn${secondary ? ' is-secondary' : ''}" data-hub-action="${act}">${esc(label)}</button>`;
@@ -125,14 +131,6 @@
     html
       ? `<section class="hub-group"><div class="hub-group-head"><h3>${esc(label)}</h3>${count !== '' ? `<span>${count}</span>` : ''}</div>${html}</section>`
       : '';
-  function focusItems() {
-    const list = $('focus-list');
-    if (!list) return [];
-    return [...list.querySelectorAll('li')]
-      .filter((li) => li.querySelector('.focus-toggle')?.getAttribute('aria-pressed') !== 'true')
-      .map((li) => li.querySelector('.focus-text')?.textContent || li.querySelector('span')?.textContent)
-      .filter(Boolean);
-  }
   function row(s, attention) {
     const key = s.id;
     let label = s.name,
@@ -207,7 +205,10 @@
         );
       actions =
         (count > 0 || v.pendingDates?.length ? btn('diff', '查看差异') : '') +
-        btn('finance', '打开财务总览', !!count);
+        btn('finance', '打开财务总览', !!count) +
+        '<button type="button" class="hub-btn is-secondary" data-day-action="spend">逐笔流水</button>' +
+        '<button type="button" class="hub-btn is-secondary" data-finance-view="assets">资产与应收</button>' +
+        '<button type="button" class="hub-btn is-secondary" data-finance-view="review">历史复盘</button>';
       minor = '只读检查，任何操作都不会改动账本。';
     } else if (k === 'knowledge') {
       heading =
@@ -271,12 +272,14 @@
         .join('');
       actions = articles.length ? btn('news', '浏览资讯') : btn('knowledge', '打开技术知识库');
     } else if (k === 'english') {
-      const word = v.words?.[0];
-      heading = word ? `${v.words.length} 个六级单词` : '六级英语';
+      const progress = window.OpsReader?.getProgress?.(data);
+      const selected = v.lessons?.find((item) => item.date === progress?.date) || v;
+      const word = selected.words?.[progress?.index || 0];
+      heading = word ? `${date(selected.date)} · 已学 ${progress?.learned || 0} / ${selected.words.length}` : '六级英语';
       summary = v.error || s.description;
       if (word)
         body = `<div class="hub-word"><strong>${esc(word.word)}</strong><small>${esc(word.phonetic)}</small><p>${esc(word.definition_cn)}</p></div>`;
-      actions = (word ? btn('english', '开始练习') : '') + ext(links.english, '六级原站');
+      actions = (word ? btn('english', '继续学习') : '') + ext(links.english, '六级原站');
     } else if (k === 'quota') {
       heading = s.summary;
       summary = v.error || s.description;
@@ -326,7 +329,7 @@
     const waiting = items.filter((s) => s.waitingUntil && !needs(s));
     const restricted = items.filter((s) => s.status === 'unknown');
     const deferred = items.filter((s) => needs(s) && later.has(s.id));
-    const plans = focusItems();
+
     const hubDate = new Date(snapshot.now);
     $('hub-date').textContent = new Intl.DateTimeFormat('zh-CN', {
       month: 'long',
@@ -335,35 +338,26 @@
       timeZone: 'Asia/Shanghai',
     }).format(hubDate);
     $('hub-date').dateTime = snapshot.today;
-    $('hub-summary').textContent = todo.length
-      ? `今天有 ${todo.length} 件事待处理`
-      : deferred.length
-        ? '待办已移到稍后处理'
-        : '今天的内容已就绪';
-    if (!todo.length && !deferred.length && waiting.length) $('hub-summary').textContent = '今天暂无待处理事项';
-    else if (!todo.length && !deferred.length && !fresh.length) $('hub-summary').textContent = '正在等待更新';
+    dayView?.refresh();
     $('hq-mode').textContent = data.mode === 'local' ? '本机' : '公开版';
     $('hq-pulse').innerHTML = overview.pulse(snapshot);
     $('hq-pulse').setAttribute('aria-label', '今天的运行记录，打开全天日历');
     renderShortcuts();
     const focusBtn = document.querySelector('[data-hub-action="focus"]');
     focusBtn.innerHTML =
-      plans.length || $('focus-input')?.disabled
+      $('focus-input')?.disabled
         ? icon('list-checks') + '查看重点'
         : icon('plus') + '添加重点';
     const badge = $('hub-badge');
     badge.hidden = !todo.length;
     badge.textContent = todo.length;
+    badge.setAttribute('aria-label', `${todo.length} 条来源提醒`);
     if (!active || !lookup(active)) active = (todo[0] || fresh[0] || waiting[0] || restricted[0] || lookup('ops')).id;
     const cards = (label, rows, att = false) =>
       section(label, rows.map((s) => row(s, att)).join(''), rows.length);
-    const focus = plans.length
-      ? `<button class="hub-focus" data-hub-nav="plans">${icon('list-checks')}<span>${esc(plans[0])}</span><small>${plans.length} 项重点</small>${icon('chevron-right')}</button>`
-      : '';
     const extra = `<div class="hub-secondary"><button data-hub-action="ideas">${icon('lightbulb')}记下新想法</button><button data-hub-nav="directory">工具目录${icon('chevron-right')}</button></div>`;
     $('hub-agenda').innerHTML =
-      focus +
-      cards('需要处理', todo, true) +
+      cards('需要留意', todo, true) +
       cards('今日更新', fresh) +
       cards('等待计划更新', waiting.sort((a, b) => a.waitingUntil.localeCompare(b.waitingUntil))) +
       cards('稍后处理', deferred) +
@@ -539,7 +533,7 @@
     return projects().map((p) => {
       const entry = tools.entry(p);
       const glyph = moduleIcons[entry.dest] || {
-        career: 'briefcase-business', portfolio: 'panels-top-left', 'attention-trainer': 'target',
+        career: 'briefcase-business', portfolio: 'panels-top-left', 'ui-atlas': 'palette', 'attention-trainer': 'target',
         'video-speech-search': 'video', 'community-parking-system': 'car', aegis: 'shield-check',
         'multi-agent-security-analysis': 'network', word_to_pic: 'chart-column', xcx: 'book-open',
         yds: 'accessibility', 'RAG-Lab': 'library',
@@ -690,7 +684,16 @@
       if (route === 'runtime' || route === 'reader') $('tab-' + route).textContent = '正在读取最新内容…';
       return;
     }
-    if (route === 'reader') window.OpsReader.render($('tab-reader'), data, freshSection || readerSection);
+    if (route === 'reader') {
+      const reader = $('tab-reader');
+      const wanted = requestedLesson;
+      requestedLesson = '';
+      const resume = window.OpsReader.getProgress(data)?.date;
+      if (!wanted || wanted === resume || !window.OpsReader.selectLesson(reader, data, wanted)) {
+        window.OpsReader.render(reader, data, freshSection || readerSection);
+        if (wanted && wanted !== resume) $('day-feedback').textContent = '这期词表暂不可用，已打开最近一次学习记录。';
+      }
+    }
     if (route === 'runtime')
       window.OpsRuntime.render($('tab-runtime'), kit.services(data, status, finance), jump);
   }
@@ -701,7 +704,11 @@
     document.body.classList.toggle('hub-plan', route === 'plans');
     document.body.dataset.hubRoute = route;
     navState(id);
-    const hash = '#' + route + (route === 'reader' ? '/' + readerSection : '');
+    const hash = '#' + route + (route === 'reader' ? '/' + readerSection + (requestedLesson ? '/' + requestedLesson : '') :
+      route === 'finance' && financeSection !== 'overview' ? '/' + financeSection : '');
+    if (route === 'finance') window.OpsFinanceNative?.activate(financeSection);
+    dayView.reset();
+    if (route !== 'today' || !loaded) dayView.refresh();
     if (record) routeHistory(hash);
     if (route === 'today') renderHome();
     drawWorkspace(route === 'reader' ? readerSection : undefined);
@@ -710,6 +717,8 @@
   function go(id, section, record = true) {
     if (!menu.some((r) => r[0] === id)) id = 'today';
     if (id === 'reader') readerSection = Object.hasOwn(sectionNames, section) ? section : 'english';
+    else requestedLesson = '';
+    if (id === 'finance') financeSection = financeViews.has(section) ? section : 'overview';
     dismiss();
     closeNav();
     pendingRoute = { id, record };
@@ -717,7 +726,8 @@
     pendingRoute = null;
   }
   function followHash() {
-    const [id, part] = location.hash.slice(1).split('/');
+    const [id, part, edition] = location.hash.slice(1).split('/');
+    requestedLesson = id === 'reader' && part === 'english' ? kit.dates(edition) : '';
     go(id, part, false);
   }
   function refreshFinance() {
@@ -737,7 +747,8 @@
       checked.clear();
       if (dialogAction === 'diff') dismiss();
     }
-    if (route === 'today') renderHome();
+    if (route === 'today' && loaded) renderHome();
+    else dayView?.refresh();
     if (route === 'projects' && loaded) {
       snapshot = kit.services(data, status, finance);
       toolActivity();
@@ -905,6 +916,12 @@
   }
   function init() {
     if (!kit || !$('hub-shell') || !window.OpsReader || !window.OpsRuntime) return;
+    dayView = window.OpsDay.create({
+      go, getData: () => data, getRoute: () => route, getSection: () => readerSection,
+      now: () => kit.shanghai(new Date()).slice(0, 10), icons, esc, showDiff,
+      showFinance: (part) => go('finance', part),
+      openLesson: (edition) => { requestedLesson = edition; go('reader', 'english'); },
+    });
     $('hub-main-nav').innerHTML = menuHTML();
     $('hq-dock').innerHTML = dockHTML();
     renderShortcuts();
@@ -950,6 +967,12 @@
       const target = e.target.closest('button');
       if (!target) return;
       const d = target.dataset;
+      if (dayView.handle(target)) return;
+      if (d.financeView && financeViews.has(d.financeView)) { go('finance', d.financeView); return; }
+      if (d.financeTab && route === 'finance' && financeViews.has(d.financeTab)) {
+        financeSection = d.financeTab;
+        routeHistory('#finance/' + financeSection);
+      }
       if (d.hubPart) go('reader', d.hubPart);
       else if (d.hubLaunch) launch(d.hubLaunch);
       else if (d.hubFilter) {
@@ -961,6 +984,8 @@
       else if (d.projectKey !== undefined) openProject(d.projectKey);
     });
     window.addEventListener('storage', (event) => {
+      if (event.key === null || event.key?.startsWith('vitaflow_') ||
+          event.key?.startsWith('ops_focus_') || event.key === 'ops_hub_reader_v1') dayView.refresh();
       if (event.key === overview.setting || event.key === null) {
         renderShortcuts();
         if (route === 'directory') catalogue();
@@ -971,6 +996,7 @@
       const part = event.detail?.section;
       if (route !== 'reader' || !Object.hasOwn(sectionNames, part) || part === readerSection) return;
       readerSection = part;
+      dayView.refresh();
       navState('reader');
       routeHistory('#reader/' + part);
     });
@@ -1037,15 +1063,30 @@
         if (route === 'runtime' || route === 'projects') drawWorkspace();
       }
     });
+    for (const event of ['ops:vitaflow-ready', 'ops:vitaflow-data']) {
+      window.addEventListener(event, () => dayView.refresh());
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) dayView.conceal();
+      else dayView.refresh();
+    });
+    window.addEventListener('ops:reader-progress', (event) => {
+      dayView.refresh();
+      const edition = kit.dates(event.detail?.date);
+      if (route === 'reader' && readerSection === 'english' && edition && location.hash !== '#reader/english/' + edition) {
+        try { history.replaceState(null, '', '#reader/english/' + edition); } catch { /* local files */ }
+      }
+    });
     window.addEventListener('ops:finance-data', refreshFinance);
     window.addEventListener('ops:day-changed', () => {
       later.clear();
       checked.clear();
       active = null;
+      dayView.reset(); dayView.refresh();
       update(true);
     });
     new MutationObserver(() => {
-      if (route === 'today') renderHome();
+      if (route === 'today') dayView.refresh();
     }).observe($('focus-list'), { childList: true, subtree: true });
     const autoRefresh = () => {
       if (

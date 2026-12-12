@@ -3,6 +3,7 @@
   'use strict';
   const sites = {
     'ops-hub': 'https://ops.insistgang.top/',
+    'ui-atlas': 'https://ops.insistgang.top/ui-atlas/',
     finance: 'https://finance.insistgang.top/',
     'ai-news-radar': 'https://news.insistgang.top/',
     career: 'https://insistgang.top/portfolio/career/',
@@ -19,6 +20,7 @@
     ['parking-management', 'community-parking-system'],
     ['secruity_game', 'aegis'],
     ['Career-Copilot', 'career'],
+    ['ui-style-atlas', 'ui-atlas'],
   ]);
   const internal = new Map([
     ['finance', 'finance'], ['ai-knowledge-base', 'knowledge'], ['ai-news-radar', 'news'],

@@ -58,8 +58,10 @@ function walk(node) {
 function setup(initial = {}, options = {}) {
   const values = new Map(Object.entries(initial));
   const writes = [];
+  const reads = [];
   const localStorage = {
     getItem(key) {
+      reads.push(key);
       if (options.failRead) throw new Error('disabled');
       return values.has(key) ? values.get(key) : null;
     },
@@ -87,7 +89,7 @@ function setup(initial = {}, options = {}) {
   const nodes = () => walk(container);
   const find = (className) => nodes().find((node) => (node.className || '').split(' ').includes(className));
   const button = (label) => nodes().find((node) => node.tag === 'button' && node.textContent === label);
-  return { window, container, values, writes, events, render, nodes, find, button };
+  return { window, container, values, reads, writes, events, render, nodes, find, button };
 }
 // Test fixtures describe inputs only. The production component has no fallback sample content.
 function data() {
@@ -139,6 +141,60 @@ function data() {
       ],
     },
   };
+}
+function lessonsData() {
+  const input = data();
+  const latest = input.english.words.map((word, index) => ({
+    ...word,
+    id: `2026-12-12:${word.word.toLowerCase()}`,
+    memory: index === 0 ? 'memory prompt one' : '',
+    group: 'work',
+  }));
+  input.english.lessons = [
+    { date: '2026-12-12', title: '最新词表', words: latest, image: 'images/daily/latest.png' },
+    {
+      date: '2026-12-11',
+      title: '前一期',
+      words: [{ id: '2026-12-11:abide', word: 'abide', definition_cn: '遵守', memory: 'memory prompt two' }],
+      image: 'images/daily/previous.png',
+    },
+    { date: '2026-12-10', title: '更早一期', words: [{ id: '2026-12-10:derive', word: 'derive', definition_cn: '源自' }] },
+  ];
+  return input;
+}
+function fire(node, type, event = {}) {
+  return Promise.all((node.listeners[type] || []).map((fn) => fn({ target: node, ...event })));
+}
+function progressEntry(day) {
+  return { learned: day, reviewed: [day], due: day, interval: 0, stage: 0 };
+}
+function liujiBackup(dailyRecords, extra = {}) {
+  return JSON.stringify({
+    app: 'liuji', version: 1, exportedAt: '2026-12-13T01:00:00.000Z', dailyRecords,
+    preferences: { theme: 'dark', accent: 'uk', secret: 'ignored' }, ...extra,
+  });
+}
+function fileInput(app) {
+  const input = app.find('hub-reader-import-file');
+  assert.ok(input, 'file input is available in the course panel');
+  return input;
+}
+function fakeFile(raw, overrides = {}) {
+  return {
+    name: 'liuji-progress.json', type: 'application/json', size: raw.length,
+    text: async () => raw,
+    ...overrides,
+  };
+}
+function opsHash(value) {
+  let a = 2166136261;
+  let b = 5381;
+  for (const character of value) {
+    const n = character.codePointAt(0);
+    a = Math.imul(a ^ n, 16777619);
+    b = Math.imul(b, 33) ^ n;
+  }
+  return (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
 }
 
 test('renders real inputs, complete summaries, source links and distinct local/cloud dates', () => {
@@ -279,6 +335,243 @@ test('word navigation, meaning and marks recover after reload without touching u
   app.render(changed);
   assert.equal(app.find('hub-reader-progress').children[1].value, 0, 'different editions are isolated');
   assert.equal(app.values.get('cet6_progress'), 'protected');
+});
+
+test('historical lessons, search, memory hints and progress API stay in the OPS store', () => {
+  const input = lessonsData();
+  const app = setup({ cet6_progress: 'protected' });
+  app.render(input);
+  const api = app.window.OpsReader;
+  assert.deepEqual(JSON.parse(JSON.stringify(api.getProgress(input))), {
+    date: '2026-12-12', total: 2, learned: 0, index: 0, word: 'cede', readingCount: 0,
+  });
+  const eventsBeforeNext = app.events.filter((item) => item.type === 'ops:reader-progress').length;
+  app.nodes().find((node) => node.attrs['aria-label'] === '下一个单词').click();
+  assert.equal(api.getProgress(input).index, 1);
+  assert.equal(app.events.filter((item) => item.type === 'ops:reader-progress').length, eventsBeforeNext + 1);
+
+  const select = app.find('hub-reader-course-select');
+  select.value = '2026-12-11';
+  fire(select, 'change');
+  assert.equal(api.getProgress(input).date, '2026-12-11');
+  assert.equal(app.find('hub-reader-word').textContent, 'abide');
+  const historicalReload = setup({ [KEY]: app.values.get(KEY) });
+  historicalReload.render(input);
+  assert.equal(historicalReload.window.OpsReader.getProgress(input).date, '2026-12-11');
+  assert.equal(historicalReload.find('hub-reader-word').textContent, 'abide');
+  assert.equal(app.find('hub-reader-memory-toggle').hidden, false);
+  app.button('查看记忆提示 ＋').click();
+  assert.equal(app.find('hub-reader-memory').textContent, 'memory prompt two');
+
+  app.button('回到最新一期').click();
+  assert.equal(api.getProgress(input).date, '2026-12-12');
+  const search = app.find('hub-reader-search');
+  search.value = '注释';
+  fire(search, 'input');
+  app.button('annotate · 注释').click();
+  assert.deepEqual(JSON.parse(JSON.stringify(api.getProgress(input))), {
+    date: '2026-12-12', total: 2, learned: 0, index: 1, word: 'annotate', readingCount: 0,
+  });
+  app.button('标记已学 ＋').click();
+  assert.equal(api.getProgress(input).learned, 1);
+
+  const event = app.events.filter((item) => item.type === 'ops:reader-progress').at(-1);
+  assert.deepEqual(Object.keys(event.detail).sort(), ['date', 'index', 'learned', 'readingCount', 'total']);
+  assert.doesNotMatch(JSON.stringify(event.detail), /annotate|注释|cede|割让/);
+  const writesBeforeRead = app.writes.length;
+  api.getProgress(input);
+  assert.equal(app.writes.length, writesBeforeRead, 'progress reads do not write storage');
+  assert.equal(app.values.get('cet6_progress'), 'protected');
+
+  const restored = setup({ [KEY]: app.values.get(KEY), cet6_progress: 'protected' });
+  restored.render(input);
+  assert.deepEqual(JSON.parse(JSON.stringify(restored.window.OpsReader.getProgress(input))), {
+    date: '2026-12-12', total: 2, learned: 1, index: 1, word: 'annotate', readingCount: 0,
+  });
+  assert.equal(restored.find('hub-reader-word').textContent, 'annotate');
+  restored.button('← 上一期').click();
+  assert.equal(restored.window.OpsReader.getProgress(input).date, '2026-12-11');
+  assert.equal(restored.window.OpsReader.getProgress(input).learned, 0, 'learned marks are edition scoped');
+});
+
+test('deep-link lesson selection accepts only an available course and emits progress metadata', () => {
+  const input = lessonsData();
+  const app = setup();
+  app.render(input, 'knowledge');
+  assert.equal(app.window.OpsReader.selectLesson(app.container, input, '2026-12-11'), true);
+  assert.equal(app.find('hub-reader-hero').hidden, false);
+  assert.equal(app.window.OpsReader.getProgress(input).date, '2026-12-11');
+  assert.equal(app.window.OpsReader.selectLesson(app.container, input, '2026-01-01'), false);
+  assert.equal(app.window.OpsReader.getProgress(input).date, '2026-12-11');
+  assert.ok(app.events.some((item) => item.type === 'ops:reader-progress'));
+});
+
+test('legacy single-lesson payload remains supported and missing words return no progress', () => {
+  const app = setup();
+  const input = data();
+  app.render(input);
+  assert.equal(app.window.OpsReader.getProgress(input).date, '2026-12-12');
+  assert.equal(app.find('hub-reader-course-select'), undefined);
+  assert.equal(app.window.OpsReader.getProgress({ english: { date: '2026-12-12', words: [] } }), null);
+});
+
+test('imports only matched original-site marks after local preview and confirmation', async () => {
+  const input = lessonsData();
+  const app = setup({ 'liuji-daily-library-progress-v1': 'protected original-site data' });
+  app.render(input);
+  assert.equal(app.find('hub-reader-import').open, false, 'import entry starts collapsed');
+  app.button('标记已学 ＋').click();
+  app.button('← 上一期').click();
+  const backup = liujiBackup({
+    '2026-12-12:cede': progressEntry('2026-12-12'),
+    '2026-12-11:abide': progressEntry('2026-12-11'),
+    '2026-12-09:unpublished': progressEntry('2026-12-09'),
+  });
+  const file = fileInput(app);
+  file.files = [fakeFile(backup)];
+  const writesBeforePreview = app.writes.length;
+  await fire(file, 'change');
+  assert.equal(app.writes.length, writesBeforePreview, 'file selection only previews');
+  assert.equal(app.find('hub-reader-import').open, true);
+  assert.match(app.find('hub-reader-import-preview').textContent, /匹配 2 项/);
+  assert.match(app.find('hub-reader-import-preview').textContent, /新增 1 个 OPS 已学标记/);
+  assert.match(app.find('hub-reader-import-preview').textContent, /忽略 1 项/);
+  assert.match(app.find('hub-reader-import-preview').textContent, /已存在 1 项/);
+
+  app.button('确认合并').click();
+  const saved = JSON.parse(app.values.get(KEY));
+  assert.equal(saved.learned.length, 2);
+  assert.equal(saved.cursor.index, 0, 'the selected course cursor is preserved');
+  assert.deepEqual(saved.reading, []);
+  assert.doesNotMatch(JSON.stringify(saved), /2026-12-12:cede|2026-12-11:abide|preferences|secret|dark|uk/);
+  assert.equal(app.window.OpsReader.getProgress(input).date, '2026-12-11');
+  assert.equal(app.window.OpsReader.getProgress(input).learned, 1);
+  assert.match(app.find('hub-reader-import-status').textContent, /合并完成/);
+  const importedEvent = app.events.filter((item) => item.type === 'ops:reader-progress').at(-1);
+  assert.equal(importedEvent.detail.date, '2026-12-11');
+  assert.equal(importedEvent.detail.learned, 1);
+  assert.equal(Object.hasOwn(importedEvent.detail, 'word'), false);
+  assert.ok(app.writes.every(([key]) => key === KEY));
+  assert.ok(app.reads.every((key) => key === KEY), 'the original-site progress key is never read');
+  assert.equal(app.values.get('liuji-daily-library-progress-v1'), 'protected original-site data');
+
+  const writesBeforeDuplicate = app.writes.length;
+  const duplicateFile = fileInput(app);
+  duplicateFile.files = [fakeFile(backup)];
+  await fire(duplicateFile, 'change');
+  assert.match(app.find('hub-reader-import-preview').textContent, /新增 0 个 OPS 已学标记/);
+  assert.match(app.find('hub-reader-import-preview').textContent, /已存在 2 项/);
+  app.button('确认合并').click();
+  assert.equal(app.writes.length, writesBeforeDuplicate, 'reimporting the same backup is idempotent');
+  assert.equal(JSON.parse(app.values.get(KEY)).learned.length, 2);
+});
+
+test('invalid, malicious, oversized and cancelled backups never write', async () => {
+  const input = lessonsData();
+  const cases = [
+    { raw: '<script>alert(1)</script>', message: /有效 JSON/ },
+    { raw: liujiBackup({ 'not-a-daily-id': progressEntry('2026-12-12') }), message: /损坏/ },
+    { raw: liujiBackup({ '2026-12-12:cede': { learned: 'bad', reviewed: [], due: 'bad', interval: 0 } }), message: /损坏/ },
+    { raw: liujiBackup({ '2026-12-12:cede': progressEntry('2026-12-12') }, { version: 99 }), message: /格式不受支持/ },
+  ];
+  for (const item of cases) {
+    const app = setup();
+    app.render(input);
+    const file = fileInput(app);
+    file.files = [fakeFile(item.raw)];
+    await fire(file, 'change');
+    assert.equal(app.writes.length, 0);
+    assert.equal(app.values.has(KEY), false);
+    assert.match(app.find('hub-reader-import-status').textContent, item.message);
+    assert.equal(app.nodes().some((node) => node.tag === 'script'), false);
+  }
+
+  const oversized = setup();
+  oversized.render(input);
+  const largeFile = fileInput(oversized);
+  largeFile.files = [fakeFile('', { size: 2 * 1024 * 1024 + 1, text: async () => { throw new Error('should not read'); } })];
+  await fire(largeFile, 'change');
+  assert.match(oversized.find('hub-reader-import-status').textContent, /安全上限/);
+  assert.equal(oversized.writes.length, 0);
+
+  const cancelled = setup();
+  cancelled.render(input);
+  const cancelFile = fileInput(cancelled);
+  cancelFile.files = [fakeFile(liujiBackup({ '2026-12-12:cede': progressEntry('2026-12-12') }))];
+  await fire(cancelFile, 'change');
+  cancelled.button('取消').click();
+  assert.equal(cancelled.writes.length, 0);
+  assert.equal(cancelled.values.has(KEY), false);
+  assert.match(cancelled.find('hub-reader-import-status').textContent, /已取消/);
+});
+
+test('stale local state conflicts and storage write failures preserve existing OPS data', async () => {
+  const input = lessonsData();
+  const conflict = setup();
+  conflict.render(input);
+  const conflictFile = fileInput(conflict);
+  conflictFile.files = [fakeFile(liujiBackup({ '2026-12-12:cede': progressEntry('2026-12-12') }))];
+  await fire(conflictFile, 'change');
+  const changedRaw = JSON.stringify({ version: 1, learned: ['aaaaaaaaaaaaaaaa'], reading: [], cursor: null });
+  conflict.values.set(KEY, changedRaw);
+  conflict.button('确认合并').click();
+  assert.equal(conflict.values.get(KEY), changedRaw);
+  assert.equal(conflict.writes.length, 0);
+  assert.match(conflict.find('hub-reader-import-status').textContent, /OPS 记录已变化/);
+  assert.doesNotMatch(conflict.find('hub-reader-import-status').textContent, /合并完成/);
+
+  const oldRaw = JSON.stringify({ version: 1, learned: ['bbbbbbbbbbbbbbbb'], reading: ['cccccccccccccccc'], cursor: null });
+  const failed = setup({ [KEY]: oldRaw }, { failWrite: true });
+  failed.render(input);
+  const failedFile = fileInput(failed);
+  failedFile.files = [fakeFile(liujiBackup({ '2026-12-12:cede': progressEntry('2026-12-12') }))];
+  await fire(failedFile, 'change');
+  failed.button('确认合并').click();
+  assert.equal(failed.values.get(KEY), oldRaw);
+  assert.equal(failed.writes.length, 0);
+  assert.match(failed.find('hub-reader-import-status').textContent, /旧记录保持不变/);
+  assert.doesNotMatch(failed.find('hub-reader-import-status').textContent, /合并完成/);
+});
+
+test('record-count limits, mark-count limits and corrupt OPS records stop before writing', async () => {
+  const input = lessonsData();
+  const tooManyRecords = Object.fromEntries(
+    Array.from({ length: 5001 }, (_, index) => [`2026-01-01:unknown-${index}`, progressEntry('2026-01-01')])
+  );
+  const countLimit = setup();
+  countLimit.render(input);
+  const countFile = fileInput(countLimit);
+  countFile.files = [fakeFile(liujiBackup(tooManyRecords))];
+  await fire(countFile, 'change');
+  assert.match(countLimit.find('hub-reader-import-status').textContent, /数量超出安全上限/);
+  assert.equal(countLimit.values.has(KEY), false);
+  assert.equal(countLimit.writes.length, 0);
+
+  const incomingHash = opsHash(['2026-12-12', 'cede', '割让'].join('\u001f'));
+  const existingMarks = [];
+  for (let index = 0; existingMarks.length < 2000; index += 1) {
+    const candidate = index.toString(16).padStart(16, '0');
+    if (candidate !== incomingHash) existingMarks.push(candidate);
+  }
+  const oldRaw = JSON.stringify({ version: 1, learned: existingMarks, reading: [], cursor: null });
+  const markLimit = setup({ [KEY]: oldRaw });
+  markLimit.render(input);
+  const markFile = fileInput(markLimit);
+  markFile.files = [fakeFile(liujiBackup({ '2026-12-12:cede': progressEntry('2026-12-12') }))];
+  await fire(markFile, 'change');
+  assert.match(markLimit.find('hub-reader-import-status').textContent, /超过本机标记上限/);
+  assert.equal(markLimit.values.get(KEY), oldRaw);
+  assert.equal(markLimit.writes.length, 0);
+
+  const corruptRaw = '{broken';
+  const corrupt = setup({ [KEY]: corruptRaw });
+  corrupt.render(input);
+  const corruptFile = fileInput(corrupt);
+  corruptFile.files = [fakeFile(liujiBackup({ '2026-12-12:cede': progressEntry('2026-12-12') }))];
+  await fire(corruptFile, 'change');
+  assert.match(corrupt.find('hub-reader-import-status').textContent, /无法安全读取/);
+  assert.equal(corrupt.values.get(KEY), corruptRaw);
+  assert.equal(corrupt.writes.length, 0);
 });
 
 test('corrupt or foreign storage remains untouched and unavailable storage stays usable', () => {
@@ -442,4 +735,29 @@ test('knowledge pages use actual source domains and valid counts', () => {
   assert.equal(app.find('hub-reader-entries').children.length, 1);
   assert.match(app.find('hub-reader-entries').textContent, /Entry 6/);
   assert.equal(app.button('下一页 →').disabled, true);
+});
+
+test('daily news archives and the knowledge catalogue filter without rewriting source counts', () => {
+  const app = setup(), input = data();
+  const editions = [
+    {date:'2026-12-12',items:[{title:'First',summary:'Cloud',source:'Vendor'}]},
+    {date:'2026-12-08',items:[{title:'Earlier',summary:'Language',source:'Research'}]},
+  ];
+  input.news = {...editions[0],editions};
+  input.knowledge.catalog = editions.map((d)=>({...d.items[0],date:d.date, tags:['article']}));
+  app.render(input,'news');
+  const byLabel = (name)=>app.nodes().find(n=>n.attrs['aria-label']===name);
+  const issue = byLabel('选择 AI 日报日期');
+  issue.value='all';issue.listeners.change[0]({target:issue});
+  const keyword=byLabel('搜索资讯');
+  keyword.value='ｅａｒｌｉｅｒ research'; keyword.listeners.input[0]();
+  assert.match(app.find('hub-reader-feed').textContent,/Earlier/);
+  assert.doesNotMatch(app.find('hub-reader-feed').textContent,/First/);
+  app.render(input,'knowledge');
+  const search=byLabel('搜索技术知识库');
+  search.value='article cloud';search.listeners.input[0]();
+  assert.match(app.find('hub-reader-entries').textContent,/First/);
+  assert.doesNotMatch(app.find('hub-reader-entries').textContent,/Earlier/);
+  assert.equal(input.knowledge.catalog.length,2);
+  assert.equal(app.writes.length,0);
 });

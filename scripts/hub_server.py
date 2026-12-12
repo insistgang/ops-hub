@@ -239,9 +239,11 @@ def collect():
     sources["projects"] = projects(ROOT.parent)
     sources["mode"] = "local"
     sources["observedAt"] = now().isoformat(timespec="seconds")
-    image = sources.get("english", {}).get("image")
-    if image and IMAGE.fullmatch(image) and ".." not in image:
-        sources["english"]["image"] = "/api/hub/" + image
+    english = sources.get("english", {})
+    for lesson in [english, *english.get("lessons", [])]:
+        image = lesson.get("image")
+        if image:
+            lesson["image"] = "/api/hub/" + image if IMAGE.fullmatch(image) and ".." not in image else None
     return sources
 
 

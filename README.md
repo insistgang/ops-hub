@@ -8,7 +8,7 @@
 
 **[打开 OPS 总台](https://ops.insistgang.top/#today)**　[工具目录](https://ops.insistgang.top/#directory)　[运行日历](https://ops.insistgang.top/#runtime)　[GitHub Pages](https://insistgang.top/ops-hub/)　[本机使用说明](docs/workbench.md)
 
-首页可自定义 6 个常用入口，按计划区分需要处理的事项和等待更新的来源。点开提醒，可以核对来源和数据日期，再进入对应工具。按 `⌘ K` 或 `Ctrl K` 搜索，方向键选择，回车打开。
+首页直接显示今天的重点、日程、六级学习进度和所选财务期间。从词表或[财务流水](https://ops.insistgang.top/#finance/spend)加入日程，回到今天即可继续。点击[使用说明](docs/workbench.md)查看进度导入、提醒与隐私设置。点开提醒，可以核对来源和数据日期，再进入对应工具。按 `⌘ K` 或 `Ctrl K` 搜索，方向键选择，回车打开。
 
 | 用途 | 直接进入 |
 | --- | --- |

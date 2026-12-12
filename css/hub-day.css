@@ -1,0 +1,307 @@
+/* Shared day controls. All colours follow the active workbench theme. */
+#day-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 16px;
+  margin-top: 20px;
+}
+#day-board .day-panel {
+  background: var(--hub-surface);
+  border: 1px solid var(--hub-border);
+  border-radius: 17px;
+  padding: 18px 20px 8px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--hub-text);
+}
+#day-list {
+  --day-accent: var(--hub-accent);
+}
+#day-study {
+  --day-accent: #087060;
+}
+#day-money {
+  --day-accent: #96500e;
+}
+html.dark #day-study {
+  --day-accent: #74d9be;
+}
+html.dark #day-money {
+  --day-accent: #f2b978;
+}
+#day-board :is(.day-heading, .day-links, .day-track, .day-balance, .day-list li),
+#day-context:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#day-board .day-heading h2,
+#day-board button,
+#day-context button,
+#vitaflow-native .hub-resume-task {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#day-board .day-heading h2 {
+  color: var(--hub-text);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+#day-board .day-heading h2 svg {
+  color: var(--day-accent);
+}
+#day-board :is(.day-heading > span, .day-track, .day-period, dt, .day-list small) {
+  color: var(--hub-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+#day-board .day-heading {
+  min-height: 30px;
+}
+#day-board button,
+#day-context button,
+#vitaflow-native .hub-resume-task {
+  color: var(--hub-accent);
+  font-size: 14px;
+  font-weight: 550;
+  min-height: 38px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+#day-board button:hover,
+#day-context button:hover,
+#vitaflow-native .hub-resume-task:hover {
+  text-decoration: underline;
+}
+#day-board button:disabled,
+#day-context button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+#day-board .day-links {
+  margin-top: auto;
+  border-top: 1px solid var(--hub-border);
+  padding-top: 4px;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+#day-context svg,
+#day-board button svg:not(.hub-illustration) {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+#day-board .day-links button:last-child:not(:only-child) {
+  color: var(--hub-muted);
+}
+#day-board .day-links button[aria-pressed='true'] {
+  color: var(--day-accent);
+}
+#day-board .day-list {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 10px;
+}
+#day-board .day-list li {
+  min-height: 36px;
+  justify-content: flex-start;
+}
+#day-board .day-list li > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  font-size: 14px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#day-board .day-list :is(button, small) {
+  flex-shrink: 0;
+}
+#day-board .day-list .is-done > span {
+  text-decoration: line-through;
+  color: var(--hub-muted);
+}
+#day-board .day-list button:first-child {
+  min-width: 32px;
+  justify-content: center;
+  margin-left: -6px;
+}
+#day-board .day-list button:first-child svg {
+  width: 19px;
+  height: 19px;
+}
+#day-board .day-list .is-done button:first-child {
+  color: var(--day-accent);
+}
+#day-board .day-empty,
+#day-board .day-alert {
+  margin: auto 0;
+  padding: 12px 0 19px;
+  color: var(--hub-muted);
+  font-size: 14px;
+  line-height: 1.75;
+}
+#day-board .day-alert {
+  color: var(--hub-alert);
+}
+#day-board .day-keyword {
+  font-size: 25px;
+  font-weight: 640;
+  margin: 12px 0 6px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+#day-board progress {
+  width: 100%;
+  height: 6px;
+  margin: 10px 0 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--hub-soft);
+  accent-color: var(--day-accent);
+  overflow: hidden;
+}
+#day-board progress::-webkit-progress-bar {
+  background: var(--hub-border);
+}
+#day-board progress::-webkit-progress-value {
+  background: var(--day-accent);
+  border-radius: 10px;
+}
+#day-board .day-period {
+  margin: 10px 0 6px;
+}
+#day-board .day-balance {
+  margin: 2px 0 16px;
+  align-items: flex-start;
+}
+#day-board .day-balance > div {
+  min-width: 0;
+  flex: 1;
+}
+#day-board .day-balance dd {
+  margin: 3px 0 0;
+  font-size: clamp(16px, 1.2vw, 21px);
+  font-weight: 630;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#day-board button[data-day-action='reveal'] {
+  min-width: 36px;
+  min-height: 30px;
+  justify-content: center;
+  color: var(--hub-muted);
+}
+#day-context[hidden],
+#day-feedback:empty,
+#hub-home.hub-drill #day-board {
+  display: none;
+}
+#day-context:not([hidden]) {
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-bottom: 17px;
+  padding: 5px 16px;
+  border: 1px solid var(--hub-border);
+  border-radius: 13px;
+  background: var(--hub-surface);
+}
+#day-context > span {
+  flex: 1;
+  font-size: 14px;
+  color: var(--hub-muted);
+}
+#day-context button:focus-visible,
+#vitaflow-native .hub-resume-task:focus-visible {
+  outline: 2px solid var(--hub-accent);
+  outline-offset: 3px;
+}
+#day-feedback:not(:empty) {
+  padding: 10px 15px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--hub-tint);
+  color: var(--hub-accent);
+  font-size: 14px;
+}
+#vitaflow-native .hub-resume-task {
+  color: var(--ops-accent, var(--hub-accent));
+  min-width: max-content;
+  margin-inline: 6px;
+}
+@media (max-width: 1160px) {
+  #day-board {
+    gap: 12px;
+  }
+  #day-board .day-panel {
+    padding: 14px 14px 6px;
+  }
+  #day-board button {
+    font-size: 13px;
+    gap: 3px;
+  }
+}
+@media (max-width: 1060px) {
+  #day-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #day-list {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 700px) {
+  #day-board {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 13px;
+    gap: 11px;
+  }
+  #day-context:not([hidden]) {
+    gap: 0 5px;
+    padding: 4px 12px;
+  }
+  #day-context > span {
+    order: -1;
+    flex: 0 0 100%;
+    padding: 6px 0 0;
+    font-size: 13px;
+  }
+  #day-context button {
+    font-size: 13px;
+    gap: 3px;
+  }
+  #day-board .day-panel {
+    padding: 12px 16px 4px;
+  }
+  #day-board .day-empty {
+    padding: 7px 0 12px;
+  }
+  #day-board .day-keyword {
+    font-size: 22px;
+    margin: 6px 0 4px;
+  }
+  #day-board progress {
+    margin: 6px 0 12px;
+  }
+  #day-board .day-balance {
+    margin-bottom: 10px;
+  }
+  #day-board .day-period {
+    margin-top: 4px;
+  }
+  #day-board .day-list li > span {
+    font-size: 15px;
+  }
+  #day-board button {
+    font-size: 14px;
+    min-height: 41px;
+  }
+}

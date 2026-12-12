@@ -28,6 +28,7 @@
     ['compute', '设备与算力', 'monitor', '查看设备'],
     ['directory', '工具目录', 'layout-grid', '查找工具'],
     ['portfolio', '作品集', 'panels-top-left', '打开网站'],
+    ['ui-atlas', 'UI 风格图鉴', 'palette', '打开网站'],
     ['attention-trainer', '专注力训练', 'target', '打开网站'],
   ]);
   const defaults = features.map(([id]) => id);
@@ -85,6 +86,8 @@
     return (valid(selected) ? selected : defaults).map((key) => {
       const [id, label, mark, hint] = options.find(([k]) => k === key);
       const inner = `<span class="hq-mark">${glyph(mark)}</span><span class="hq-copy"><b>${label}</b><small>${esc(hint || describe(id, snapshot, data))}</small></span>`;
+      if (id === 'ui-atlas')
+        return `<a class="hq-button hq-ui-atlas" href="https://ops.insistgang.top/ui-atlas/" target="_blank" rel="noopener noreferrer">${inner}</a>`;
       if (id === 'portfolio' || id === 'attention-trainer') {
         return `<a class="hq-button hq-${id}" href="https://insistgang.top/${id}/" target="_blank" rel="noopener noreferrer">${inner}</a>`;
       }
