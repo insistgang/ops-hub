@@ -18,6 +18,43 @@
     ['quota', 'AI 额度', 'gauge'],
     ['runtime', '运行日历', 'activity'],
   ];
+  const options = features.concat([
+    ['plans', '我的安排', 'list-checks', '查看今日重点'],
+    ['vitaflow', '日程与精力', 'calendar-days', '打开日程'],
+    ['memory', '习惯与秩序', 'circle-check', '记录今日习惯'],
+    ['weight', '体重管理', 'chart-no-axes-column', '记录与趋势'],
+    ['career', '求职投递', 'briefcase-business', '跟进投递'],
+    ['projects', '项目动态', 'layers', '查看工具更新'],
+    ['compute', '设备与算力', 'monitor', '查看设备'],
+    ['directory', '工具目录', 'layout-grid', '查找工具'],
+    ['portfolio', '作品集', 'panels-top-left', '打开网站'],
+    ['attention-trainer', '专注力训练', 'target', '打开网站'],
+  ]);
+  const defaults = features.map(([id]) => id);
+  const setting = 'ops_hub_shortcuts_v1';
+  const valid = (ids) => Array.isArray(ids) && ids.length === defaults.length &&
+    new Set(ids).size === ids.length && ids.every((id) => options.some(([key]) => key === id));
+  function readShortcuts(storage) {
+    try {
+      const ids = JSON.parse((storage || scope.localStorage).getItem(setting));
+      if (valid(ids)) return ids;
+    } catch { /* Private browsing and damaged settings keep the built-in shortcuts. */ }
+    return defaults.slice();
+  }
+  function saveShortcuts(ids, storage) {
+    if (!valid(ids)) return false;
+    try {
+      (storage || scope.localStorage).setItem(setting, JSON.stringify(ids));
+      return true;
+    } catch { return false; }
+  }
+  function swap(ids, index, id) {
+    const next = ids.slice();
+    const previous = ids.indexOf(id);
+    if (previous !== -1) next[previous] = ids[index];
+    next[index] = id;
+    return valid(next) ? next : ids;
+  }
   function describe(id, snapshot, data) {
     const s = snapshot?.services.find((v) => v.id === id);
     const d = data[id] || {};
@@ -44,13 +81,15 @@
           : '查看额度';
     return '';
   }
-  function shortcuts(snapshot, data) {
-    return features
-      .map(
-        ([id, label, mark]) =>
-          `<button type="button" data-hub-launch="${id}" class="hq-button hq-${id}"><span class="hq-mark">${glyph(mark)}</span><span class="hq-copy"><b>${label}</b><small>${esc(describe(id, snapshot, data))}</small></span></button>`
-      )
-      .join('');
+  function shortcuts(snapshot, data, selected = defaults) {
+    return (valid(selected) ? selected : defaults).map((key) => {
+      const [id, label, mark, hint] = options.find(([k]) => k === key);
+      const inner = `<span class="hq-mark">${glyph(mark)}</span><span class="hq-copy"><b>${label}</b><small>${esc(hint || describe(id, snapshot, data))}</small></span>`;
+      if (id === 'portfolio' || id === 'attention-trainer') {
+        return `<a class="hq-button hq-${id}" href="https://insistgang.top/${id}/" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+      }
+      return `<button type="button" data-hub-launch="${id}" class="hq-button hq-${id}">${inner}</button>`;
+    }).join('');
   }
   function histogram(services) {
     const bins = Array(24).fill(0);
@@ -117,7 +156,7 @@
     <ul>${slotHTML || '<li>还没有可用记录</li>'}</ul>
     <p>按北京时间排列，实际采集可能晚于计划。</p></section>`;
   }
-  const api = { features, describe, shortcuts, histogram, pulse, quota };
+  const api = { features, describe, shortcuts, histogram, pulse, quota, options, defaults, setting, readShortcuts, saveShortcuts, swap };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else scope.OpsOverview = api;
 })(typeof window !== 'undefined' ? window : globalThis);

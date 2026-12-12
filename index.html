@@ -19,9 +19,9 @@
   <link rel="stylesheet" href="css/workbench.css?v=3.1.0">
   <link rel="stylesheet" href="css/hub-reader.css?v=3.1.0">
   <link rel="stylesheet" href="css/hub-runtime.css?v=3.1.0">
-  <link rel="stylesheet" href="css/hub-sections.css?v=3.1.0">
+  <link rel="stylesheet" href="css/hub-sections.css?v=3.2.0">
   <link rel="stylesheet" href="css/hub-native.css?v=3.1.0">
-  <link rel="stylesheet" href="css/hub-layout.css?v=3.1.0">
+  <link rel="stylesheet" href="css/hub-layout.css?v=3.2.0">
   <!-- Theme bootstrap: apply saved theme before first paint (anti-FOUC) -->
   <script>
     try { if (localStorage.getItem("ops_theme") === "light") document.documentElement.classList.remove("dark"); } catch (e) {}
@@ -182,7 +182,7 @@
 
       <button data-ops-tab data-tab="tab-projects" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold border border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all flex items-center gap-2 shrink-0">
         <i data-lucide="rocket" class="w-4 h-4"></i>
-        <span>多线项目雷达</span>
+        <span>项目动态</span>
       </button>
 
       <button data-ops-tab data-tab="tab-memory" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold border border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all flex items-center gap-2 shrink-0">
@@ -209,7 +209,7 @@
         <span>设备分工与算力总台</span>
       </button>
       <button data-ops-tab data-tab="tab-reader" class="tab-btn shrink-0">阅读与学习</button>
-      <button data-ops-tab data-tab="tab-directory" class="tab-btn shrink-0">全部项目</button>
+      <button data-ops-tab data-tab="tab-directory" class="tab-btn shrink-0">工具目录</button>
       <button data-ops-tab data-tab="tab-quota" class="tab-btn shrink-0">AI 额度</button>
       <button data-ops-tab data-tab="tab-runtime" class="tab-btn shrink-0">运行日历</button>
     </div>
@@ -269,6 +269,11 @@
             <div class="hq-hero-actions"><button type="button" data-hub-action="focus"><i data-lucide="plus"></i>添加重点</button><button type="button" data-hub-nav="plans">我的安排<i data-lucide="chevron-right"></i></button></div>
           </div>
           <button id="hq-pulse" data-hub-nav="runtime" type="button" aria-label="查看今天的运行日历">查看运行日历</button>
+        </div>
+        <div class="hq-quick-head">
+          <h2>常用工具</h2>
+          <div><button type="button" data-hub-action="edit-shortcuts"><i data-lucide="sliders-horizontal"></i>自定义</button>
+          <button type="button" data-hub-nav="directory">工具目录<i data-lucide="chevron-right"></i></button></div>
         </div>
         <nav id="hq-shortcuts" aria-label="常用入口"></nav>
         <div id="hub-notice" role="status" hidden></div>
@@ -335,7 +340,7 @@
           <p id="today-finance-detail" class="today-muted"></p>
           <div class="vita-summary-actions"><button type="button" data-open-tab="tab-finance">进入财务总览 →</button></div>
         </section>
-        <section class="today-card" aria-labelledby="today-links-title"><p class="today-kicker">QUICK ACCESS</p><h3 id="today-links-title">继续你的节奏</h3><p class="today-muted">直接进入已有工具，按需要选择。</p><div class="today-links"><button type="button" data-open-tab="tab-vitaflow"><strong>日程与精力</strong><span>打开 VitaFlow →</span></button><button type="button" data-open-tab="tab-memory"><strong>今日四勾</strong><span>记录今天的节奏 →</span></button><button type="button" data-open-tab="tab-projects"><strong>项目与考期</strong><span>查看已有快照 →</span></button><button type="button" data-open-tab="tab-career"><strong>求职进展</strong><span>查看投递记录 →</span></button></div></section>
+        <section class="today-card" aria-labelledby="today-links-title"><p class="today-kicker">QUICK ACCESS</p><h3 id="today-links-title">继续你的节奏</h3><p class="today-muted">直接进入已有工具，按需要选择。</p><div class="today-links"><button type="button" data-open-tab="tab-vitaflow"><strong>日程与精力</strong><span>打开 VitaFlow →</span></button><button type="button" data-open-tab="tab-memory"><strong>今日四勾</strong><span>记录今天的节奏 →</span></button><button type="button" data-open-tab="tab-projects"><strong>项目动态</strong><span>查看工具更新 →</span></button><button type="button" data-open-tab="tab-career"><strong>求职进展</strong><span>查看投递记录 →</span></button></div></section>
         </div>
       </div>
 
@@ -350,7 +355,7 @@
       </div>
     </section>
 
-    <section id="tab-directory" data-ops-workspace class="tab-content hidden" aria-label="全部项目"></section>
+    <section id="tab-directory" data-ops-workspace class="tab-content hidden" aria-label="工具目录"></section>
     <section id="tab-quota" data-ops-workspace class="tab-content hidden" aria-label="AI 额度监控"></section>
     <section id="tab-reader" data-ops-workspace class="tab-content hidden" aria-label="阅读与学习"></section>
     <section id="tab-runtime" data-ops-workspace class="tab-content hidden" aria-label="运行日历"></section>
@@ -380,10 +385,11 @@
     <!-- Tab 2: Projects & Research Radar -->
     <div id="tab-projects" data-ops-workspace class="tab-content hidden">
       <div class="mb-4">
-        <h3 class="text-lg font-bold text-white">多线项目推进与考试倒计时雷达</h3>
-        <p class="text-xs text-zinc-400">自动探测本地工程最新 Git 提交与考期节点</p>
+        <h3 class="text-lg font-bold text-white">项目动态</h3>
+        <p class="text-xs text-zinc-400">查看个人工具的更新和最近提交</p>
       </div>
 
+      <div id="hub-tool-activity" aria-label="个人工具动态"></div>
       <div id="projects-radar-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <!-- Injected via JS -->
       </div>
@@ -392,7 +398,7 @@
         <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div>
             <h3 class="text-lg font-bold text-white">知识库项目台账</h3>
-            <p class="text-xs text-zinc-400">只读投影自知识库 03-Projects（人物与路径已脱敏），不写回真源</p>
+            <p class="text-xs text-zinc-400">只读投影自知识库的项目索引，不写回真源</p>
           </div>
           <p id="knowledge-projects-meta" class="text-xs text-zinc-500"></p>
         </div>
@@ -675,12 +681,13 @@
   <script src="js/knowledge-energy.js?v=1.4.0"></script>
   <script src="data/public/diary-todos.js?v=1.0.0"></script>
   <script src="js/diary-todos.js?v=1.1.0"></script>
-  <script src="js/hub-data.js?v=3.1.0"></script>
+  <script src="js/hub-data.js?v=3.2.0"></script>
   <script src="js/hub-reader.js?v=3.1.0"></script>
   <script src="js/hub-runtime.js?v=3.1.0"></script>
-  <script src="js/hub-overview.js?v=3.1.0"></script>
-  <script src="js/workbench.js?v=3.1.0"></script>
-  <script src="js/hub-sections.js?v=3.1.0"></script>
+  <script src="js/hub-overview.js?v=3.2.0"></script>
+  <script src="js/hub-tools.js?v=3.2.0"></script>
+  <script src="js/workbench.js?v=3.2.0"></script>
+  <script src="js/hub-sections.js?v=3.2.0"></script>
   <script src="js/hub-native.js?v=3.1.0"></script>
   <!-- app.js self-boots via its own readyState check; no manual boot() call here -->
 </body>

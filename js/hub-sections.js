@@ -133,46 +133,49 @@
     const intro = root.firstElementChild;
     intro?.classList.add('hub-section-heading');
     const title = intro?.querySelector('h3');
-    if (title) title.textContent = '项目与考期';
+    if (title) title.textContent = '项目动态';
     const description = intro?.querySelector('p');
-    if (description) description.textContent = '先看工程活动与下一步，再查知识库中的项目资料。';
+    const activity = document.getElementById('hub-tool-activity');
     const radar = document.getElementById('projects-radar-list');
     const ledger = document.getElementById('knowledge-projects-list');
     const tools = el('div', 'hub-section-tools');
     const modes = el('div', 'hub-section-modes');
     modes.setAttribute('aria-label', '项目视图');
-    const buttons = ['工程雷达', '资料台账'].map((name, index) => {
+    const views = [
+      ['tools', '个人工具', activity, '查看各个工具的更新情况，点击右侧入口即可打开。'],
+      ['radar', '课题与合作', radar, '单独查看论文、合作项目及考试节点的记录。'],
+      ['ledger', '资料台账', ledger, '查看知识库归档的项目索引和历史记录。'],
+    ];
+    const buttons = views.map(([key, name]) => {
       const button = el('button', '', name);
       button.type = 'button';
-      button.dataset.view = index ? 'ledger' : 'radar';
+      button.dataset.view = key;
       modes.append(button);
       return button;
     });
-    const search = searchControl('搜索项目、技术、下一步…', '搜索项目与资料');
+    const search = searchControl('搜索名称、用途或日期', '搜索项目与资料');
     const result = el('p', 'hub-section-result');
     result.setAttribute('aria-live', 'polite');
     tools.append(modes, search.wrapper, result);
     intro.after(tools);
     const empty = el('p', 'hub-section-empty', '此视图没有匹配记录，试试其他关键词或切换视图。');
     tools.after(empty);
-    root.dataset.projectView = 'radar';
+    root.dataset.projectView = 'tools';
     const ledgerDescription = document.querySelector('#knowledge-projects > div > div > p');
     if (ledgerDescription)
       ledgerDescription.textContent = '知识库只读资料索引。展开查看来源、摘要与更新日期。';
     const refresh = () => {
       const active = root.dataset.projectView;
       let count = 0;
-      for (const [key, list] of [
-        ['radar', radar],
-        ['ledger', ledger],
-      ]) {
+      for (const [key, name, list, help] of views) {
+        if (active === key && description) description.textContent = help;
         let visible = 0;
         Array.from(list?.children || []).forEach((card) => {
-          card.hidden = !matching(card.textContent, search.input.value);
+          card.hidden = !matching([card.textContent, card.dataset.keywords].join(' '), search.input.value);
           if (!card.hidden) visible++;
         });
         const button = buttons.find((item) => item.dataset.view === key);
-        button.textContent = `${key === 'radar' ? '工程雷达' : '资料台账'} ${list?.children.length || 0}`;
+        button.textContent = `${name} ${list?.children.length || 0}`;
         button.setAttribute('aria-pressed', String(active === key));
         if (active === key) count = visible;
       }
@@ -182,10 +185,12 @@
     buttons.forEach((button) =>
       button.addEventListener('click', () => {
         root.dataset.projectView = button.dataset.view;
+        search.input.value = '';
         refresh();
       })
     );
     search.input.addEventListener('input', refresh);
+    watch(activity, refresh);
     watch(radar, refresh);
     watch(ledger, refresh);
     refresh();

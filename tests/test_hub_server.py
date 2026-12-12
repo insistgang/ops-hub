@@ -1,9 +1,11 @@
 """The loopback workbench consumes synthetic fixtures in these tests."""
 import http.client
 import json
+import os
 from pathlib import Path
 import plistlib
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import threading
@@ -21,15 +23,122 @@ class HubTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
 
+    def make_repo(self, path, commit_date=None):
+        path.mkdir(parents=True, exist_ok=True)
+        env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        env.update({
+            "GIT_AUTHOR_NAME": "Fixture",
+            "GIT_AUTHOR_EMAIL": "fixture@example.invalid",
+            "GIT_COMMITTER_NAME": "Fixture",
+            "GIT_COMMITTER_EMAIL": "fixture@example.invalid",
+        })
+        subprocess.run(["git", "init", "-q", str(path)], check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+        if commit_date:
+            (path / "fixture.txt").write_text("fixture", encoding="utf-8")
+            subprocess.run(["git", "-C", str(path), "add", "--", "fixture.txt"], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+            env["GIT_AUTHOR_DATE"] = commit_date
+            env["GIT_COMMITTER_DATE"] = commit_date
+            subprocess.run(["git", "-C", str(path), "commit", "-q", "-m", "fixture"], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+        return path
+
     def test_catalog_only_lists_documented_present_directories(self):
         (self.root / "README.md").write_text(
             "## 项目\n| app | 学习 | x |\n| app/sub | 课程 | x |\n| absent | y | z |\n"
-            "| ops-hub-local | tree | x |\n| alias | link | x |\n## 资料与设备档案\n| notes | 记录 | x |\n"
+            "| ops-hub-local | tree | x |\n| alias | link | x |\n| archive | 归档 | x |\n"
+            "| PaperArchive | 外部论文 | x |\n| defuddle | 外部克隆 | x |\n"
+            "## GitHub 仓库索引\n| indexed | 索引 | x |\n"
+            "## 论文项目\n| manuscripts | 稿件 | x |\n"
+            "## 合作项目\n| partner | 合作 | x |\n"
+            "## 资料与设备档案\n| notes | 记录 | x |\n"
         )
-        for d in ("app", "notes", "other", "ops-hub-local"):
+        for d in ("app", "notes", "other", "ops-hub-local", "archive", "PaperArchive",
+                  "defuddle", "indexed", "partner", "manuscripts"):
             (self.root / d).mkdir()
         (self.root / "alias").symlink_to(self.root / "app")
         self.assertEqual(hub.projects(self.root), [{"slug": "app", "description": "学习"}])
+
+    def test_project_metadata_uses_head_revision_and_beijing_committer_day(self):
+        (self.root / "README.md").write_text("## 项目\n| app | 学习 | x |\n", encoding="utf-8")
+        repo = self.make_repo(self.root / "app", "2026-01-01T16:30:00+00:00")
+        expected_revision = subprocess.run(
+            ["git", "-C", str(repo), "rev-parse", "--short=8", "HEAD"],
+            check=True, text=True, capture_output=True,
+        ).stdout.strip()
+
+        rows = hub.projects(self.root)
+
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["updatedDay"], "2026-01-02")
+        self.assertEqual(rows[0]["revision"], expected_revision)
+        self.assertEqual(set(rows[0]), {"slug", "description", "updatedDay", "revision"})
+
+    def test_projects_skip_symlinks_worktrees_unlisted_repositories_and_aggregate_children(self):
+        (self.root / "README.md").write_text(
+            "## 项目\n| app | 学习 | x |\n| index | 聚合索引 | x |\n"
+            "| alias | 软链 | x |\n| checkout | 工作树 | x |\n", encoding="utf-8")
+        app = self.make_repo(self.root / "app", "2026-01-01T00:00:00+00:00")
+        (self.root / "index/repos/upstream").mkdir(parents=True)
+        self.make_repo(self.root / "index/repos/upstream/.", "2026-01-01T00:00:00+00:00")
+        self.make_repo(self.root / "unlisted", "2026-01-01T00:00:00+00:00")
+        (self.root / "checkout").mkdir()
+        (self.root / "checkout/.git").write_text("gitdir: ../app/.git/worktrees/checkout\n", encoding="utf-8")
+        self.make_repo(self.root / "external", "2026-01-01T00:00:00+00:00")
+        (self.root / "alias").symlink_to(self.root / "external")
+        (self.root / ".git").mkdir()
+
+        with patch.object(hub, "_git_head_metadata", wraps=hub._git_head_metadata) as reader:
+            rows = hub.projects(self.root)
+
+        self.assertEqual([row["slug"] for row in rows], ["app", "index", "checkout"])
+        self.assertEqual(reader.call_count, 1)
+        self.assertEqual(reader.call_args.args[0], app)
+        self.assertNotIn("updatedDay", rows[1])
+        self.assertNotIn("revision", rows[2])
+
+    def test_finance_uses_documented_app_repository_when_available(self):
+        (self.root / "README.md").write_text("## 项目\n| finance | 账务 | x |\n", encoding="utf-8")
+        self.make_repo(self.root / "finance", "2024-01-01T00:00:00+00:00")
+        app = self.make_repo(self.root / "finance/app", "2026-01-01T16:30:00+00:00")
+
+        row = hub.projects(self.root)[0]
+
+        self.assertEqual(row["updatedDay"], "2026-01-02")
+        self.assertEqual(row["revision"], subprocess.run(
+            ["git", "-C", str(app), "rev-parse", "--short=8", "HEAD"],
+            check=True, text=True, capture_output=True,
+        ).stdout.strip())
+
+    def test_unavailable_head_keeps_existing_project_record(self):
+        (self.root / "README.md").write_text("## 项目\n| app | 学习 | x |\n", encoding="utf-8")
+        self.make_repo(self.root / "app", "2026-01-01T00:00:00+00:00")
+        with patch.object(hub.subprocess, "run", side_effect=PermissionError("unavailable")):
+            row = hub.projects(self.root)[0]
+        self.assertEqual(row, {"slug": "app", "description": "学习"})
+
+        with patch.object(hub.subprocess, "run", side_effect=subprocess.TimeoutExpired("git", 0.5)):
+            row = hub.projects(self.root)[0]
+        self.assertEqual(row, {"slug": "app", "description": "学习"})
+
+    def test_unborn_repository_keeps_existing_project_record(self):
+        (self.root / "README.md").write_text("## 项目\n| app | 学习 | x |\n", encoding="utf-8")
+        self.make_repo(self.root / "app")
+        self.assertEqual(hub.projects(self.root), [{"slug": "app", "description": "学习"}])
+
+    def test_git_metadata_command_disables_lazy_fetch_and_protocols(self):
+        revision = "a" * 40
+        completed = Mock(returncode=0, stdout=f"{revision}\0{int(1767225600)}\n")
+        with patch.object(hub.subprocess, "run", return_value=completed) as run:
+            metadata = hub._git_head_metadata(self.root)
+
+        self.assertEqual(metadata["revision"], revision[:8])
+        env = run.call_args.kwargs["env"]
+        self.assertEqual(env["GIT_NO_LAZY_FETCH"], "1")
+        self.assertEqual(env["GIT_ALLOW_PROTOCOL"], "")
+        self.assertEqual(env["GIT_OPTIONAL_LOCKS"], "0")
+        self.assertEqual(run.call_args.kwargs["timeout"], hub.GIT_METADATA_TIMEOUT)
 
     def test_calendar_returns_real_slots_and_ignores_invalid_dates(self):
         p = self.root / "fixture.plist"

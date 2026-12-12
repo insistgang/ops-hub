@@ -4,6 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const kit = window.OpsHubData;
   const overview = window.OpsOverview;
+  const tools = window.OpsTools;
   const esc = window.OpsCore.esc;
   const icon = (name) => `<i data-lucide="${name}" aria-hidden="true"></i>`;
   const icons = () => window.safeCreateIcons?.();
@@ -27,12 +28,12 @@
   const menu = [
     ['today', '今日概览', 'layout-dashboard'],
     ['plans', '我的安排', 'list-checks'],
-    ['directory', '全部项目', 'layout-grid'],
+    ['directory', '工具目录', 'layout-grid'],
     ['reader', '六级英语', 'graduation-cap'],
     ['quota', 'AI 额度', 'gauge'],
     ['finance', '个人财务', 'wallet-minimal'],
     ['runtime', '运行日历', 'activity'],
-    ['projects', '项目雷达', 'layers'],
+    ['projects', '项目动态', 'layers'],
     ['career', '求职投递', 'briefcase-business'],
     ['vitaflow', '日程与精力', 'calendar-days'],
     ['memory', '习惯与秩序', 'circle-check'],
@@ -48,20 +49,16 @@
     quota: 'chart-no-axes-column',
     ops: 'activity',
   };
-  const modules = {
-    finance: 'finance',
-    'ai-knowledge-base': 'knowledge',
-    'ai-news-radar': 'news',
-    liuji: 'english',
-    'ai-quota-monitor': 'quota',
-    'ops-hub': 'ops',
-  };
   const publicProjects = [
     ['ops-hub', 'OPS 总台', '查看今日重点、常用工具和需要处理的提醒。'],
     ['ai-knowledge-base', 'AI 技术知识库', '核对收录、待审情况，按来源查找技术文章。'],
     ['liuji', '六级英语', '练习每日单词，查看图解、释义与双语例句。'],
     ['ai-quota-monitor', 'AI 额度监控', '检查可用额度、预警和最近的采集记录。'],
+    ['finance', '个人财务', '查看收支和历史复盘，打开已发布的财务看板。'],
+    ['ai-news-radar', 'AI 资讯', '在工作台浏览技术动态，或打开独立的 AI 日报。'],
+    ['career', '求职助手', '跟进投递进度，查看公开求职页。'],
     ['portfolio', '作品集', '浏览作品、项目经历与竞赛成果。'],
+    ['yds', '无障碍通行', '查看公开的视频分析大屏和竞赛成果。'],
     ['attention-trainer', '专注力训练', '练习记忆、注意力和反应速度。'],
     ['video-speech-search', '视频内容检索', '按内容搜索视频，定位对应画面。'],
     ['community-parking-system', '社区停车管理', '体验车位申请、审核与排队流程。'],
@@ -70,19 +67,15 @@
     ['word_to_pic', '低空经济数据可视化', '用交互图表浏览低空经济数据。'],
     ['xcx', '语文学习小程序', '面向体育生的语文学习与练习。'],
   ].map(([slug, label, description]) => ({ slug, label, description }));
-  const repoFor = {
-    Leo_Portfolio_作品集系统: 'portfolio',
-    'parking-management': 'community-parking-system',
-    secruity_game: 'aegis',
-  };
   const later = new Set();
-  let libraryFilter = '全部',
+  let libraryFilter = '我的工具',
     libraryQuery = '';
   const nameFor = (p) =>
     p.label ||
-    sectionNames[modules[p.slug]] ||
+    sectionNames[tools.entry(p).dest] ||
     {
       'ops-hub': 'OPS 总台',
+      'Career-Copilot': '求职助手',
       'ai-quota-monitor': 'AI 额度监控',
       finance: '个人财务',
       Leo_Portfolio_作品集系统: '作品集',
@@ -172,7 +165,7 @@
     if (s.asOf && s.asOf < snapshot.today && !['finance', 'english'].includes(key))
       copy += '，截至 ' + date(s.asOf);
     const meta =
-      s.status === 'error' ? '读取异常' : attention ? '待核对' : s.updatedAt ? time(s.updatedAt) : '';
+      s.status === 'error' ? '读取异常' : attention ? '待核对' : s.waitingUntil ? s.waitingUntil + ' 计划' : s.updatedAt ? time(s.updatedAt) : '';
     return `<button class="hub-task ${key}" data-hub-select="${key}" type="button" aria-pressed="${key === active}">
       <span class="hub-glyph">${icon(moduleIcons[key])}</span><span class="hub-task-text"><strong>${esc(label)}</strong><small>${esc(copy)}</small></span>
       <span class="hub-meta ${attention ? 'is-alert' : ''}">${esc(meta)}</span>${icon('chevron-right')}</button>`;
@@ -303,6 +296,7 @@
       body = facts('最近采集', date(s.asOf), '采集时间', time(s.updatedAt));
       actions = btn('plans', '查看我的安排') + btn('runtime', '查看运行日历', true);
     }
+    if (s.waitingUntil) summary = `今天计划在 ${s.waitingUntil} 更新，当前显示昨天的记录。`;
     if (s.status === 'error') actions += btn('refresh', '重试读取', true);
     if (['warning', 'error'].includes(s.status) || (k === 'knowledge' && v.pending > 0))
       actions += btn('later', later.has(k) ? '移回待办' : '稍后处理', true);
@@ -328,7 +322,8 @@
     const todo = items.filter((s) => needs(s) && !later.has(s.id));
     const fresh = ['english', 'news', 'knowledge', 'quota', 'finance']
       .map(lookup)
-      .filter((s) => !needs(s) && s.status === 'ok');
+      .filter((s) => !needs(s) && !s.waitingUntil && s.status === 'ok');
+    const waiting = items.filter((s) => s.waitingUntil && !needs(s));
     const restricted = items.filter((s) => s.status === 'unknown');
     const deferred = items.filter((s) => needs(s) && later.has(s.id));
     const plans = focusItems();
@@ -345,11 +340,12 @@
       : deferred.length
         ? '待办已移到稍后处理'
         : '今天的内容已就绪';
-    if (!todo.length && !deferred.length && !fresh.length) $('hub-summary').textContent = '正在等待更新';
+    if (!todo.length && !deferred.length && waiting.length) $('hub-summary').textContent = '今天暂无待处理事项';
+    else if (!todo.length && !deferred.length && !fresh.length) $('hub-summary').textContent = '正在等待更新';
     $('hq-mode').textContent = data.mode === 'local' ? '本机' : '公开版';
     $('hq-pulse').innerHTML = overview.pulse(snapshot);
     $('hq-pulse').setAttribute('aria-label', '今天的运行记录，打开全天日历');
-    $('hq-shortcuts').innerHTML = overview.shortcuts(snapshot, data);
+    renderShortcuts();
     const focusBtn = document.querySelector('[data-hub-action="focus"]');
     focusBtn.innerHTML =
       plans.length || $('focus-input')?.disabled
@@ -358,17 +354,18 @@
     const badge = $('hub-badge');
     badge.hidden = !todo.length;
     badge.textContent = todo.length;
-    if (!active || !lookup(active)) active = (todo[0] || fresh[0] || restricted[0] || lookup('ops')).id;
+    if (!active || !lookup(active)) active = (todo[0] || fresh[0] || waiting[0] || restricted[0] || lookup('ops')).id;
     const cards = (label, rows, att = false) =>
       section(label, rows.map((s) => row(s, att)).join(''), rows.length);
     const focus = plans.length
       ? `<button class="hub-focus" data-hub-nav="plans">${icon('list-checks')}<span>${esc(plans[0])}</span><small>${plans.length} 项重点</small>${icon('chevron-right')}</button>`
       : '';
-    const extra = `<div class="hub-secondary"><button data-hub-action="ideas">${icon('lightbulb')}记下新想法</button><button data-hub-nav="directory">全部项目${icon('chevron-right')}</button></div>`;
+    const extra = `<div class="hub-secondary"><button data-hub-action="ideas">${icon('lightbulb')}记下新想法</button><button data-hub-nav="directory">工具目录${icon('chevron-right')}</button></div>`;
     $('hub-agenda').innerHTML =
       focus +
       cards('需要处理', todo, true) +
       cards('今日更新', fresh) +
+      cards('等待计划更新', waiting.sort((a, b) => a.waitingUntil.localeCompare(b.waitingUntil))) +
       cards('稍后处理', deferred) +
       cards('其他来源', restricted) +
       extra;
@@ -414,14 +411,15 @@
       ['reader', '阅读', 'book-open'],
       ['plans', '安排', 'list-checks'],
       ['runtime', '运行', 'activity'],
-      ['directory', '项目', 'layout-grid'],
+      ['directory', '工具', 'layout-grid'],
     ]
       .map((r) => navButton(...r))
       .join('');
   }
   function navState(id) {
     document.querySelectorAll('#hub-main-nav [data-hub-nav],#hq-dock [data-hub-nav]').forEach((b) => {
-      const selected = b.dataset.hubNav === id && (!b.dataset.hubPart || b.dataset.hubPart === readerSection);
+      const selected = (b.dataset.hubNav === id || (id === 'projects' && b.closest('#hq-dock') && b.dataset.hubNav === 'directory')) &&
+        (!b.dataset.hubPart || b.dataset.hubPart === readerSection);
       if (selected) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
@@ -447,8 +445,8 @@
     if (!target) return;
     const current = document.activeElement;
     if (!target.querySelector('#hq-library-search')) {
-      target.innerHTML = `<div class="hq-page-head"><div><h2>全部项目</h2><p id="hq-lib-caption"></p></div>
-       <button class="hq-primary" data-hub-nav="projects">${icon('radar')}查看项目进度</button></div>
+      target.innerHTML = `<div class="hq-page-head"><div><h2>工具目录</h2><p id="hq-lib-caption"></p></div>
+       <button class="hq-primary" data-hub-nav="projects">${icon('radar')}查看项目动态</button></div>
        <div class="hq-library-tools"><label>${icon('search')}<input id="hq-library-search" type="search" autocomplete="off" placeholder="按项目名称或用途搜索" aria-label="查找项目"></label>
        <div id="hq-library-tabs" role="group" aria-label="按类别筛选"></div></div>
        <section id="hq-library-results" aria-live="polite"></section>`;
@@ -458,69 +456,39 @@
         catalogue();
       });
     }
-    const all = projects().map((p, i) => {
-      const key = Object.hasOwn(modules, p.slug) ? modules[p.slug] : null;
-      let category = '项目与研究';
-      if (key) category = '日常使用';
-      else if (/训练|六级|学习|检索/.test(p.description + ' ' + nameFor(p))) category = '学习工具';
-      else if (/简历|工作台|作品集|打码|求职/.test(p.description + ' ' + nameFor(p))) category = '个人效率';
-      const repo = repoFor[p.slug] || p.slug;
-      const hasRepo = publicProjects.some((v) => v.slug === repo);
-      const dest = key || (/简历/.test(p.description) ? 'career' : '');
-      return { ...p, i, category, dest, repo, hasRepo, label: nameFor(p) };
+    const all = projectRows();
+    const personal = all.filter((p) => !p.extra);
+    const webCount = personal.filter((p) => p.site).length;
+    const tags = ['我的工具', '工作区', webCount === personal.length ? '独立应用' : '网站'];
+    if (personal.some((p) => !p.site && !p.dest)) tags.push('仅本机');
+    if (all.some((p) => p.extra)) tags.push('其他项目');
+    if (!tags.includes(libraryFilter)) libraryFilter = tags[0];
+    const query = libraryQuery.trim();
+    const filtered = all.filter((p) => {
+      if (!projectMatches(p, query)) return false;
+      if (libraryFilter === '其他项目') return p.extra;
+      if (p.extra) return false;
+      if (libraryFilter === '工作区') return p.dest;
+      if (libraryFilter === '网站') return p.site;
+      if (libraryFilter === '独立应用') return p.site && !p.dest;
+      if (libraryFilter === '仅本机') return !p.site && !p.dest;
+      return true;
     });
-    const tags = ['全部', '日常使用', '个人效率', '学习工具', '项目与研究'];
-    const selected = libraryFilter;
-    const query = libraryQuery.toLowerCase().trim();
-    const filtered = all.filter(
-      (p) =>
-        (selected === '全部' || p.category === selected) &&
-        [p.label, p.slug, p.description, p.category, aliases[p.dest]].join(' ').toLowerCase().includes(query)
-    );
-    $('hq-library-tabs').innerHTML = tags
-      .map((t) => `<button data-hub-filter="${t}" aria-pressed="${t === selected}">${t}</button>`)
-      .join('');
-    $('hq-lib-caption').textContent =
-      (data.projects?.length ? '本机目录' : '公开项目') +
-      '，共 ' +
-      all.length +
-      ' 个。' +
-      (query || selected !== '全部' ? ' 找到 ' + filtered.length + ' 个。' : '');
-    // In the unfiltered directory, keep common tools together and avoid sparse one-card groups.
-    const shelves = selected === '全部' ? ['日常使用', '更多项目'] : [selected];
-    const results = shelves
-      .map((tag) => {
-        const rows = filtered
-          .filter((p) => (tag === '更多项目' ? p.category !== '日常使用' : p.category === tag))
-          .sort((a, b) => Number(b.dest === 'ops') - Number(a.dest === 'ops'));
-        if (!rows.length) return '';
-        return `<div class="hq-shelf ${tag === '日常使用' ? 'hq-primary-shelf' : 'hq-secondary-shelf'}"><h3>${tag}<span>${rows.length}</span></h3><div class="hq-library-list">${rows
-          .map((p) => {
-            const illustration =
-              (p.dest === 'ops' ? 'layout-dashboard' : moduleIcons[p.dest]) ||
-              {
-                career: 'briefcase-business',
-                学习工具: 'library',
-                项目与研究: 'layers',
-                个人效率: 'folder-open',
-              }[p.dest || p.category] ||
-              'folder-open';
-            const info =
-              p.dest && modules[p.slug] && snapshot ? overview.describe(p.dest, snapshot, data) : '';
-            const cta =
-              p.dest === 'ops' ? '返回总台' : p.dest ? '进入工作区' : p.hasRepo ? '打开项目' : '查看说明';
-            const action = p.dest ? `data-hub-launch="${esc(p.dest)}"` : `data-project-id="${p.i}"`;
-            return `<article class="hq-project hq-${esc(p.dest)}"><div><span class="hq-mark">${p.dest === 'ops' ? '<img src="favicon.svg" width="38" height="38" alt="">' : icon(illustration)}</span><div><h4>${esc(p.label)}</h4><small>${esc(p.slug)}</small></div></div>
-        <p>${esc(p.description === p.label ? '查看项目说明与代码' : p.description)}</p><footer>
-        ${p.hasRepo && !p.dest ? `<a href="https://insistgang.top/${encodeURIComponent(p.repo)}/" target="_blank" rel="noopener noreferrer">${cta}${icon('arrow-up-right')}</a>` : `<button ${action}>${cta}${icon('chevron-right')}</button>`}
-        ${p.hasRepo ? `<a href="https://github.com/insistgang/${encodeURIComponent(p.repo)}" target="_blank" rel="noopener noreferrer" aria-label="查看${esc(p.label)}代码">${icon('code-xml')} 仓库</a>` : `<small>${esc(info)}</small>`}</footer></article>`;
-          })
-          .join('')}</div></div>`;
-      })
-      .join('');
-    $('hq-library-results').innerHTML =
-      results ||
-      '<div class="hq-empty">没有找到匹配的项目。<button data-hub-action="clear-directory">清除筛选</button></div>';
+    $('hq-library-tabs').innerHTML = tags.map((t) => `<button data-hub-filter="${t}" aria-pressed="${t === libraryFilter}">${t}</button>`).join('');
+    const caption = data.mode === 'local'
+      ? `本机共 ${personal.length} 个个人工具，${webCount} 个有网站入口。`
+      : `${webCount} 个公开入口，可在工作台内使用或前往独立网站。`;
+    $('hq-lib-caption').textContent = caption +
+      (query || libraryFilter !== tags[0] ? ` 当前显示 ${filtered.length} 个。` : '');
+    const preferred = overview.readShortcuts();
+    function rank(p) {
+      const chosen = preferred.indexOf(p.dest || p.id);
+      return chosen >= 0 ? chosen : p.dest ? preferred.length : preferred.length + 1;
+    }
+    filtered.sort((a, b) => rank(a) - rank(b));
+    $('hq-library-results').innerHTML = filtered.length
+      ? `<div class="hq-library-list">${filtered.map(projectCard).join('')}</div>`
+      : '<div class="hq-empty">没有匹配的工具。<button data-hub-action="clear-directory">清除筛选</button></div>';
     if (current?.dataset.hubFilter)
       $('hq-library-tabs').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
     icons();
@@ -567,21 +535,69 @@
   function projects() {
     return data.projects?.length ? data.projects : publicProjects;
   }
+  function projectRows() {
+    return projects().map((p) => {
+      const entry = tools.entry(p);
+      const glyph = moduleIcons[entry.dest] || {
+        career: 'briefcase-business', portfolio: 'panels-top-left', 'attention-trainer': 'target',
+        'video-speech-search': 'video', 'community-parking-system': 'car', aegis: 'shield-check',
+        'multi-agent-security-analysis': 'network', word_to_pic: 'chart-column', xcx: 'book-open',
+        yds: 'accessibility', 'RAG-Lab': 'library',
+      }[entry.id] || 'folder-open';
+      return { ...p, ...entry, label: nameFor(p), glyph };
+    });
+  }
+  function projectMatches(p, query) {
+    return tools.matches([p.label, p.id, p.slug, p.description, aliases[p.dest], p.site, p.repository], query);
+  }
+  function projectLink(url, label, title, glyph = 'arrow-up-right') {
+    return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(title)}">${label}${icon(glyph)}</a>`;
+  }
+  function projectCard(p) {
+    const direct = p.dest && p.dest !== 'ops';
+    const primary = p.dest
+      ? `<button data-hub-launch="${p.dest}">${direct ? '进入工作区' : '返回总台'}${icon('chevron-right')}</button>`
+      : !p.site ? `<button data-project-key="${esc(p.slug)}">查看说明${icon('chevron-right')}</button>` : '';
+    const siteLabel = p.id === 'career' ? '求职页' : p.id === 'yds' ? '打开大屏' : '打开网站';
+    const site = p.site ? projectLink(p.site, siteLabel, '打开' + p.label + '网站') : '';
+    const repo = p.repository ? projectLink(p.repository, '仓库', '查看' + p.label + '的公开仓库', 'code-xml') : '';
+    const type = p.extra ? '其他项目' : p.site ? (p.dest ? '工作区 · 网站' : '网站') : '仅本机';
+    return `<article class="hq-project hq-${esc(p.dest)}">
+      <div><span class="hq-mark">${p.dest === 'ops' ? '<img src="favicon.svg" width="38" height="38" alt="">' : icon(p.glyph)}</span>
+      <div><h4>${esc(p.label)}</h4><small>${type}</small></div></div>
+      <p>${esc(p.description)}</p><footer>${primary}${site}${repo}</footer></article>`;
+  }
+  function toolActivity() {
+    const target = $('hub-tool-activity');
+    if (!target) return;
+    const rows = projectRows().filter((p) => !p.extra);
+    const byDate = tools.activity(rows);
+    const dated = new Set(byDate);
+    const ordered = [...byDate, ...rows.filter((p) => !dated.has(p))];
+    target.innerHTML = ordered.map((p) => {
+      const service = snapshot?.services.find((s) => s.id === p.dest);
+      const detail = service ? (service.waitingUntil ? '计划 ' + service.waitingUntil + ' 更新' :
+        service.restricted ? overview.describe(p.dest, snapshot, data) : service.summary) : p.description;
+      const dateInfo = dated.has(p)
+        ? `<span class="tool-revision">本机提交 <time>${esc(p.updatedDay)}</time> <code>${esc(p.revision)}</code></span>`
+        : service?.asOf ? `<span class="tool-revision">数据截至 ${esc(service.asOf)}</span>` : '';
+      const action = p.dest
+        ? `<button data-hub-launch="${p.dest}">${p.dest === 'ops' ? '返回总台' : '进入工作区'}${icon('chevron-right')}</button>`
+        : p.site ? projectLink(p.site, '打开网站', '打开' + p.label + '网站')
+        : `<button data-project-key="${esc(p.slug)}">查看说明${icon('chevron-right')}</button>`;
+      return `<article class="tool-activity-row hq-${esc(p.dest)}" data-keywords="${esc([p.slug,p.id,aliases[p.dest]].join(' '))}">
+        <span class="hq-mark">${icon(p.glyph)}</span><div><h4>${esc(p.label)}</h4><p>${esc(detail)}</p></div>${dateInfo}${action}</article>`;
+    }).join('');
+    icons();
+  }
   function searchRows(value) {
     const query = value.normalize('NFKC').toLocaleLowerCase().trim();
     const shortcuts = [
       ...menu,
       ['news', 'AI 资讯', 'newspaper'],
       ['knowledge', 'AI 技术知识库', 'book-marked'],
-    ].filter(([, t]) => t.toLowerCase().includes(query));
-    const rows = projects()
-      .map((p, i) => ({ ...p, i }))
-      .filter((p) =>
-        [nameFor(p), p.slug, p.description, aliases[modules[p.slug]]]
-          .join(' ')
-          .toLocaleLowerCase()
-          .includes(query)
-      );
+    ].filter(([key, t]) => tools.matches([t, aliases[key]], query));
+    const rows = projectRows().filter((p) => (!p.extra || query) && projectMatches(p, query));
     const jump = shortcuts
       .map(
         ([id, label, i]) =>
@@ -591,7 +607,7 @@
     const records = rows
       .map(
         (p) =>
-          `<button class="hub-result" data-project-id="${p.i}">${icon('folder-open')}<span><strong>${esc(nameFor(p))}</strong><small>${esc(p.slug)}　${esc(p.description)}</small></span>${icon('chevron-right')}</button>`
+          `<button class="hub-result" data-project-key="${esc(p.slug)}">${icon('folder-open')}<span><strong>${esc(nameFor(p))}</strong><small>${esc(p.slug)}　${esc(p.description)}</small></span>${icon('chevron-right')}</button>`
       )
       .join('');
     $('hub-results').innerHTML =
@@ -600,7 +616,7 @@
   }
   function search() {
     modal(
-      '全部项目与功能',
+      '搜索项目与功能',
       `<input type="search" id="hub-query" placeholder="按名称、用途或目录搜索" aria-label="按名称、用途或目录搜索" autocomplete="off">
       <div id="hub-results"></div>`
     );
@@ -608,23 +624,16 @@
     $('hub-query').addEventListener('input', (e) => searchRows(e.target.value));
     $('hub-query').focus();
   }
-  function openProject(i) {
-    const project = projects()[i];
-    if (!project) return;
-    const id = Object.hasOwn(modules, project.slug) ? modules[project.slug] : null;
-    if (id) {
-      dismiss();
-      launch(id);
-      return;
-    }
-    const repo = repoFor[project.slug] || project.slug;
-    const available = publicProjects.some((p) => p.slug === repo);
-    modal(
-      nameFor(project),
-      `<p>${esc(project.description)}</p><div class="hub-actions">
-      ${available ? ext('https://insistgang.top/' + repo + '/', '打开项目') + ext('https://github.com/insistgang/' + repo, '查看公开仓库') : ''}
-      ${btn('projects', '项目雷达')}${btn('directory', '返回目录', true)}</div>`
-    );
+  function openProject(slug) {
+    const p = projectRows().find((row) => row.slug === slug);
+    if (!p) return;
+    if (p.dest) return launch(p.dest);
+    modal(p.label, `<p>${esc(p.description)}</p>
+      ${data.mode === 'local' ? item('本机目录', p.slug) : ''}
+      <div class="hub-actions">
+      ${p.site ? ext(p.site, '打开网站') : ''}
+      ${p.repository ? ext(p.repository, '查看公开仓库') : ''}
+      ${btn('directory', '返回工具目录', true)}</div>`);
   }
   function appearance() {
     const themes = [
@@ -665,6 +674,7 @@
     }
   }
   function drawWorkspace(freshSection) {
+    if (route === 'projects') return toolActivity();
     if (route === 'directory') {
       catalogue();
       return;
@@ -728,6 +738,10 @@
       if (dialogAction === 'diff') dismiss();
     }
     if (route === 'today') renderHome();
+    if (route === 'projects' && loaded) {
+      snapshot = kit.services(data, status, finance);
+      toolActivity();
+    }
     if (route === 'runtime' && loaded) drawWorkspace();
   }
   async function update(force = false) {
@@ -751,7 +765,7 @@
       lastLoad = Date.now();
       loaded = true;
       $('hub-mode').textContent = data.mode === 'local' ? '本机工作台' : '公开工作台';
-      $('hub-total').textContent = projects().length;
+      $('hub-total').textContent = projectRows().filter((p) => !p.extra).length;
       $('hub-observed').textContent = '读取于 ' + time(lastLoad) + '　北京时间';
       $('hub-notice').hidden = !data.localUnavailable;
       $('hub-notice').textContent = data.localUnavailable
@@ -771,13 +785,51 @@
     }
   }
 
+  function renderShortcuts() {
+    $('hq-shortcuts').innerHTML = overview.shortcuts(snapshot, data, overview.readShortcuts());
+  }
+  function editShortcuts() {
+    let draft = overview.readShortcuts();
+    const slot = (id, i) => `<label><span>${i + 1}</span><select aria-label="第 ${i + 1} 个常用工具">
+      ${overview.options.map(([key, name]) =>
+        `<option value="${key}"${key === id ? ' selected' : ''}>${name}</option>`).join('')}</select></label>`;
+    modal('自定义常用工具', `<p>从左到右选择首页的 6 个入口。选择已在首页的工具会交换位置。</p>
+      <div class="hub-shortcut-picker">${draft.map(slot).join('')}</div>
+      <p class="hub-picker-status" role="status">仅保存在当前浏览器和站点。</p>
+      <div class="hub-actions"><button class="hub-btn" type="button" id="hub-picker-save">保存</button>
+      <button class="hub-btn is-secondary" type="button" id="hub-picker-reset">恢复默认</button>${btn('dismiss', '取消', true)}</div>`);
+    const selects = [...dialog().querySelectorAll('.hub-shortcut-picker select')];
+    const message = dialog().querySelector('.hub-picker-status');
+    const show = () => selects.forEach((s, i) => { s.value = draft[i]; });
+    selects.forEach((s, i) => s.addEventListener('change', () => {
+      const from = draft.indexOf(s.value);
+      draft = overview.swap(draft, i, s.value);
+      show();
+      message.textContent = from < 0 ? '保存后生效。' : `已交换第 ${i + 1} 和第 ${from + 1} 个入口，保存后生效。`;
+    }));
+    $('hub-picker-reset').onclick = () => {
+      draft = overview.defaults.slice();
+      show();
+      message.textContent = '已选回默认入口，保存后生效。';
+    };
+    $('hub-picker-save').onclick = () => {
+      if (!overview.saveShortcuts(draft)) {
+        message.textContent = '未能保存。请允许本站使用浏览器存储后重试。';
+        return;
+      }
+      renderShortcuts();
+      icons();
+      dismiss();
+    };
+  }
   function handleAction(action) {
+    if (action === 'edit-shortcuts') return editShortcuts();
     if (action === 'focus') {
       go('plans');
       if (!$('focus-input')?.disabled) $('focus-input').focus({ preventScroll: true });
     } else if (action === 'clear-directory') {
       libraryQuery = '';
-      libraryFilter = '全部';
+      libraryFilter = '我的工具';
       $('hq-library-search').value = '';
       catalogue();
     } else if (action === 'dismiss') dismiss();
@@ -855,7 +907,7 @@
     if (!kit || !$('hub-shell') || !window.OpsReader || !window.OpsRuntime) return;
     $('hub-main-nav').innerHTML = menuHTML();
     $('hq-dock').innerHTML = dockHTML();
-    $('hq-shortcuts').innerHTML = overview.shortcuts(null, {});
+    renderShortcuts();
     const extra = document.createElement('details');
     extra.className = 'hq-metrics';
     extra.innerHTML = '<summary>考试、求职和设备概况</summary>';
@@ -906,7 +958,14 @@
       } else if (d.hubNav) go(d.hubNav, d.hubNav === 'reader' ? readerSection : undefined);
       else if (d.hubAction) handleAction(d.hubAction);
       else if (d.hubSelect) select(d.hubSelect);
-      else if (d.projectId !== undefined) openProject(+d.projectId);
+      else if (d.projectKey !== undefined) openProject(d.projectKey);
+    });
+    window.addEventListener('storage', (event) => {
+      if (event.key === overview.setting || event.key === null) {
+        renderShortcuts();
+        if (route === 'directory') catalogue();
+        icons();
+      }
     });
     window.addEventListener('ops-reader-section-change', (event) => {
       const part = event.detail?.section;
@@ -975,7 +1034,7 @@
       status = e.detail?.status;
       if (previous !== status?.meta?.last_synced) {
         renderHome();
-        if (route === 'runtime') drawWorkspace();
+        if (route === 'runtime' || route === 'projects') drawWorkspace();
       }
     });
     window.addEventListener('ops:finance-data', refreshFinance);

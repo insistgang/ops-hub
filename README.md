@@ -1,4 +1,4 @@
-<!-- README_SYNC: source=working-tree; updated=2026-12-12 -->
+<!-- README_SYNC: source=working-tree; updated=2026-12-13 -->
 
 <p align="center">
   简体中文 · <a href="./README_EN.md">English</a>
@@ -6,15 +6,15 @@
 
 # OPS Hub 个人工作台
 
-**[打开 OPS 总台](https://ops.insistgang.top/#today)**　[全部项目](https://ops.insistgang.top/#directory)　[运行日历](https://ops.insistgang.top/#runtime)　[GitHub Pages](https://insistgang.top/ops-hub/)　[本机使用说明](docs/workbench.md)
+**[打开 OPS 总台](https://ops.insistgang.top/#today)**　[工具目录](https://ops.insistgang.top/#directory)　[运行日历](https://ops.insistgang.top/#runtime)　[GitHub Pages](https://insistgang.top/ops-hub/)　[本机使用说明](docs/workbench.md)
 
-首页先列出今天需要处理的事项。点开提醒，可以核对来源和数据日期，再进入对应工具。按 `⌘ K` 或 `Ctrl K` 搜索，方向键选择，回车打开。
+首页可自定义 6 个常用入口，按计划区分需要处理的事项和等待更新的来源。点开提醒，可以核对来源和数据日期，再进入对应工具。按 `⌘ K` 或 `Ctrl K` 搜索，方向键选择，回车打开。
 
 | 用途 | 直接进入 |
 | --- | --- |
 | 阅读与练习 | [六级英语](https://ops.insistgang.top/#reader/english)　[AI 资讯](https://ops.insistgang.top/#reader/news)　[技术知识库](https://ops.insistgang.top/#reader/knowledge) |
 | 日常工具 | [AI 额度](https://ops.insistgang.top/#quota)　[个人财务](https://ops.insistgang.top/#finance)　[我的安排](https://ops.insistgang.top/#plans) |
-| 项目与工作 | [项目雷达](https://ops.insistgang.top/#projects)　[求职投递](https://ops.insistgang.top/#career)　[设备与算力](https://ops.insistgang.top/#compute) |
+| 项目与工作 | [项目动态](https://ops.insistgang.top/#projects)　[求职投递](https://ops.insistgang.top/#career)　[设备与算力](https://ops.insistgang.top/#compute) |
 | 生活记录 | [日程与精力](https://ops.insistgang.top/#vitaflow)　[体重记录](https://ops.insistgang.top/#weight)　[习惯与秩序](https://ops.insistgang.top/#memory) |
 
 ![新版工作台公开模式，桌面视图](docs/screenshots/workbench.png)
@@ -25,7 +25,7 @@
 
 - **🖥️ 三端算力拓扑**：MacBook Air（移动生产力）、Windows 4070S（常驻 CUDA 算力）、Jetson（端侧感知）的网络延迟与服务状态，由真实探针采集，离线自动降级。
 - **🎯 求职投递管道**：公司、岗位、投递日期、状态与跟进备注，面试/笔试自动置顶。
-- **🚀 多线项目雷达**：自动读取本地各项目的 Git 最新提交与 Next Action，附考试倒计时。
+- **项目动态**默认显示个人工具。本机版可按提交日期查看变更，论文、合作项目和考期单独查看。
 - **📅 日程与精力（VitaFlow）**：日历待办、四账户精力、番茄钟、复盘，原生挂载在同一页面，支持私有云同步。
 - **⚖️ 体重与 💰 财务**：体重趋势与多使用者记录；财务总览、资产、收支、复盘，账本只读、仅存页面内存。
 - **🧠 今日与秩序**：每天最多 3 件重点、昨日未完成带入、每日四勾打卡，按北京时间分日。
@@ -36,7 +36,7 @@
 
 ![多线项目雷达](docs/screenshots/projects.png)
 
-*多线项目雷达：自动读取各项目最新 Git 提交、下一步行动与考试倒计时。*
+*旧版项目视图。现有课题、合作与考试记录在「项目动态」的「课题与合作」中查看。*
 
 ## 为什么值得一看
 

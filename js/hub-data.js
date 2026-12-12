@@ -256,6 +256,7 @@
   function services(data, status, finance, at = new Date()) {
     const now = shanghai(at),
       today = now.slice(0, 10);
+    const yesterday = today ? new Date(Date.parse(today) - 86400000).toISOString().slice(0, 10) : '';
     const sync = status?.meta?.last_synced;
     const observed =
       typeof sync === 'string' && /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(sync)
@@ -297,6 +298,7 @@
       const updatedAt = shanghai(id === 'ops' ? observed : id === 'finance' ? stamp : src.updatedAt);
       const asOf = id === 'finance' ? finDate : id === 'ops' ? observed.slice(0, 10) : dates(src.date);
       let state = !asOf ? 'unknown' : asOf !== today || (updatedAt && updatedAt > now) ? 'warning' : 'ok';
+      let waitingBlocked = Boolean(updatedAt && updatedAt > now);
       let summary = asOf ? '数据截至 ' + asOf : '暂未取得数据';
       let description = '';
       let timeLabel = '数据更新';
@@ -328,19 +330,28 @@
           : summary;
         if (src.origin === 'local') {
           state = 'warning';
+          waitingBlocked = true;
           description = '云端暂不可读，先显示本机已有内容。';
         } else if (src.localDate && src.localDate < asOf) {
           state = 'warning';
+          waitingBlocked = true;
           description = '云端已更新，本地副本截至 ' + src.localDate + '。';
         } else description = '显示公开技术条目的收录结果，待审数按审核记录统计。';
+        if (Number.isInteger(src.pending) && src.pending > 0) {
+          state = 'warning';
+          waitingBlocked = true;
+        }
         timeLabel = '知识库收录';
       } else if (id === 'finance') {
         schedule = arr(plans.ops);
         if (finDate) summary = '账本截至 ' + finDate;
         if (reviewed.missingCount > 0) {
           state = 'warning';
+          waitingBlocked = true;
           summary = reviewed.missingCount + ' 笔待核对';
         }
+        if (reviewed.error || ['locked', 'error'].includes(finance?.status)) waitingBlocked = true;
+        if (!reviewed.checkedAt) waitingBlocked = true;
         if (!serverDate && (reviewed.error || ['locked', 'error'].includes(finance?.status))) state = 'error';
         description =
           reviewed.error ||
@@ -349,11 +360,13 @@
       } else if (id === 'quota') {
         if (src.warningCount > 0) {
           state = 'warning';
+          waitingBlocked = true;
           summary = src.warningCount + ' 个来源需留意';
         } else if (updatedAt) summary = src.publicOnly ? '已读取公开快照' : '已取得额度快照';
         const age = Date.parse(now) - Date.parse(updatedAt);
         if ((age > 2 * 3600000 && now.slice(11, 16) >= '10:30') || age > 13 * 3600000) {
           state = 'warning';
+          waitingBlocked = true;
           summary = '额度快照已过期';
         }
         description = src.publicOnly
@@ -365,6 +378,7 @@
         state = 'error';
         description = src.error;
       }
+      if (src.error) waitingBlocked = true;
       const times = new Set(asOf === today ? arr(src.times) : []);
       if (updatedAt && dateOf(updatedAt) === today && (id !== 'quota' || times.size === 0))
         times.add(toTime(updatedAt));
@@ -375,8 +389,26 @@
           events.push({ time, status: r.status, label: id === 'finance' ? '定时同步任务' : '总台发布任务' });
       }
       events.sort((a, b) => a.time.localeCompare(b.time));
-      if (events.at(-1)?.status === 'error') state = 'error';
+      if (events.at(-1)?.status === 'error') {
+        state = 'error';
+        waitingBlocked = true;
+      }
+      if (events.some((event) => event.status !== 'ok')) waitingBlocked = true;
       if (id === 'knowledge' && src.origin === 'cloud') schedule = ['16:00']; // 08:00 UTC in daily-collect.yml
+      const firstPlanned = schedule
+        .filter((time) => typeof time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))
+        .sort()[0];
+      let waitingUntil;
+      if (
+        state === 'warning' &&
+        yesterday && asOf === yesterday &&
+        firstPlanned &&
+        now.slice(11, 16) < firstPlanned &&
+        !waitingBlocked
+      ) {
+        state = 'ok';
+        waitingUntil = firstPlanned;
+      }
       return {
         id,
         restricted: src.private === true,
@@ -387,6 +419,7 @@
         summary,
         description,
         status: state,
+        ...(waitingUntil ? { waitingUntil } : {}),
         events,
         schedule,
         actionLabel: labels[id],

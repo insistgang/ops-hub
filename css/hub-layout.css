@@ -1700,3 +1700,71 @@ html .hub-on #hub-home #hub-summary {
     font-size: 15px;
   }
 }
+
+/* One row of user-selected destinations, shared by the local and public shells. */
+.hq-quick-head, .hq-quick-head > div, .hq-quick-head button {
+  display: flex;
+  align-items: center;
+}
+.hq-quick-head { justify-content: space-between; margin-top: 16px; }
+.hq-quick-head h2 { color: var(--hub-text); font-size: 17px; font-weight: 620; }
+.hq-quick-head > div { gap: 18px; }
+.hq-quick-head button {
+  gap: 5px;
+  font-size: 14px;
+  min-height: 40px;
+  color: var(--hub-muted);
+}
+.hq-quick-head button:hover, .hq-quick-head button:last-child { color: var(--hub-accent); }
+.hq-quick-head svg { width: 16px; height: 16px; }
+.hq-quick-head + #hq-shortcuts { margin-top: 6px; }
+#hub-home.hub-drill .hq-quick-head { display: none; }
+#hq-shortcuts a { text-decoration: none; }
+.hub-shortcut-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 18px 0;
+}
+.hub-shortcut-picker label {
+  display: flex;
+  border: 1px solid var(--hub-border);
+  border-radius: 12px;
+  padding: 4px 10px;
+  gap: 9px;
+  align-items: center;
+  background: var(--hub-soft);
+}
+.hub-shortcut-picker label:focus-within { border-color: var(--hub-accent); }
+.hub-shortcut-picker label span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--hub-accent);
+  background: var(--hub-tint);
+  border-radius: 7px;
+  font-size: 13px;
+}
+.hub-shortcut-picker select {
+  font: inherit;
+  font-size: 15px;
+  color: var(--hub-text);
+  background: transparent;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  border: none;
+  cursor: pointer;
+}
+.hub-shortcut-picker option { background: var(--hub-surface); color: var(--hub-text); }
+#hub-modal-body .hub-picker-status { font-size: 13px; }
+@media (max-width: 480px) {
+  .hq-quick-head { margin-top: 10px; }
+  .hq-quick-head > div { gap: 12px; }
+  .hq-quick-head h2 { font-size: 16px; }
+  .hq-quick-head button { font-size: 13px; }
+  .hub-shortcut-picker { gap: 8px; grid-template-columns: 1fr; }
+  .hub-shortcut-picker select { font-size: 16px; }
+}

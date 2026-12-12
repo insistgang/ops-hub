@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const hub = require('../js/hub-data.js');
 const fixed = new Date('2030-04-02T01:00:00Z');
-const service = (data, k, finance) =>
-  hub.services(data, null, finance, fixed).services.find((s) => s.id === k);
+const service = (data, k, finance, at = fixed, status = null) =>
+  hub.services(data, status, finance, at).services.find((s) => s.id === k);
 
 test('only explicit loopback pages can call the local reader', () => {
   for (const url of [
@@ -116,5 +116,140 @@ test('a new Beijing date clears old progress events without removing plans', () 
   );
   assert.equal(r.events.length, 0);
   assert.deepEqual(r.schedule, ['09:30']);
-  assert.equal(r.status, 'warning');
+  assert.equal(r.status, 'ok');
+  assert.equal(r.waitingUntil, '09:30');
+});
+
+test('yesterday remains usable while waiting for the first plan across month and year boundaries', () => {
+  const yearEnd = service(
+    { schedules: { ops: ['21:00', '09:00'] } },
+    'ops',
+    null,
+    '2030-12-31T16:30:00Z',
+    { meta: { last_synced: '2030-12-31 21:00:00' } }
+  );
+  assert.equal(yearEnd.asOf, '2030-12-31');
+  assert.equal(yearEnd.updatedAt, '2030-12-31T21:00:00+08:00');
+  assert.equal(yearEnd.status, 'ok');
+  assert.equal(yearEnd.waitingUntil, '09:00');
+
+  const monthEnd = service(
+    {
+      quota: { date: '2030-04-30', updatedAt: '2030-04-30T23:30:00+08:00' },
+      schedules: { quota: ['09:30'] },
+    },
+    'quota',
+    null,
+    '2030-04-30T16:31:00Z'
+  );
+  assert.equal(monthEnd.asOf, '2030-04-30');
+  assert.equal(monthEnd.updatedAt, '2030-04-30T23:30:00+08:00');
+  assert.equal(monthEnd.status, 'ok');
+  assert.equal(monthEnd.waitingUntil, '09:30');
+});
+
+test('waiting ends at the first valid plan and never masks missing, expired or future data', () => {
+  const at = (time) => new Date(`2030-04-02T${time}:00+08:00`);
+  const freshYesterday = {
+    english: { date: '2030-04-01', updatedAt: '2030-04-01T20:00:00+08:00', words: [{ word: 'word' }] },
+    schedules: { english: ['bad', '09:00', '21:00'] },
+  };
+  const before = service(freshYesterday, 'english', null, at('08:59'));
+  assert.equal(before.status, 'ok');
+  assert.equal(before.waitingUntil, '09:00');
+
+  for (const time of ['09:00', '10:00']) {
+    const after = service(freshYesterday, 'english', null, at(time));
+    assert.equal(after.status, 'warning');
+    assert.equal(after.waitingUntil, undefined);
+  }
+  const noPlan = service(
+    { ...freshYesterday, schedules: { english: ['25:00'] } },
+    'english',
+    null,
+    at('08:00')
+  );
+  assert.equal(noPlan.status, 'warning');
+  assert.equal(noPlan.waitingUntil, undefined);
+
+  for (const date of ['2030-03-31', '2030-04-03']) {
+    const outsideYesterday = service(
+      { ...freshYesterday, english: { ...freshYesterday.english, date } },
+      'english',
+      null,
+      at('08:00')
+    );
+    assert.equal(outsideYesterday.status, 'warning');
+    assert.equal(outsideYesterday.waitingUntil, undefined);
+  }
+  const futureTimestamp = service(
+    {
+      ...freshYesterday,
+      english: { ...freshYesterday.english, updatedAt: '2030-04-02T10:00:00+08:00' },
+    },
+    'english',
+    null,
+    at('08:00')
+  );
+  assert.equal(futureTimestamp.waitingUntil, undefined);
+});
+
+test('real warnings, errors and an unreviewed finance date take priority over waiting', () => {
+  const early = new Date('2030-04-02T01:00:00Z');
+  const schedules = { knowledge: ['16:00'], quota: ['09:30'], ops: ['09:00', '21:00'] };
+  const cases = [
+    [
+      { knowledge: { origin: 'local', date: '2030-04-01', updatedAt: '2030-04-01T20:00:00+08:00' }, schedules },
+      'knowledge',
+    ],
+    [
+      { knowledge: { origin: 'cloud', date: '2030-04-01', updatedAt: '2030-04-01T20:00:00+08:00', pending: 1 }, schedules },
+      'knowledge',
+    ],
+    [
+      { quota: { date: '2030-04-01', updatedAt: '2030-04-01T23:30:00+08:00', warningCount: 2 }, schedules },
+      'quota',
+    ],
+    [
+      { quota: { date: '2030-04-01', updatedAt: '2030-04-01T23:30:00+08:00', error: '读取异常' }, schedules },
+      'quota',
+    ],
+    [
+      { ops: { times: [] }, schedules, runs: [{ id: 'ops', at: '2030-04-02T08:30:00+08:00', status: 'error' }] },
+      'ops',
+    ],
+  ];
+  for (const [data, id] of cases) {
+    const result = service(data, id, null, early, { meta: { last_synced: '2030-04-01 21:00:00' } });
+    assert.equal(result.waitingUntil, undefined, `${id} should not be treated as waiting`);
+  }
+
+  const finance = service(
+    {
+      mode: 'local',
+      finance: { asOf: '2030-04-01', missingCount: 0 },
+      schedules: { ops: ['09:00', '21:00'] },
+    },
+    'finance',
+    null,
+    early
+  );
+  assert.equal(finance.status, 'warning');
+  assert.equal(finance.waitingUntil, undefined);
+});
+
+test('finance waits on the existing ops schedule only after a successful review', () => {
+  const result = service(
+    {
+      mode: 'local',
+      finance: { asOf: '2030-04-01', checkedAt: '2030-04-01T21:30:00+08:00', missingCount: 0 },
+      schedules: { ops: ['21:00', '09:00'], finance: ['08:00'] },
+    },
+    'finance',
+    null,
+    new Date('2030-04-02T00:30:00+08:00')
+  );
+  assert.equal(result.status, 'ok');
+  assert.equal(result.waitingUntil, '09:00');
+  assert.deepEqual(result.schedule, ['21:00', '09:00']);
 });

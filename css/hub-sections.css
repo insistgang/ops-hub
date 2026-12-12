@@ -194,8 +194,9 @@
 .hub-record-detail code {
   font-size: 13px;
 }
-#tab-projects[data-project-view='radar'] #knowledge-projects,
-#tab-projects[data-project-view='ledger'] #projects-radar-list {
+#tab-projects.hub-sections:not([data-project-view='radar']) #projects-radar-list,
+#tab-projects.hub-sections:not([data-project-view='ledger']) #knowledge-projects,
+#tab-projects.hub-sections:not([data-project-view='tools']) #hub-tool-activity {
   display: none !important;
 }
 #tab-projects[data-project-view='ledger'] #knowledge-projects {
@@ -436,4 +437,74 @@
   #tab-compute .hub-workflows td:nth-child(4)::before {
     content: '协作方式';
   }
+}
+
+/* The tools view has no dependency on the research or exam snapshots. */
+#hub-tool-activity {
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--hub-border);
+  background: var(--hub-surface);
+}
+#hub-tool-activity:not(:has(article:not([hidden]))) { display: none; }
+.tool-activity-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(180px, auto) 112px;
+  align-items: center;
+  gap: 12px 18px;
+  padding: 17px 21px;
+  color: var(--hub-text);
+}
+.tool-activity-row[hidden] { display: none; }
+.tool-activity-row:not([hidden]) ~ .tool-activity-row {
+  border-top: 1px solid var(--hub-border);
+}
+.tool-activity-row h4 { font-weight: 620; font-size: 16px; }
+.tool-activity-row p,
+.tool-revision {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--hub-muted);
+}
+.tool-activity-row p { margin: 3px 0 0; overflow-wrap: anywhere; }
+.tool-revision { grid-column: 3; font-variant-numeric: tabular-nums; }
+.tool-revision code {
+  margin-left: 6px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--hub-soft);
+  color: var(--hub-text);
+  font-size: 12px;
+}
+.tool-activity-row :is(button,a) {
+  grid-column: 4;
+  display: inline-flex;
+  justify-self: end;
+  align-items: center;
+  min-height: 42px;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--hub-accent);
+}
+.tool-activity-row :is(button,a):hover { text-decoration: underline; }
+.tool-activity-row :is(button,a) svg { width: 16px; height: 16px; }
+@media (max-width: 1030px) {
+  .tool-activity-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    padding: 14px;
+  }
+  .tool-activity-row .hq-mark { align-self: start; }
+  .tool-revision { grid-column: 2 / -1; font-size: 12px; }
+  .tool-activity-row :is(button,a) { grid-column: 3; grid-row: 1; }
+}
+@media (max-width: 570px) {
+  #tab-projects .hub-section-modes { gap: 5px; }
+  #tab-projects .hub-section-modes button { font-size: 13px; padding: 8px 9px; }
+  .tool-activity-row .hq-mark { width: 30px; height: 30px; border-radius: 9px; }
+  .tool-activity-row .hq-mark svg { width: 18px; height: 18px; }
+  .tool-activity-row { gap: 6px 9px; padding: 13px 11px; }
+  .tool-activity-row h4 { font-size: 15px; }
+  .tool-activity-row :is(button,a) { font-size: 13px; gap: 0; }
 }

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import os
 import plistlib
 import re
 import sqlite3
@@ -34,6 +35,9 @@ SITE = {
 LOG = ROOT / "data/private/hub-runs.json"
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 IMAGE = re.compile(r"^images/daily/[\w.-]+\.(?:png|webp|jpg|jpeg)$", re.I)
+GIT_METADATA_TIMEOUT = 0.5
+GIT_METADATA_WORKERS = 4
+GIT_REVISION = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 
 
 def now():
@@ -51,21 +55,83 @@ def projects(parent):
     for line in guide.splitlines():
         if line.startswith("## "):
             section = line[3:]
-        if section in ("GitHub 仓库索引", "资料与设备档案") or not line.startswith("| "):
+        if (section in ("GitHub 仓库索引", "资料与设备档案")
+                or section.startswith(("合作", "论文", "科研", "归档"))
+                or not line.startswith("| ")):
             continue
         fields = [field.strip() for field in line.split("|")]
         if len(fields) < 5:
             continue
         slug, description = fields[1:3]
         if not re.fullmatch(r"[\w-]{1,72}", slug) or slug in {
-            "PaperArchive", "archive", "defuddle", "ops-hub-local", "零散成品", "目录"
+            "PaperArchive", "PaperStudio", "read_paper", "archive", "defuddle", "ops-hub-local", "零散成品", "目录"
         }:
             continue
         path = parent / slug
         if not path.is_dir() or path.is_symlink():
             continue
         result[slug] = {"slug": slug, "description": description[:95]}
+
+    repositories = {}
+    for slug in result:
+        path = parent / slug
+        # finance's documented dashboard repository lives one level below its local data root.
+        if slug == "finance" and not path.is_symlink():
+            app = path / "app"
+            if not app.is_symlink() and app.is_dir() and _has_git_directory(app):
+                repositories[slug] = app
+                continue
+        if _has_git_directory(path):
+            repositories[slug] = path
+
+    if repositories:
+        with ThreadPoolExecutor(max_workers=min(GIT_METADATA_WORKERS, len(repositories))) as pool:
+            pending = {pool.submit(_git_head_metadata, repository): slug
+                       for slug, repository in repositories.items()}
+            for future, slug in pending.items():
+                try:
+                    metadata = future.result()
+                except Exception:
+                    metadata = None
+                if metadata:
+                    result[slug].update(metadata)
     return list(result.values())
+
+
+def _has_git_directory(path):
+    git_dir = path / ".git"
+    return not git_dir.is_symlink() and git_dir.is_dir()
+
+
+def _git_head_metadata(repository):
+    """Read only the local HEAD hash and committer epoch; never inspect the worktree."""
+    environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    environment.update({
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_NO_REPLACE_OBJECTS": "1",
+        "GIT_NO_LAZY_FETCH": "1",
+        "GIT_ALLOW_PROTOCOL": "",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_TERMINAL_PROMPT": "0",
+    })
+    try:
+        completed = subprocess.run(
+            ["git", "-C", str(repository), "log", "-1", "--format=%H%x00%ct",
+             "--no-show-signature"],
+            text=True, capture_output=True, stdin=subprocess.DEVNULL,
+            timeout=GIT_METADATA_TIMEOUT, env=environment,
+        )
+        fields = completed.stdout.rstrip("\r\n").split("\0")
+        if completed.returncode or len(fields) != 2:
+            return None
+        revision, raw_epoch = fields
+        if not GIT_REVISION.fullmatch(revision) or not re.fullmatch(r"-?\d{1,16}", raw_epoch):
+            return None
+        updated_day = datetime.fromtimestamp(int(raw_epoch), TZ).date().isoformat()
+        return {"updatedDay": updated_day, "revision": revision[:8]}
+    except (OSError, subprocess.SubprocessError, ValueError, OverflowError, UnicodeError):
+        return None
 
 
 def calendar(label, directory=None):
