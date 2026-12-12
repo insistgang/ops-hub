@@ -11,7 +11,8 @@
   if (!root || !status || !accounts || !todos || !notes || root.dataset.publicVitaBound) return;
   root.dataset.publicVitaBound = 'true';
 
-  const endpoint = 'https://finance.insistgang.top/api/public';
+  const localReader = window.location?.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(window.location.hostname);
+  const endpoint = localReader ? '/api/hub/vita' : 'https://finance.insistgang.top/api/public';
   const accountTypes = [['physical', '体能'], ['emotional', '情感'], ['focus', '思维'], ['meaning', '意志']];
   const noteTypes = [
     ['vitaflow_writing', '写作', 'title', [['正文', 'content']]],
@@ -134,7 +135,8 @@
     lastAttempt = Date.now();
     status.textContent = snapshot ? '正在刷新公开记录，仍展示上次成功内容。' : '正在读取公开记录。';
     if (refreshButton) refreshButton.disabled = true;
-    inFlight = Promise.resolve().then(() => fetch(endpoint, { cache: 'no-store', credentials: 'omit' }))
+    inFlight = Promise.resolve().then(() => fetch(endpoint, { cache: 'no-store', credentials: 'omit',
+      ...(localReader ? { headers: { 'X-Ops-Workbench': '1' } } : {}) }))
       .then(response => {
         if (!response.ok) throw new Error('Public read failed');
         return response.json();

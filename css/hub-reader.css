@@ -1,0 +1,648 @@
+/* Native reading workspace. Every selector is scoped to the component. */
+.hub-reader {
+  --reader-text: var(--hub-text, #203240);
+  --reader-muted: var(--hub-muted, #66716d);
+  --reader-surface: var(--hub-surface, #f8f6f0);
+  --reader-soft: var(--hub-soft, #eeeae0);
+  --reader-border: var(--hub-border, #d7d5ca);
+  --reader-accent: var(--hub-accent, #87603d);
+  color: var(--reader-text);
+  background: var(--reader-surface);
+  padding: 0 28px;
+  font:
+    15px/1.7 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--reader-border);
+  border-radius: 14px;
+  min-width: 0;
+}
+html.dark .hub-reader {
+  --reader-text: var(--hub-text, #e5e9e7);
+  --reader-muted: var(--hub-muted, #a5b0aa);
+  --reader-surface: var(--hub-surface, #192324);
+  --reader-soft: var(--hub-soft, #222f30);
+  --reader-border: var(--hub-border, #394646);
+  --reader-accent: var(--hub-accent, #d4b28e);
+}
+.hub-reader * {
+  box-sizing: border-box;
+}
+.hub-reader [hidden] {
+  display: none !important;
+}
+.hub-reader h2,
+.hub-reader h3,
+.hub-reader h4,
+.hub-reader p,
+.hub-reader figure {
+  margin: 0;
+}
+.hub-reader a {
+  color: inherit;
+  text-decoration: none;
+}
+.hub-reader button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.hub-reader button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.hub-reader button:focus-visible,
+.hub-reader a:focus-visible {
+  outline: 2px solid var(--reader-accent);
+  outline-offset: 4px;
+}
+.hub-reader button:hover,
+.hub-reader a:hover {
+  color: var(--reader-accent);
+}
+.hub-reader .hub-reader-nav {
+  display: flex;
+  gap: 27px;
+  border-bottom: 1px solid var(--reader-border);
+  min-height: 57px;
+  flex-wrap: wrap;
+}
+.hub-reader .hub-reader-nav-button {
+  padding: 13px 0;
+  min-height: 48px;
+  font-size: 13px;
+  border-bottom: 2px solid transparent;
+}
+.hub-reader .hub-reader-nav-button[aria-pressed='true'] {
+  border-color: var(--reader-text);
+  font-weight: 650;
+}
+.hub-reader .hub-reader-opener {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 25px 0 23px;
+}
+.hub-reader .hub-reader-kicker {
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--reader-accent);
+  margin-bottom: 7px;
+}
+.hub-reader .hub-reader-opener h2 {
+  font:
+    600 clamp(32px, 4vw, 45px) / 1.3 'Songti SC',
+    SimSun,
+    serif;
+  letter-spacing: 3px;
+}
+.hub-reader .hub-reader-intro {
+  font-size: 14px;
+  color: var(--reader-muted);
+  margin-top: 8px;
+}
+.hub-reader .hub-reader-totals {
+  display: flex;
+  border-left: 1px solid var(--reader-border);
+  padding-left: 24px;
+  gap: 24px;
+  flex-shrink: 0;
+}
+.hub-reader .hub-reader-totals span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.hub-reader .hub-reader-totals b {
+  font:
+    34px/1.2 Georgia,
+    serif;
+  font-variant-numeric: tabular-nums;
+}
+.hub-reader .hub-reader-totals small {
+  font-size: 12px;
+  color: var(--reader-muted);
+  margin-top: 4px;
+}
+.hub-reader .hub-reader-notice {
+  padding: 12px 15px;
+  margin-bottom: 18px;
+  background: var(--reader-soft);
+  border-left: 2px solid var(--reader-accent);
+  font-size: 13px;
+}
+.hub-reader .hub-reader-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 30%);
+  border-top: 1px solid var(--reader-text);
+  border-bottom: 1px solid var(--reader-text);
+}
+.hub-reader .hub-reader-visual {
+  padding: 20px 25px 18px 0;
+  border-right: 1px solid var(--reader-border);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hub-reader .hub-reader-section-head {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.hub-reader .hub-reader-section-head h3 {
+  font:
+    600 24px/1.4 'Songti SC',
+    SimSun,
+    serif;
+  letter-spacing: 1px;
+}
+.hub-reader .hub-reader-visual .hub-reader-section-head h3,
+.hub-reader .hub-reader-study .hub-reader-section-head h3 {
+  font-family: inherit;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 2px;
+  font-size: 13px;
+}
+.hub-reader .hub-reader-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 12px;
+  color: var(--reader-accent);
+  gap: 8px;
+  flex-shrink: 0;
+}
+.hub-reader .hub-reader-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: 180px;
+  background: var(--reader-soft);
+  border-radius: 3px;
+  overflow: hidden;
+  flex: 1;
+}
+.hub-reader .hub-reader-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 420px;
+  object-fit: contain;
+}
+.hub-reader .hub-reader-enlarge {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  font-size: 12px;
+  padding: 5px 10px;
+  background: var(--reader-surface);
+  border: 1px solid var(--reader-border);
+}
+.hub-reader .hub-reader-meta {
+  font-size: 12px;
+  color: var(--reader-muted);
+  line-height: 1.8;
+}
+.hub-reader .hub-reader-visual figcaption {
+  margin-top: 10px;
+}
+.hub-reader .hub-reader-study {
+  padding: 22px 0 18px 24px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.hub-reader .hub-reader-word-content {
+  flex: 1;
+  padding-top: 10px;
+  min-height: 230px;
+}
+.hub-reader .hub-reader-word {
+  font:
+    clamp(35px, 4vw, 53px) / 1.2 Georgia,
+    serif;
+  letter-spacing: -1.5px;
+  margin-bottom: 7px;
+}
+.hub-reader .hub-reader-phonetic {
+  font-size: 15px;
+  color: var(--reader-muted);
+  margin-bottom: 18px;
+}
+.hub-reader .hub-reader-definition {
+  font-size: 15px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+}
+.hub-reader .hub-reader-example {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--reader-muted);
+  border-left: 2px solid var(--reader-border);
+  padding-left: 12px;
+  margin-top: 14px;
+  white-space: pre-wrap;
+}
+.hub-reader .hub-reader-example p + p {
+  margin-top: 5px;
+}
+.hub-reader .hub-reader-meaning {
+  font-size: 12px;
+  min-height: 44px;
+  padding: 6px 0;
+  color: var(--reader-accent);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.hub-reader .hub-reader-word-controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+.hub-reader .hub-reader-arrow {
+  border: 1px solid var(--reader-border);
+  width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+  font-size: 23px;
+}
+.hub-reader .hub-reader-learn {
+  background: var(--reader-text);
+  color: var(--reader-surface);
+  flex: 1;
+  min-height: 44px;
+  padding: 8px;
+  font-size: 13px;
+}
+.hub-reader .hub-reader-learn:hover {
+  background: var(--reader-accent);
+  color: var(--reader-surface);
+}
+.hub-reader .hub-reader-learn[aria-pressed='true'] {
+  background: var(--reader-soft);
+  color: var(--reader-text);
+  border: 1px solid var(--reader-border);
+}
+.hub-reader .hub-reader-progress {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--reader-muted);
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  justify-content: space-between;
+}
+.hub-reader .hub-reader-progress progress {
+  width: 80px;
+  height: 5px;
+  accent-color: var(--reader-accent);
+}
+.hub-reader .hub-reader-boundary {
+  font-size: 12px;
+  color: var(--reader-muted);
+  line-height: 1.7;
+  margin-top: 15px;
+}
+.hub-reader .hub-reader-reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 31%);
+  padding: 27px 0 30px;
+}
+.hub-reader .hub-reader-news {
+  padding-right: 26px;
+  min-width: 0;
+}
+.hub-reader .hub-reader-news > .hub-reader-section-head {
+  margin-bottom: 3px;
+}
+.hub-reader .hub-reader-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0;
+}
+.hub-reader .hub-reader-button {
+  font-size: 12px;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid var(--reader-border);
+  border-radius: 2px;
+}
+.hub-reader .hub-reader-button[aria-pressed='true'] {
+  background: var(--reader-text);
+  color: var(--reader-surface);
+  border-color: var(--reader-text);
+}
+.hub-reader .hub-reader-pending {
+  margin-left: auto;
+}
+.hub-reader .hub-reader-article {
+  padding: 21px 0;
+  border-top: 1px solid var(--reader-border);
+}
+.hub-reader .hub-reader-article-meta {
+  font-size: 12px;
+  color: var(--reader-accent);
+  margin-bottom: 8px;
+  letter-spacing: 0.4px;
+}
+.hub-reader .hub-reader-article h4 {
+  font-size: 19px;
+  font-weight: 550;
+  line-height: 1.55;
+  margin-bottom: 10px;
+}
+.hub-reader .hub-reader-summary {
+  font-size: 14px;
+  color: var(--reader-muted);
+  line-height: 1.9;
+  white-space: pre-wrap;
+}
+.hub-reader .hub-reader-article-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+.hub-reader .hub-reader-save {
+  font-size: 12px;
+  min-height: 44px;
+  padding: 8px 0;
+}
+.hub-reader .hub-reader-save[aria-pressed='true'] {
+  color: var(--reader-accent);
+}
+.hub-reader .hub-reader-knowledge {
+  border-left: 1px solid var(--reader-border);
+  padding-left: 25px;
+  min-width: 0;
+}
+.hub-reader .hub-reader-knowledge > .hub-reader-section-head {
+  flex-wrap: wrap;
+  gap: 0;
+}
+.hub-reader .hub-reader-knowledge-stats {
+  display: flex;
+  gap: 30px;
+  margin: 9px 0 18px;
+}
+.hub-reader .hub-reader-knowledge-stats > div {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+.hub-reader .hub-reader-knowledge-stats b {
+  font:
+    34px/1.3 Georgia,
+    serif;
+  font-variant-numeric: tabular-nums;
+}
+.hub-reader .hub-reader-knowledge-stats span {
+  font-size: 12px;
+  color: var(--reader-muted);
+}
+.hub-reader .hub-reader-dates {
+  padding: 13px 0;
+  border-top: 1px solid var(--reader-border);
+  border-bottom: 1px solid var(--reader-border);
+  font-size: 12px;
+  line-height: 1.9;
+  color: var(--reader-muted);
+}
+.hub-reader .hub-reader-date-warning {
+  color: var(--reader-accent);
+  margin-top: 6px;
+}
+.hub-reader .hub-reader-entry {
+  padding: 17px 0;
+  border-bottom: 1px solid var(--reader-border);
+}
+.hub-reader .hub-reader-entry h4 {
+  font:
+    500 21px/1.5 'Songti SC',
+    SimSun,
+    serif;
+  margin-bottom: 9px;
+}
+.hub-reader .hub-reader-entry p {
+  color: var(--reader-muted);
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+.hub-reader .hub-reader-entry a {
+  margin-top: 7px;
+}
+.hub-reader .hub-reader-history {
+  margin-top: 23px;
+}
+.hub-reader .hub-reader-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  margin-top: 12px;
+  min-height: 104px;
+}
+.hub-reader .hub-reader-bar-column {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.hub-reader .hub-reader-bar {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  background: var(--reader-accent);
+  opacity: 0.65;
+}
+.hub-reader .hub-reader-bar-column:last-child .hub-reader-bar {
+  opacity: 1;
+}
+.hub-reader .hub-reader-bar-count {
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.hub-reader .hub-reader-bar-date {
+  font-size: 10px;
+  color: var(--reader-muted);
+  margin-top: 6px;
+  white-space: nowrap;
+}
+.hub-reader .hub-reader-empty {
+  padding: 28px 18px;
+  color: var(--reader-muted);
+  background: var(--reader-soft);
+  border-radius: 3px;
+  width: 100%;
+}
+.hub-reader .hub-reader-empty h3 {
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--reader-text);
+  margin-bottom: 8px;
+}
+.hub-reader .hub-reader-empty p {
+  font-size: 13px;
+  line-height: 1.8;
+}
+.hub-reader .hub-reader-footer {
+  padding: 17px 0 22px;
+  border-top: 1px solid var(--reader-border);
+  font-size: 12px;
+  color: var(--reader-muted);
+}
+.hub-reader--knowledge .hub-reader-reading {
+  display: block;
+}
+.hub-reader--knowledge .hub-reader-knowledge {
+  border-left: 0;
+  padding-left: 0;
+  max-width: 900px;
+}
+.hub-reader--knowledge .hub-reader-entry {
+  padding: 23px 0;
+}
+.hub-reader--knowledge .hub-reader-bars {
+  max-width: 500px;
+}
+.hub-reader--news .hub-reader-reading,
+.hub-reader--knowledge .hub-reader-reading {
+  border-top: 1px solid var(--reader-text);
+}
+@media (max-width: 1000px) {
+  .hub-reader {
+    padding: 0 22px;
+  }
+  .hub-reader .hub-reader-hero {
+    grid-template-columns: minmax(0, 1fr) 270px;
+  }
+  .hub-reader .hub-reader-visual {
+    padding-right: 20px;
+  }
+  .hub-reader .hub-reader-study {
+    padding-left: 20px;
+  }
+  .hub-reader .hub-reader-reading {
+    grid-template-columns: minmax(0, 1fr) 270px;
+  }
+  .hub-reader .hub-reader-news {
+    padding-right: 20px;
+  }
+  .hub-reader .hub-reader-knowledge {
+    padding-left: 20px;
+  }
+}
+/* Container queries also cover narrow hosts on a wide desktop. */
+.hub-reader {
+  container-type: inline-size;
+  container-name: hub-reader;
+}
+@container hub-reader (max-width:680px) {
+  .hub-reader .hub-reader-opener {
+    display: block;
+    padding: 23px 0;
+  }
+  .hub-reader .hub-reader-opener h2 {
+    font-size: 35px;
+  }
+  .hub-reader .hub-reader-totals {
+    border: 0;
+    padding: 18px 0 0;
+    gap: 25px;
+    justify-content: flex-start;
+  }
+  .hub-reader .hub-reader-totals span {
+    flex-direction: row;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .hub-reader .hub-reader-totals b {
+    font-size: 25px;
+  }
+  .hub-reader .hub-reader-hero,
+  .hub-reader .hub-reader-reading {
+    display: block;
+  }
+  .hub-reader .hub-reader-visual {
+    padding: 15px 0 17px;
+    border-right: 0;
+  }
+  .hub-reader .hub-reader-image img {
+    max-height: none;
+  }
+  .hub-reader .hub-reader-study {
+    padding: 20px 0;
+    border-top: 1px solid var(--reader-border);
+  }
+  .hub-reader .hub-reader-word-content {
+    min-height: 0;
+    padding-top: 4px;
+  }
+  .hub-reader .hub-reader-word {
+    font-size: 46px;
+  }
+  .hub-reader .hub-reader-news {
+    padding-right: 0;
+  }
+  .hub-reader .hub-reader-knowledge {
+    padding: 24px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--reader-text);
+    margin-top: 26px;
+  }
+  .hub-reader .hub-reader-summary,
+  .hub-reader .hub-reader-definition,
+  .hub-reader .hub-reader-entry p {
+    font-size: 15px;
+  }
+  .hub-reader .hub-reader-pending {
+    margin-left: 0;
+  }
+  .hub-reader .hub-reader-intro {
+    font-size: 14px;
+  }
+  .hub-reader .hub-reader-section-head {
+    gap: 9px;
+  }
+  .hub-reader .hub-reader-nav {
+    gap: 23px;
+  }
+  .hub-reader--knowledge .hub-reader-knowledge {
+    margin-top: 0;
+    padding-top: 0;
+    border: 0;
+  }
+}
+@media (max-width: 560px) {
+  .hub-reader {
+    padding: 0 17px;
+    border-radius: 9px;
+  }
+  .hub-reader .hub-reader-nav {
+    gap: 20px;
+  }
+  .hub-reader .hub-reader-nav-button {
+    font-size: 12px;
+  }
+  .hub-reader .hub-reader-section-head h3 {
+    font-size: 23px;
+  }
+  .hub-reader .hub-reader-article h4 {
+    font-size: 18px;
+  }
+}

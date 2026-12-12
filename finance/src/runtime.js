@@ -14,7 +14,9 @@
   const requestAnimationFrame = callback => realWindow.requestAnimationFrame ? realWindow.requestAnimationFrame(callback) : setTimeout(callback, 0);
   const lucide = { createIcons: (...args) => realWindow.lucide?.createIcons(...args) };
   /* FINANCE_DASHBOARD */
-  const endpoint = 'https://finance.insistgang.top/data/financial_data.json';
+  const localReader = realWindow.location?.protocol === 'http:' &&
+    ['localhost', '127.0.0.1'].includes(realWindow.location.hostname);
+  const endpoint = localReader ? '/api/hub/ledger' : 'https://finance.insistgang.top/data/financial_data.json';
   let status = 'idle';
   let activeRequest = null;
   let theme = 'dark';
@@ -128,7 +130,8 @@
     status = 'loading'; dataState.loading = true;
     updateHeaderBadge(); notify();
     try {
-      const response = await realWindow.fetch(endpoint, { credentials: 'include', cache: 'no-store', signal: activeRequest.signal });
+      const response = await realWindow.fetch(endpoint, {
+        ...(localReader ? { credentials: 'omit', headers: { 'X-Ops-Workbench': '1' } } : { credentials: 'include' }), cache: 'no-store', signal: activeRequest.signal });
       if (version !== loadVersion) return summary();
       if (response.status === 401 || response.status === 403) {
         financialData = null; derived = null; dataState.lastSuccess = null;

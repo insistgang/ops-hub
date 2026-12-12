@@ -100,37 +100,30 @@ def fetch_ledger():
 
 
 def sync_from_diary(ledger, knowledge_dir=None):
-    """把日记里写明实付合计的日期合并进账本，返回 (变更说明, 是否变化)。"""
-    period = str(ledger.get("period") or "2026-11")
-    year, month = int(period.split("-")[0]), int(period.split("-")[1])
-    root = Path(knowledge_dir) if knowledge_dir else Path.home() / "Documents" / "knowledge"
-    daily_dir = root / "01-Daily" / period
-    if not daily_dir.exists():
-        print(f"⚠️ 日记目录不存在：{daily_dir}")
-        return [], False
-
-    aliases = finance_sync.load_aliases()
-    existing_days = {
-        int(entry["day"])
-        for entry in (ledger.get("transactions", {}).get("daily") or [])
-        if isinstance(entry, dict) and entry.get("day") is not None
-    }
+    """保留已授权的旧格式新日期自动同步；新公式与后补逐笔只提示人工核对。"""
+    _, year, month = finance_sync.ledger_period(ledger)
+    finance_sync._ledger_rows(ledger)
+    records = finance_sync.diary_records(ledger, knowledge_dir)
+    aliases = None
     applied = []
     changed = False
-    for path in sorted(daily_dir.glob("*.md")):
-        match = re.search(r"(\d{4})-(\d{2})-(\d{2})", path.name)
-        if not match:
-            continue
-        day_num = int(match.group(3))
-        if day_num in existing_days:
-            print(f"ℹ️  {month:02d}/{day_num:02d} 已在账本中，跳过")
-            continue
-        parsed = finance_sync.parse_day(path.read_text(encoding="utf-8"), day_num)
-        if parsed is None:
-            continue
+    for stamp, parsed in records:
+        difference = finance_sync.day_difference(ledger, parsed, year, month)
         if parsed.get("error"):
-            print(f"❌ {path.name}: {parsed['error']}")
+            print(f"⚠️ {stamp}：{parsed['error']}")
             continue
+        existing = any(row["day"] == parsed["day"] for row in ledger["transactions"]["daily"])
+        if existing or parsed.get("requiresReview"):
+            if difference["candidates"]:
+                print(f"ℹ️ {stamp}：{difference['reason']}，{len(difference['candidates'])} 笔须人工确认，未写入")
+            elif difference["pending"]:
+                print(f"⚠️ {stamp}：{difference['reason']}，未写入")
+            continue
+        if not difference["candidates"]:
+            print(f"⚠️ {stamp}：需人工核对，未写入")
+            continue
+        if aliases is None:
+            aliases = finance_sync.load_aliases()
         did_change, message = finance_sync.apply_day(ledger, parsed, aliases, year, month)
         if did_change:
             changed = True
@@ -139,6 +132,13 @@ def sync_from_diary(ledger, knowledge_dir=None):
         else:
             print(f"ℹ️  {message}")
     return applied, changed
+
+
+def dashboard_review(ledger, knowledge_dir=None):
+    """纯只读的首页投影：仅日期、笔数与固定原因；不取线上账本或读取姓名映射。"""
+    plan = finance_sync.review_from_diary(ledger, knowledge_dir)
+    return {"asOf": plan["asOf"], "missingCount": len(plan["candidates"]), "days": plan["days"],
+            "pendingDates": plan["pendingDates"]}
 
 
 def publish(ledger, dry_run=False):
@@ -187,12 +187,64 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true", help="只本地同步不发布")
     parser.add_argument("--verify", action="store_true", help="只做线上核验")
     parser.add_argument("--knowledge-dir", help="知识库根目录，默认 ~/Documents/knowledge")
+    parser.add_argument("--ledger", help="隔离预演使用的本地账本；提供时默认不联网或发布")
+    parser.add_argument("--review", action="store_true", help="只输出候选预览，不改账本或发布")
+    parser.add_argument("--review-out", help="把只读候选预览写至指定文件")
+    parser.add_argument("--apply-review", help="人工确认书 JSON：version=1、ledgerDigest、approved 指纹列表")
+    parser.add_argument("--out", help="人工确认或本地同步后的账本输出路径")
+    parser.add_argument("--publish-reviewed", action="store_true", help="显式发布本次人工确认部分；发布前核对线上账本")
     args = parser.parse_args(argv)
 
+    if args.verify and any((args.ledger, args.review, args.review_out, args.apply_review, args.out, args.publish_reviewed)):
+        parser.error("--verify 不能与隔离预览、应用或本地文件参数混用")
+    if args.publish_reviewed and not args.apply_review:
+        parser.error("--publish-reviewed 必须与 --apply-review 同时使用")
+    if args.review and args.apply_review:
+        parser.error("预览与应用确认书须分两次执行")
+    if args.review_out and not args.review:
+        parser.error("--review-out 须与 --review 同时使用")
+    if args.apply_review and (not args.ledger or (not args.out and not args.dry_run and not args.publish_reviewed)):
+        parser.error("应用确认书须提供 --ledger 和 --out（或 --dry-run / --publish-reviewed）")
+    if args.ledger and not args.review and not args.apply_review and not args.out and not args.dry_run:
+        parser.error("本地同步须提供 --out 或 --dry-run")
     if args.verify:
         return 0 if verify() else 1
 
-    ledger = fetch_ledger()
+    try:
+        ledger = json.loads(Path(args.ledger).read_text(encoding="utf-8")) if args.ledger else fetch_ledger()
+        if args.review:
+            plan = finance_sync.review_from_diary(ledger, args.knowledge_dir)
+            content = json.dumps(plan, ensure_ascii=False, indent=2) + "\n"
+            if args.review_out:
+                Path(args.review_out).write_text(content, encoding="utf-8")
+                print("✅ 已写出隔离预览；尚未确认、应用或发布任何候选。")
+            else:
+                print(content, end="")
+            return 0
+        if args.apply_review:
+            approval = json.loads(Path(args.apply_review).read_text(encoding="utf-8"))
+            updated, applied = finance_sync.apply_review(ledger, approval, args.knowledge_dir)
+            if args.publish_reviewed and not args.dry_run:
+                current = fetch_ledger()
+                if finance_sync.ledger_digest(current) != finance_sync.ledger_digest(ledger):
+                    raise ValueError("线上账本已变化，拒绝覆盖；请重新预览并人工核对")
+                if not publish(updated):
+                    return 1
+            if args.out and not args.dry_run:
+                Path(args.out).write_text(json.dumps(updated, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            print(f"✅ 已核对 {len(approval['approved'])} 笔、{len(applied)} 天" + ("（dry-run，未写入或发布）" if args.dry_run else ""))
+            return 0
+        return _sync_and_publish(ledger, args)
+    except (ValueError, OSError) as error:
+        # 不输出 JSONDecodeError 文本、原始路径或来源片段。
+        message = str(error) if type(error) is ValueError else "账本或确认文件读取失败，尚未完成核对"
+        print(f"⚠️ {message}")
+        return 1
+
+
+def _sync_and_publish(ledger, args):
+    finance_sync.ledger_period(ledger)
+    finance_sync._ledger_rows(ledger)
     print(f"📖 已读取线上账本：asOf={ledger.get('asOf')} "
           f"total={ledger.get('transactions', {}).get('total')}")
     before = json.dumps(ledger, ensure_ascii=False, sort_keys=True)
@@ -204,10 +256,20 @@ def main(argv=None):
     after = json.dumps(ledger, ensure_ascii=False, sort_keys=True)
     changed = changed or before != after
 
+    review = dashboard_review(ledger, args.knowledge_dir)
+    if review["missingCount"] or review["pendingDates"]:
+        print(f"ℹ️  仍有 {review['missingCount']} 笔候选、{len(review['pendingDates'])} 天待人工核对；未自动写入这些记录。")
+
     if not changed:
-        print("ℹ️  账本已是最新，无需发布。")
+        if not review["missingCount"] and not review["pendingDates"]:
+            print("ℹ️  已识别的明确支出均有对应记录，无需发布。")
         return 0
 
+    if args.ledger:
+        if args.out and not args.dry_run:
+            Path(args.out).write_text(json.dumps(ledger, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print("ℹ️ 本地隔离同步完成，未发布。")
+        return 0
     return 0 if publish(ledger, args.dry_run) else 1
 
 

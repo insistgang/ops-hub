@@ -39,11 +39,19 @@ def step(title, command):
 
 def main():
     import collector
+    from hub_server import record_result
 
     ok = True
-    ok &= step("1/5 采集 + GitOps 推送", [sys.executable, str(SCRIPTS / "collector.py"), "--push"])
+    collected = step("1/5 采集 + GitOps 推送", [sys.executable, str(SCRIPTS / "collector.py"), "--push"])
+    ok &= collected
     ok &= step("2/5 发布阿里云", [sys.executable, str(SCRIPTS / "publish_aliyun.py")])
-    ok &= step("3/5 账本同步与发布", [sys.executable, str(SCRIPTS / "finance_publish.py")])
+    finance_ok = step("3/5 账本同步与发布", [sys.executable, str(SCRIPTS / "finance_publish.py")])
+    ok &= finance_ok
+    try:
+        record_result("ops", collected)
+        record_result("finance", finance_ok)
+    except OSError:
+        print("运行记录未能保存在本机，继续核验。")
     step("4/5 线上核验", [sys.executable, str(SCRIPTS / "publish_aliyun.py"), "--verify"])
     # 只读核对：服务代码若与仓库分叉只告警，部署必须显式触发。
     step("5/5 同步服务一致性核对", [sys.executable, str(SCRIPTS / "deploy_vita_sync.py"), "--check"])

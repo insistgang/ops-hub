@@ -1,27 +1,20 @@
-<!-- README_SYNC: source=working-tree; updated=2026-11-18 -->
+<!-- README_SYNC: source=working-tree; updated=2026-12-12 -->
 
 <p align="center">
   <a href="./README.md">简体中文</a> · English
 </p>
 
-# 🚀 Ops-Hub · Personal Operations Console
+# Ops Hub personal workspace
 
-> One zero-build single page for everything that runs a digital life: three-machine compute, job applications, project momentum, schedule & energy, and daily order. Open the page to see the whole picture; type `ops` to run the day.
+[Open the console](https://ops.insistgang.top/) · [GitHub Pages](https://insistgang.top/ops-hub/) · [Source and privacy notes (Chinese)](docs/workbench.md)
 
-If this project is useful to you, consider giving it a [Star](https://github.com/insistgang/ops-hub/stargazers) — it helps you find it again and helps others discover it.
+[Today](https://ops.insistgang.top/#today) groups items that need attention above new material. Select a row to compare the last check with the date of the underlying data. Press ⌘ K or Ctrl K to find a workspace or project.
 
-[![Stars](https://img.shields.io/github/stars/insistgang/ops-hub)](https://github.com/insistgang/ops-hub/stargazers)
-[![License: MIT](https://img.shields.io/github/license/insistgang/ops-hub)](./LICENSE)
-[![Last Commit](https://img.shields.io/github/last-commit/insistgang/ops-hub)](https://github.com/insistgang/ops-hub/commits/main)
-[![Issues](https://img.shields.io/github/issues/insistgang/ops-hub)](https://github.com/insistgang/ops-hub/issues)
-![CLI](https://img.shields.io/badge/CLI-Python%203%20stdlib-blue)
-![Stack](https://img.shields.io/badge/frontend-zero--build%20HTML5-green)
+- [Reading and learning](https://ops.insistgang.top/#reader/english) offers illustrated vocabulary, examples, and recent AI knowledge entries. Personal news is available on the local server.
+- [Run calendar](https://ops.insistgang.top/#runtime) distinguishes planned times, observed events and content dates.
+- [My plans](https://ops.insistgang.top/#plans) keeps daily priorities, yesterday’s unfinished items and the existing workspaces within reach.
 
-**Live demo**: https://insistgang.top/ops-hub/ (Aliyun) · https://insistgang.github.io/ops-hub/ (GitHub Pages mirror)
-
-![Ops-Hub Today workspace](docs/screenshots/today.png)
-
-*Real screenshot of the public site (2026-11-15): the Today workspace — exam countdown, career overview, three-machine compute cards, and daily priorities.*
+![Public desktop view of the workbench](docs/screenshots/workbench.png)
 
 ## What it is
 
@@ -110,7 +103,7 @@ docs/               # PRD, finance access notes, cloud sync notes, and more
 - **Public means owner-approved**: everything on the public site — career, projects, weight, diary-energy todos and summaries — is a sanitized projection the owner explicitly chose to publish. Colleagues and external people are anonymized; local groups and other people's data never ship.
 - **Private sources stay local**: `data/private/`, personal schedules, and passphrases are git-ignored; public builds embed no private snapshots.
 - **Knowledge base is read-only**: `~/Documents/knowledge` is the only write entry point; this repo only projects it read-only. Override the path with `OPS_KNOWLEDGE_DIR`.
-- **No finance credentials stored**: the ledger lives in page memory only; when the API requires authentication the UI says so instead of asking for passwords. Local file/localhost origins cannot read the ledger cross-origin — use the hosted console.
+- The finance reader retains data in page memory only. Use `./ops serve` for the loopback reader. Opening the file directly may be subject to cross-origin restrictions.
 
 ## Development & verification
 

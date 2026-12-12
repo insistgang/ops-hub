@@ -10,7 +10,6 @@ import plistlib
 import shutil
 import subprocess
 import sys
-import webbrowser
 from datetime import datetime
 from pathlib import Path
 
@@ -485,14 +484,8 @@ def cmd_quota(_args):
 
 
 def cmd_serve(args):
-    port = args.port or 3000
-    print("🌐 正在启动 Ops-Hub Web 总台本地预览（仅监听本机回环 127.0.0.1）...")
-    print(f"👉 访问地址: http://localhost:{port}")
-    webbrowser.open(f"http://localhost:{port}")
-    try:
-        subprocess.run(["python3", "-m", "http.server", str(port), "--bind", "127.0.0.1"], cwd=str(BASE_DIR))
-    except KeyboardInterrupt:
-        print("\n👋 Web 预览服务已停止。")
+    from hub_server import serve
+    serve(port=args.port, open_browser=not getattr(args, "no_open", False))
 
 
 def cmd_schedule(args):

@@ -1,0 +1,770 @@
+/* Runtime calendar: every selector stays inside its native module. */
+.hub-runtime {
+  --runtime-good: #32795f;
+  --runtime-warning: #97671e;
+  --runtime-error: #b34747;
+  --runtime-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--hub-text);
+  font-size: 14px;
+  line-height: 1.55;
+  min-width: 0;
+}
+html.dark .hub-runtime {
+  --runtime-good: #8bd5b8;
+  --runtime-warning: #e6b977;
+  --runtime-error: #f09b9b;
+}
+.hub-runtime * {
+  box-sizing: border-box;
+}
+.hub-runtime button,
+.hub-runtime select {
+  font: inherit;
+  color: inherit;
+}
+.hub-runtime button {
+  cursor: pointer;
+}
+.hub-runtime button:focus-visible,
+.hub-runtime select:focus-visible,
+.hub-runtime-detail:focus-visible {
+  outline: 2px solid var(--hub-accent);
+  outline-offset: 3px;
+}
+.hub-runtime button:hover {
+  background: var(--hub-soft);
+}
+.hub-runtime h2,
+.hub-runtime h3,
+.hub-runtime p {
+  margin: 0;
+}
+.hub-runtime h2 {
+  font-size: 25px;
+  line-height: 1.35;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+.hub-runtime h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.hub-runtime small {
+  font-size: 12px;
+}
+.hub-runtime-muted {
+  color: var(--hub-muted);
+}
+.hub-runtime-mono {
+  font-family: var(--runtime-mono);
+}
+.hub-runtime-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.hub-runtime-intro p {
+  color: var(--hub-muted);
+  font: 12px/1.7 var(--runtime-mono);
+  margin-top: 7px;
+}
+.hub-runtime-attention {
+  min-height: 44px;
+  padding: 9px 15px;
+  border: 1px solid color-mix(in srgb, var(--runtime-warning) 45%, var(--hub-border));
+  border-left: 3px solid var(--runtime-warning);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--runtime-warning) 7%, var(--hub-surface));
+  color: var(--runtime-warning) !important;
+  white-space: nowrap;
+}
+.hub-runtime-attention strong {
+  font-family: var(--runtime-mono);
+  margin: 0 4px;
+}
+.hub-runtime-attention > span {
+  margin-left: 15px;
+}
+.hub-runtime-panel {
+  min-width: 0;
+  background: var(--hub-surface);
+  border: 1px solid var(--hub-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.hub-runtime-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px 20px;
+}
+.hub-runtime-toolbar h3 small {
+  font-weight: 400;
+  color: var(--hub-muted);
+  margin-left: 7px;
+  white-space: nowrap;
+}
+.hub-runtime-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hub-runtime-filters {
+  display: flex;
+  background: var(--hub-soft);
+  border: 1px solid var(--hub-border);
+  border-radius: 7px;
+  padding: 3px;
+}
+.hub-runtime-filters button {
+  min-height: 36px;
+  white-space: nowrap;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--hub-muted);
+  font-size: 12px;
+}
+.hub-runtime-filters [aria-pressed='true'] {
+  background: var(--hub-surface);
+  color: var(--hub-text);
+  box-shadow: 0 1px 3px #0001;
+}
+.hub-runtime-controls select {
+  max-width: 145px;
+  min-height: 44px;
+  padding: 0 10px;
+  background: var(--hub-surface);
+  border: 1px solid var(--hub-border);
+  border-radius: 7px;
+  font-size: 12px;
+}
+.hub-runtime-timeline {
+  padding: 0 20px;
+}
+.hub-runtime-axis,
+.hub-runtime-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 130px;
+  align-items: center;
+  gap: 14px;
+}
+.hub-runtime-axis {
+  height: 35px;
+  font-size: 12px;
+  color: var(--hub-muted);
+}
+.hub-runtime-axis > div {
+  height: 100%;
+  position: relative;
+  font-family: var(--runtime-mono);
+  margin: 0 9px;
+}
+.hub-runtime-axis > div span {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+}
+.hub-runtime-axis > div span:first-child {
+  transform: none;
+}
+.hub-runtime-axis > div span:last-child {
+  transform: translateX(-100%);
+}
+.hub-runtime-axis > span:last-child {
+  text-align: right;
+}
+.hub-runtime-row {
+  min-height: 72px;
+  border-top: 1px solid var(--hub-border);
+  position: relative;
+}
+.hub-runtime-row.is-selected {
+  background: var(--hub-soft);
+  margin: 0 -20px;
+  padding: 0 20px;
+  box-shadow: inset 3px 0 var(--hub-accent);
+}
+.hub-runtime-service {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  min-height: 58px;
+  padding: 7px 0;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+}
+.hub-runtime-service-mark {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border: 1px solid var(--hub-border);
+  border-radius: 8px;
+  background: var(--hub-soft);
+  color: var(--hub-accent);
+  font-size: 13px;
+}
+.hub-runtime-service > span:last-child {
+  min-width: 0;
+}
+.hub-runtime-service strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.hub-runtime-service small {
+  display: block;
+  max-width: 135px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--hub-muted);
+  font-size: 11px;
+}
+.hub-runtime-track {
+  height: 72px;
+  position: relative;
+  margin: 0 9px;
+  background: repeating-linear-gradient(
+    to right,
+    var(--hub-border) 0,
+    var(--hub-border) 1px,
+    transparent 1px,
+    transparent 12.5%
+  );
+}
+.hub-runtime-track:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--hub-border);
+}
+.hub-runtime-node {
+  position: absolute;
+  z-index: 2;
+  top: 22px;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 28px;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+}
+.hub-runtime-node > span {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--runtime-good);
+  box-shadow: 0 0 0 3px var(--hub-surface);
+}
+.hub-runtime-node--warning > span {
+  background: var(--runtime-warning);
+}
+.hub-runtime-node--error > span {
+  background: var(--runtime-error);
+}
+.hub-runtime-node--unknown > span {
+  background: var(--hub-muted);
+}
+.hub-runtime-node--plan {
+  z-index: 1;
+  top: 23px;
+}
+.hub-runtime-node--plan > span {
+  width: 9px;
+  height: 9px;
+  border: 1px dashed var(--hub-muted);
+  background: var(--hub-surface);
+  box-shadow: 0 0 0 3px var(--hub-surface);
+}
+.hub-runtime-node:hover {
+  z-index: 5;
+  background: color-mix(in srgb, var(--hub-accent) 15%, transparent) !important;
+}
+.hub-runtime-nowline {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--runtime-warning);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 0;
+}
+.hub-runtime-track-label {
+  position: absolute;
+  top: 3px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: var(--hub-muted);
+  font: 10px var(--runtime-mono);
+}
+.hub-runtime-track-date {
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  pointer-events: none;
+  color: var(--hub-muted);
+  font-size: 10px;
+}
+.hub-runtime-row-status {
+  text-align: right;
+  padding: 9px 0;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  min-height: 54px;
+  font-size: 12px !important;
+  color: var(--runtime-good) !important;
+}
+.hub-runtime-row-status small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--hub-muted);
+}
+.hub-runtime-row-status.is-attention {
+  color: var(--runtime-warning) !important;
+}
+.hub-runtime-mobile-events {
+  display: none;
+}
+.hub-runtime-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 19px;
+  padding: 11px 20px;
+  border-top: 1px solid var(--hub-border);
+  font-size: 12px;
+  color: var(--hub-muted);
+}
+.hub-runtime-legend i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px 1px 0;
+  border-radius: 50%;
+  background: var(--runtime-good);
+}
+.hub-runtime-legend .is-plan {
+  border: 1px dashed var(--hub-muted);
+  background: transparent;
+}
+.hub-runtime-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 18px;
+}
+.hub-runtime-detail,
+.hub-runtime-upcoming {
+  padding: 20px;
+}
+.hub-runtime-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hub-runtime-card-heading h3 small {
+  margin-left: 8px;
+  font-weight: 400;
+  color: var(--hub-muted);
+}
+.hub-runtime-card-heading > small {
+  color: var(--hub-muted);
+  white-space: nowrap;
+}
+.hub-runtime-badge {
+  display: inline-block;
+  white-space: nowrap;
+  border: 1px solid var(--hub-border);
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 11px;
+  color: var(--runtime-good);
+}
+.hub-runtime-badge.is-attention {
+  color: var(--runtime-warning);
+  border-color: color-mix(in srgb, var(--runtime-warning) 45%, var(--hub-border));
+}
+.hub-runtime-description {
+  margin-top: 13px !important;
+  color: var(--hub-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.hub-runtime-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 20px 0 17px;
+}
+.hub-runtime-facts > div + div {
+  padding-left: 22px;
+  border-left: 1px solid var(--hub-border);
+}
+.hub-runtime-facts dt {
+  font-size: 12px;
+  color: var(--hub-muted);
+}
+.hub-runtime-facts dd {
+  font: 20px/1.6 var(--runtime-mono);
+  margin: 4px 0 0;
+}
+.hub-runtime-facts dd small {
+  display: block;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--hub-muted);
+}
+.hub-runtime-detail-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  border-top: 1px solid var(--hub-border);
+  padding-top: 12px;
+}
+.hub-runtime-detail-foot > div {
+  min-width: 0;
+}
+.hub-runtime-detail-foot p,
+.hub-runtime-detail-foot small {
+  color: var(--hub-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.hub-runtime-detail-foot small {
+  display: block;
+  margin-top: 4px;
+}
+.hub-runtime-action {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid var(--hub-border);
+  border-radius: 6px;
+  background: var(--hub-soft);
+  color: var(--hub-accent) !important;
+  font-size: 12px !important;
+  white-space: nowrap;
+}
+.hub-runtime-node-detail {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  margin-top: 15px;
+  background: var(--hub-soft);
+  border-left: 2px solid var(--hub-accent);
+  border-radius: 4px;
+  font-size: 12px;
+}
+.hub-runtime-node-detail strong {
+  font-size: 20px;
+  font-weight: 500;
+}
+.hub-runtime-node-detail span {
+  overflow-wrap: anywhere;
+}
+.hub-runtime-upcoming ul {
+  list-style: none;
+  margin: 14px 0;
+  padding: 0;
+}
+.hub-runtime-upcoming li {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--hub-border);
+}
+.hub-runtime-next-time {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 95px;
+  font: 22px var(--runtime-mono);
+}
+.hub-runtime-next-time small {
+  font: 11px sans-serif;
+  color: var(--hub-muted);
+}
+.hub-runtime-upcoming li button {
+  min-height: 40px;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 13px;
+  color: var(--hub-text);
+}
+.hub-runtime-upcoming li button span {
+  margin-left: 6px;
+  color: var(--hub-muted);
+}
+.hub-runtime-upcoming > p {
+  font-size: 12px;
+}
+.hub-runtime-empty {
+  padding: 26px 0;
+  color: var(--hub-muted);
+  font-size: 13px;
+}
+.hub-runtime-empty p {
+  margin-top: 7px;
+  font-size: 12px;
+}
+.hub-runtime-empty .hub-runtime-action {
+  margin-left: 20px;
+}
+@media (max-width: 1050px) {
+  .hub-runtime-axis,
+  .hub-runtime-row {
+    grid-template-columns: 150px minmax(0, 1fr) 110px;
+    gap: 9px;
+  }
+  .hub-runtime-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .hub-runtime-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .hub-runtime-bottom {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hub-runtime-detail-foot {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 640px) {
+  .hub-runtime {
+    font-size: 14px;
+  }
+  .hub-runtime-intro {
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .hub-runtime h2 {
+    font-size: 23px;
+  }
+  .hub-runtime-intro p {
+    font-size: 11px;
+    max-width: 180px;
+  }
+  .hub-runtime-attention {
+    font-size: 12px !important;
+    padding: 8px 10px;
+  }
+  .hub-runtime-attention > span {
+    margin-left: 5px;
+  }
+  .hub-runtime-intro > .hub-runtime-muted {
+    font-size: 11px;
+    max-width: 110px;
+    text-align: right;
+    padding-top: 7px;
+  }
+  .hub-runtime-toolbar {
+    padding: 15px 14px;
+  }
+  .hub-runtime-toolbar h3 small {
+    font-size: 11px;
+  }
+  .hub-runtime-controls {
+    gap: 8px;
+  }
+  .hub-runtime-filters {
+    flex: 1;
+  }
+  .hub-runtime-filters button {
+    flex: 1;
+    min-height: 38px;
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .hub-runtime-controls select {
+    max-width: 102px;
+    font-size: 11px;
+    padding: 0 5px;
+  }
+  .hub-runtime-timeline {
+    padding: 0 14px;
+  }
+  .hub-runtime-axis {
+    display: none;
+  }
+  .hub-runtime-row,
+  .hub-runtime-row.is-selected {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 96px;
+    gap: 0 6px;
+    padding: 10px 0;
+    margin: 0;
+    min-height: 110px;
+  }
+  .hub-runtime-row.is-selected {
+    margin: 0 -14px;
+    padding: 10px 14px;
+    background: var(--hub-soft);
+    box-shadow: inset 3px 0 var(--hub-accent);
+  }
+  .hub-runtime-service {
+    min-height: 47px;
+    gap: 9px;
+    padding: 3px 0;
+  }
+  .hub-runtime-service strong {
+    font-size: 14px;
+  }
+  .hub-runtime-service small {
+    max-width: 150px;
+    font-size: 11px;
+  }
+  .hub-runtime-row-status {
+    min-height: 47px;
+    padding: 3px 0;
+    font-size: 11px !important;
+  }
+  .hub-runtime-row-status small {
+    font-size: 10px;
+  }
+  .hub-runtime-track {
+    display: none;
+  }
+  .hub-runtime-mobile-events {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    grid-column: 1/-1;
+    padding: 9px 0 4px 40px;
+    min-width: 0;
+  }
+  .hub-runtime-mobile-caption {
+    display: block;
+    flex-basis: 100%;
+    color: var(--hub-muted);
+    font-size: 10px;
+    margin-bottom: 1px;
+  }
+  .hub-runtime-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+    padding: 4px 7px;
+    border: 1px solid var(--hub-border);
+    background: var(--hub-surface);
+    border-radius: 5px;
+    color: var(--runtime-good) !important;
+    font: 11px var(--runtime-mono) !important;
+  }
+  .hub-runtime-chip > span {
+    font: 10px sans-serif;
+  }
+  .hub-runtime-chip--warning {
+    color: var(--runtime-warning) !important;
+  }
+  .hub-runtime-chip--error {
+    color: var(--runtime-error) !important;
+  }
+  .hub-runtime-chip--unknown,
+  .hub-runtime-chip--plan {
+    color: var(--hub-muted) !important;
+  }
+  .hub-runtime-chip--plan {
+    border-style: dashed;
+    background: transparent;
+  }
+  .hub-runtime-legend {
+    padding: 11px 14px;
+    gap: 12px;
+    font-size: 10px;
+  }
+  .hub-runtime-bottom {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .hub-runtime-detail,
+  .hub-runtime-upcoming {
+    padding: 17px;
+  }
+  .hub-runtime-facts {
+    margin-top: 17px;
+  }
+  .hub-runtime-facts dd {
+    font-size: 19px;
+  }
+  .hub-runtime-facts > div + div {
+    padding-left: 16px;
+  }
+  .hub-runtime-facts dd small {
+    font-size: 10px;
+  }
+  .hub-runtime-detail-foot {
+    flex-direction: row;
+    gap: 10px;
+  }
+  .hub-runtime-detail-foot > div {
+    flex: 1;
+  }
+  .hub-runtime-detail-foot p,
+  .hub-runtime-detail-foot small {
+    font-size: 10px;
+  }
+  .hub-runtime-action {
+    font-size: 11px !important;
+    padding: 7px 10px;
+  }
+  .hub-runtime-empty .hub-runtime-action {
+    display: block;
+    margin: 12px 0 0;
+  }
+  .hub-runtime-card-heading h3 {
+    font-size: 14px;
+  }
+  .hub-runtime-card-heading h3 small {
+    font-size: 11px;
+  }
+  .hub-runtime-node-detail {
+    align-items: flex-start;
+  }
+  .hub-runtime-node-detail strong {
+    font-size: 18px;
+  }
+  .hub-runtime-next-time {
+    font-size: 22px;
+  }
+}
+
+.hub-runtime .hub-runtime-service-mark svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+}

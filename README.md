@@ -1,31 +1,27 @@
-<!-- README_SYNC: source=working-tree; updated=2026-11-18 -->
+<!-- README_SYNC: source=working-tree; updated=2026-12-12 -->
 
 <p align="center">
   简体中文 · <a href="./README_EN.md">English</a>
 </p>
 
-# 🚀 Ops-Hub · 个人数字化运营工作总台
+# Ops Hub 个人工作台
 
-> 把三端算力、求职投递、项目进度、日程精力和生活秩序收进**一个零构建的单页总台**：打开网页看全局，敲一行 `ops` 管日常。
+[打开工作台](https://ops.insistgang.top/) · [GitHub Pages](https://insistgang.top/ops-hub/) · [数据来源与使用说明](docs/workbench.md)
 
-如果它对你有用，欢迎点亮 [Star](https://github.com/insistgang/ops-hub/stargazers)，方便收藏，也帮助有同样需求的人发现它。
+每天先看需要处理的事项。选择一行就能看见内容更新到了哪天、上一次检查的结果以及下一步操作。按 `⌘ K` 或 `Ctrl K` 搜索项目和功能。
 
-[![Stars](https://img.shields.io/github/stars/insistgang/ops-hub)](https://github.com/insistgang/ops-hub/stargazers)
-[![License: MIT](https://img.shields.io/github/license/insistgang/ops-hub)](./LICENSE)
-[![Last Commit](https://img.shields.io/github/last-commit/insistgang/ops-hub)](https://github.com/insistgang/ops-hub/commits/main)
-[![Issues](https://img.shields.io/github/issues/insistgang/ops-hub)](https://github.com/insistgang/ops-hub/issues)
-![CLI](https://img.shields.io/badge/CLI-Python%203%20stdlib-blue)
-![Stack](https://img.shields.io/badge/frontend-zero--build%20HTML5-green)
+| 入口 | 可以做什么 |
+| --- | --- |
+| [今天](https://ops.insistgang.top/#today) | 查看待核对事项、今日更新和个人重点。 |
+| [阅读与学习](https://ops.insistgang.top/#reader/english) | 用真实词图和例句练习英语，查看 AI 技术知识库最新收录。私人资讯在本机读取。 |
+| [运行日历](https://ops.insistgang.top/#runtime) | 在同一时间轴比较计划、执行记录和数据截至日。 |
+| [我的安排](https://ops.insistgang.top/#plans) | 安排今天的重点，找回昨日未完成事项，进入原有日程、习惯、体重与项目工作区。 |
 
-**在线演示**：https://insistgang.top/ops-hub/ （阿里云）· https://insistgang.github.io/ops-hub/ （GitHub Pages 镜像）
-
-![Ops-Hub 今日工作台](docs/screenshots/today.png)
-
-*真实公开站截图（2026-11-15）：今日工作台 -- 六级倒计时、求职大盘、三端算力卡片与今日重点。*
+![新版工作台公开模式，桌面视图](docs/screenshots/workbench.png)
 
 ## 这是什么
 
-Ops-Hub 是一个真实在用的个人运营系统，不是 Demo。它把散落各处的日常信息汇成一页：
+现有工作区继续使用各自的数据与操作入口。
 
 - **🖥️ 三端算力拓扑**：MacBook Air（移动生产力）、Windows 4070S（常驻 CUDA 算力）、Jetson（端侧感知）的网络延迟与服务状态，由真实探针采集，离线自动降级。
 - **🎯 求职投递管道**：公司、岗位、投递日期、状态与跟进备注，面试/笔试自动置顶。
@@ -57,12 +53,11 @@ Ops-Hub 是一个真实在用的个人运营系统，不是 Demo。它把散落�
 git clone https://github.com/insistgang/ops-hub.git
 cd ops-hub
 
-# Option 1: open index.html directly in a browser (zero build, zero dependencies)
-# Option 2: serve a local preview (listens on 127.0.0.1 only)
+# 使用 Python 3.10 或更新版本。服务仅监听 127.0.0.1。
 ./ops serve --port 3000
 ```
 
-页面本体不需要任何安装。只有使用命令行套件或修改原生工作区源码时，才需要 Python 3 / Node.js。
+可直接打开 `index.html` 使用静态模式。个人数据源需要在本机用 `./ops serve` 启动，保留终端窗口。加 `--no-open` 可关闭自动打开浏览器。网页无需打包。
 
 ## CLI 命令行套件（`ops`）
 
@@ -110,7 +105,7 @@ docs/               # PRD、财务访问说明、云同步说明等
 - **公开即本人授权**：公开站展示的求职、项目、体重、日记精力等待办与摘要，均为本人明确选择公开的脱敏投影；同事与外部人物一律代号化，本机小组与他人数据不进入公开产物。
 - **私有真源不出本机**：`data/private/`、私人日程与口令已 git-ignore；公开构建不嵌入私人快照。
 - **知识库单向只读**：`~/Documents/knowledge` 是唯一写入口，本仓库只读投影，可用 `OPS_KNOWLEDGE_DIR` 覆盖路径。
-- **财务不保存凭据**：账本只存页面内存，接口要求认证时如实提示，不索取密码；本地 file/localhost 无法跨源读取，请走线上总台。
+- **财务不保存凭据**：账本只存页面内存，接口要求认证时如实提示，不索取密码；直接打开文件时可能受浏览器跨域限制，使用 `./ops serve` 可在本机读取同一份脱敏账本。
 
 ## 本地开发与验证
 

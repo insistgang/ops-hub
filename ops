@@ -63,8 +63,10 @@ def build_parser():
 
     sub.add_parser("memory", help="查看个人记忆与秩序原则")
 
-    p_serve = sub.add_parser("serve", help="本地回环静态 Web 预览服务")
+    p_serve = sub.add_parser("serve", help="仅本机可用的工作台与只读数据服务")
     p_serve.add_argument("--port", type=int, default=3000, help="预览端口 (默认 3000)")
+
+    p_serve.add_argument("--no-open", action="store_true", help="不自动打开浏览器")
 
     sub.add_parser("publish", help="发布公开产物到阿里云 ops-hub 站点")
     sub.add_parser("finance", help="同步日记个人消费至财务账本并发布")
