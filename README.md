@@ -4,18 +4,18 @@
   简体中文 · <a href="./README_EN.md">English</a>
 </p>
 
-# Ops Hub 个人工作台
+# OPS Hub 个人工作台
 
-[打开工作台](https://ops.insistgang.top/) · [GitHub Pages](https://insistgang.top/ops-hub/) · [数据来源与使用说明](docs/workbench.md)
+**[打开 OPS 总台](https://ops.insistgang.top/#today)**　[全部项目](https://ops.insistgang.top/#directory)　[运行日历](https://ops.insistgang.top/#runtime)　[GitHub Pages](https://insistgang.top/ops-hub/)　[本机使用说明](docs/workbench.md)
 
-每天先看需要处理的事项。选择一行就能看见内容更新到了哪天、上一次检查的结果以及下一步操作。按 `⌘ K` 或 `Ctrl K` 搜索项目和功能。
+首页先列出今天需要处理的事项。点开提醒，可以核对来源和数据日期，再进入对应工具。按 `⌘ K` 或 `Ctrl K` 搜索，方向键选择，回车打开。
 
-| 入口 | 可以做什么 |
+| 用途 | 直接进入 |
 | --- | --- |
-| [今天](https://ops.insistgang.top/#today) | 查看待核对事项、今日更新和个人重点。 |
-| [阅读与学习](https://ops.insistgang.top/#reader/english) | 用真实词图和例句练习英语，查看 AI 技术知识库最新收录。私人资讯在本机读取。 |
-| [运行日历](https://ops.insistgang.top/#runtime) | 在同一时间轴比较计划、执行记录和数据截至日。 |
-| [我的安排](https://ops.insistgang.top/#plans) | 安排今天的重点，找回昨日未完成事项，进入原有日程、习惯、体重与项目工作区。 |
+| 阅读与练习 | [六级英语](https://ops.insistgang.top/#reader/english)　[AI 资讯](https://ops.insistgang.top/#reader/news)　[技术知识库](https://ops.insistgang.top/#reader/knowledge) |
+| 日常工具 | [AI 额度](https://ops.insistgang.top/#quota)　[个人财务](https://ops.insistgang.top/#finance)　[我的安排](https://ops.insistgang.top/#plans) |
+| 项目与工作 | [项目雷达](https://ops.insistgang.top/#projects)　[求职投递](https://ops.insistgang.top/#career)　[设备与算力](https://ops.insistgang.top/#compute) |
+| 生活记录 | [日程与精力](https://ops.insistgang.top/#vitaflow)　[体重记录](https://ops.insistgang.top/#weight)　[习惯与秩序](https://ops.insistgang.top/#memory) |
 
 ![新版工作台公开模式，桌面视图](docs/screenshots/workbench.png)
 

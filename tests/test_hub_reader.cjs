@@ -69,14 +69,25 @@ function setup(initial = {}, options = {}) {
       writes.push([key, value]);
     },
   };
-  const window = { document: { createElement: (tag) => new Node(tag) }, localStorage };
+  const events = [];
+  const window = {
+    document: { createElement: (tag) => new Node(tag) },
+    localStorage,
+    dispatchEvent: (event) => events.push(event),
+    CustomEvent: class {
+      constructor(type, options) {
+        this.type = type;
+        this.detail = options.detail;
+      }
+    },
+  };
   vm.runInNewContext(source, { window, URL, Date, Intl });
   const container = new Node('main');
   const render = (data, section) => window.OpsReader.render(container, data, section);
   const nodes = () => walk(container);
   const find = (className) => nodes().find((node) => (node.className || '').split(' ').includes(className));
   const button = (label) => nodes().find((node) => node.tag === 'button' && node.textContent === label);
-  return { window, container, values, writes, render, nodes, find, button };
+  return { window, container, values, writes, events, render, nodes, find, button };
 }
 // Test fixtures describe inputs only. The production component has no fallback sample content.
 function data() {
@@ -299,7 +310,7 @@ test('section entrypoints, internal switching and repeated render do not accumul
   for (let n = 0; n < 5; n++) app.render(data(), 'knowledge');
   assert.equal(app.find('hub-reader-hero').hidden, true);
   assert.equal(app.find('hub-reader-news').hidden, true);
-  app.button('今日读本').click();
+  app.button('六级英语').click();
   assert.equal(app.find('hub-reader-hero').hidden, false);
   const mark = app.button('标记已学 ＋');
   assert.equal(mark.listeners.click.length, 1);
@@ -364,4 +375,71 @@ test('mark storage is bounded and strips foreign fields from otherwise valid rec
   oversized.render(data());
   oversized.button('标记已学 ＋').click();
   assert.equal(oversized.writes.length, 0, 'oversized record is preserved for recovery');
+});
+
+test('sections are mutually exclusive, emit navigation only on interaction and support keyboard', () => {
+  const app = setup();
+  for (const section of ['english', 'news', 'knowledge']) {
+    app.render(data(), section);
+    assert.equal(app.find('hub-reader-hero').hidden, section !== 'english');
+    assert.equal(app.find('hub-reader-reading').hidden, section === 'english');
+    assert.equal(app.find('hub-reader-news').hidden, section !== 'news');
+    assert.equal(app.find('hub-reader-knowledge').hidden, section !== 'knowledge');
+  }
+  assert.equal(app.events.length, 0);
+  const english = app.button('六级英语');
+  let prevented = false;
+  english.listeners.keydown[0]({
+    key: 'ArrowRight',
+    preventDefault() {
+      prevented = true;
+    },
+  });
+  assert.equal(prevented, true);
+  assert.equal(app.events.length, 1);
+  assert.equal(app.events[0].type, 'ops-reader-section-change');
+  assert.equal(app.events[0].detail.section, 'news');
+  assert.equal(app.button('AI 资讯').attrs['aria-pressed'], 'true');
+  assert.ok(app.button('AI 资讯').focused);
+  assert.equal(app.writes.length, 0);
+});
+
+test('news pages and expandable summaries retain state through data refresh', () => {
+  const app = setup();
+  const input = data();
+  input.news.items = Array.from({ length: 12 }, (_, i) => ({
+    title: 'Article ' + i,
+    summary: 'Complete summary ' + i,
+    url: 'https://example.org/' + i,
+  }));
+  app.render(input, 'news');
+  assert.equal(app.find('hub-reader-feed').children.length, 5);
+  app.button('展开摘要 ↓').click();
+  assert.equal(app.button('收起摘要 ↑').attrs['aria-expanded'], 'true');
+  app.render(input);
+  assert.equal(app.button('收起摘要 ↑').attrs['aria-expanded'], 'true');
+  app.button('下一页 →').click();
+  assert.match(app.find('hub-reader-feed').textContent, /Article 5/);
+  assert.doesNotMatch(app.find('hub-reader-feed').textContent, /Article 0/);
+  app.render(input);
+  assert.match(app.find('hub-reader-feed').textContent, /Article 5/);
+  app.button('下一页 →').click();
+  assert.equal(app.find('hub-reader-feed').children.length, 2);
+  assert.equal(app.button('下一页 →').disabled, true);
+});
+
+test('knowledge pages use actual source domains and valid counts', () => {
+  const app = setup();
+  const input = data();
+  input.knowledge.items = Array.from({ length: 7 }, (_, i) => ({
+    title: 'Entry ' + i,
+    url: 'https://example.org/' + i,
+  }));
+  app.render(input, 'knowledge');
+  assert.equal(app.find('hub-reader-entries').children.length, 6);
+  assert.match(app.find('hub-reader-entries').textContent, /example.org/);
+  app.button('下一页 →').click();
+  assert.equal(app.find('hub-reader-entries').children.length, 1);
+  assert.match(app.find('hub-reader-entries').textContent, /Entry 6/);
+  assert.equal(app.button('下一页 →').disabled, true);
 });

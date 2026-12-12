@@ -3,6 +3,7 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const kit = window.OpsHubData;
+  const overview = window.OpsOverview;
   const esc = window.OpsCore.esc;
   const icon = (name) => `<i data-lucide="${name}" aria-hidden="true"></i>`;
   const icons = () => window.safeCreateIcons?.();
@@ -24,9 +25,11 @@
     ops: '个人工作台 工作总台',
   };
   const menu = [
-    ['today', '今天', 'sun-medium'],
+    ['today', '今日概览', 'layout-dashboard'],
     ['plans', '我的安排', 'list-checks'],
-    ['reader', '阅读与学习', 'book-open'],
+    ['directory', '全部项目', 'layout-grid'],
+    ['reader', '六级英语', 'graduation-cap'],
+    ['quota', 'AI 额度', 'gauge'],
     ['finance', '个人财务', 'wallet-minimal'],
     ['runtime', '运行日历', 'activity'],
     ['projects', '项目雷达', 'layers'],
@@ -54,25 +57,55 @@
     'ops-hub': 'ops',
   };
   const publicProjects = [
-    ['ops-hub', '工作总台'],
-    ['ai-knowledge-base', 'AI 技术知识库'],
-    ['liuji', '六级英语'],
-    ['ai-quota-monitor', 'AI 额度监控'],
-    ['portfolio', '作品集'],
-    ['attention-trainer', '专注力训练'],
-    ['video-speech-search', '视频内容检索'],
-    ['community-parking-system', '社区停车管理'],
-    ['aegis', '神盾 AEGIS'],
-    ['multi-agent-security-analysis', '多智能体安全分析'],
-    ['word_to_pic', '低空经济数据可视化'],
-    ['xcx', '语文学习小程序'],
-  ].map(([slug, description]) => ({ slug, description }));
+    ['ops-hub', 'OPS 总台', '查看今日重点、常用工具和需要处理的提醒。'],
+    ['ai-knowledge-base', 'AI 技术知识库', '核对收录、待审情况，按来源查找技术文章。'],
+    ['liuji', '六级英语', '练习每日单词，查看图解、释义与双语例句。'],
+    ['ai-quota-monitor', 'AI 额度监控', '检查可用额度、预警和最近的采集记录。'],
+    ['portfolio', '作品集', '浏览作品、项目经历与竞赛成果。'],
+    ['attention-trainer', '专注力训练', '练习记忆、注意力和反应速度。'],
+    ['video-speech-search', '视频内容检索', '按内容搜索视频，定位对应画面。'],
+    ['community-parking-system', '社区停车管理', '体验车位申请、审核与排队流程。'],
+    ['aegis', '神盾 AEGIS', '查看 AI 应用安全检测和审计演示。'],
+    ['multi-agent-security-analysis', '多智能体安全分析', '查看多个智能体如何共同分析告警。'],
+    ['word_to_pic', '低空经济数据可视化', '用交互图表浏览低空经济数据。'],
+    ['xcx', '语文学习小程序', '面向体育生的语文学习与练习。'],
+  ].map(([slug, label, description]) => ({ slug, label, description }));
   const repoFor = {
     Leo_Portfolio_作品集系统: 'portfolio',
     'parking-management': 'community-parking-system',
     secruity_game: 'aegis',
   };
   const later = new Set();
+  let libraryFilter = '全部',
+    libraryQuery = '';
+  const nameFor = (p) =>
+    p.label ||
+    sectionNames[modules[p.slug]] ||
+    {
+      'ops-hub': 'OPS 总台',
+      'ai-quota-monitor': 'AI 额度监控',
+      finance: '个人财务',
+      Leo_Portfolio_作品集系统: '作品集',
+      'attention-trainer': '专注力训练',
+      'food-safety-chongming': '食安崇明',
+      'multi-agent-security-analysis': '多智能体安全分析',
+      'parking-management': '社区停车管理',
+      secruity_game: '神盾 AEGIS',
+      'video-speech-search': '视频内容检索',
+      word_to_pic: '低空经济可视化',
+      xcx: '语文学习小程序',
+      yds: '无障碍通行',
+      portfolio: '作品集',
+      'community-parking-system': '社区停车管理',
+      aegis: '神盾 AEGIS',
+    }[p.slug] ||
+    (/简历/.test(p.description)
+      ? '求职助手'
+      : /行动工作台/.test(p.description)
+        ? '行动规划'
+        : /检索.*实验/.test(p.description)
+          ? '检索实验'
+          : p.slug);
   let data = {},
     route = 'today',
     readerSection = 'english',
@@ -116,7 +149,7 @@
       else if (s.asOf && s.asOf < snapshot.today) label = '查看账本更新情况';
       if (s.asOf) copy = '账本截至 ' + date(s.asOf);
     } else if (key === 'knowledge') {
-      if (data.knowledge?.pending > 0) label = '复核 AI 知识库的待审记录';
+      if (data.knowledge?.pending > 0 && data.knowledge?.origin !== 'local') label = '查看待审的技术文章';
       else if (data.knowledge?.origin === 'local') label = '核对知识库云端状态';
       if (data.knowledge?.origin === 'local') copy = '仅取得本机副本，云端待核实';
     } else if (key === 'english' && data.english?.words?.length) {
@@ -128,9 +161,13 @@
         [...new Set(data.news.items.map((v) => v.category).filter(Boolean))].slice(0, 4).join('、') ||
         date(s.asOf);
     } else if (key === 'quota') {
-      label = data.quota?.warningCount > 0 ? '检查 AI 额度提醒' : '查看 AI 额度快照';
+      label = data.quota?.warningCount > 0 ? '核对账号额度' : 'AI 额度快照';
       if (data.quota?.times?.length && !data.quota.publicOnly)
         copy += `，今天采集 ${data.quota.times.length} 次`;
+    }
+    if (key === 'news' && s.restricted && data.knowledge?.publicReading?.length) {
+      label = '浏览公开技术动态';
+      copy = '来自 AI 技术知识库';
     }
     if (s.asOf && s.asOf < snapshot.today && !['finance', 'english'].includes(key))
       copy += '，截至 ' + date(s.asOf);
@@ -154,7 +191,10 @@
     if (k === 'finance') {
       const count = v.missingCount;
       heading = count > 0 ? `账本有 ${count} 笔差异` : s.asOf ? '账本更新至 ' + date(s.asOf) : '查看账本状态';
-      summary = count > 0 ? '本地记录和已发布账本不一致。' : v.error || '读取账本不等于已完成对账。';
+      summary =
+        count > 0
+          ? '请核对本地记录和已发布账本的差异。'
+          : v.error || (v.checkedAt ? '未发现明确漏记的支出。' : '查看已经发布的收支明细。');
       body = facts('最近读取', time(s.updatedAt), '账本更新至', date(s.asOf));
       if (count > 0)
         body +=
@@ -190,12 +230,14 @@
         '待审记录',
         Number.isInteger(v.pending) ? v.pending + ' 条' : '未取得'
       );
-      if (v.localDate && v.origin === 'cloud' && v.localDate < s.asOf)
+      if (v.localDate && v.origin === 'cloud' && v.localDate < s.asOf) {
+        summary = v.pending > 0 ? '待审内容尚未计入已收录文章。' : '以下为已经发布的云端记录。';
         body += item(
           '本机副本落后',
           '本机更新至 ' + date(v.localDate) + '，这里优先显示云端内容。',
           'is-alert'
         );
+      }
       if (v.history?.some((x) => Number.isInteger(x.count))) {
         const peak = Math.max(...v.history.map((x) => x.count || 0), 1);
         body +=
@@ -210,15 +252,25 @@
       }
       actions =
         btn('knowledge', '查看收录文章') +
-        ext(
-          'https://github.com/insistgang/ai-knowledge-base/actions/workflows/daily-collect.yml',
-          '采集记录'
-        );
+        (v.pending > 0 && v.origin !== 'local'
+          ? ext(
+              'https://github.com/insistgang/ai-knowledge-base/tree/main/knowledge/pending_review',
+              '待审记录'
+            )
+          : ext(
+              'https://github.com/insistgang/ai-knowledge-base/actions/workflows/daily-collect.yml',
+              '采集记录'
+            ));
     } else if (k === 'news') {
-      const articles = v.items || [];
-      heading = articles.length ? `${articles.length} 条 AI 资讯` : 'AI 资讯归档';
+      const publicReading = v.private && data.knowledge?.publicReading?.length;
+      const articles = publicReading ? data.knowledge.publicReading : v.items || [];
+      heading = publicReading
+        ? '公开技术动态'
+        : articles.length
+          ? `${articles.length} 条 AI 资讯`
+          : 'AI 资讯归档';
       summary = v.private
-        ? '私人日报留在本机。可从这里打开公开的 AI 技术知识库。'
+        ? '私人日报仅在本机显示。公开内容来自 AI 技术知识库。'
         : v.error || '从今天的资讯中挑选值得细读的内容。';
       body = articles
         .slice(0, 3)
@@ -237,11 +289,14 @@
       summary = v.error || s.description;
       body = facts('快照时间', time(s.updatedAt), '快照日期', date(s.asOf));
       if (Number.isInteger(v.accountCount))
-        body += item('采集范围', `共 ${v.accountCount} 个账号，${v.warningCount ?? '未知'} 个需要留意。`);
-      if (v.times?.length > 1) body += item('今天的采集记录', v.times.join('　'));
-      if (v.warningCount > 0)
+        body += item('监控范围', `共 ${v.accountCount} 个来源，${v.warningCount ?? '未知'} 个需要留意。`);
+      if (v.times?.length > 1)
+        body += item('今天的采集记录', `已采集 ${v.times.length} 次，最近一次在 ${v.times.at(-1)}。`);
+      if (Number.isFinite(v.weeklyRemaining))
+        body += item('平均周剩余', v.weeklyRemaining + '%（按提供周用量的来源计算）');
+      if (!v.publicOnly && v.warningCount > 0)
         body += item('提醒范围', '用量达到 80%、来源异常、快照失效或缺少可用余量均会提醒。', 'is-alert');
-      actions = ext(links.quota, '打开额度看板') + btn('runtime', '查看运行日历', true);
+      actions = btn('quota', '查看额度详情') + ext(links.quota, '独立看板');
     } else {
       heading = '工作总台';
       summary = s.description;
@@ -285,8 +340,21 @@
       timeZone: 'Asia/Shanghai',
     }).format(hubDate);
     $('hub-date').dateTime = snapshot.today;
-    $('hub-summary').textContent =
-      (todo.length ? todo.length + ' 件事待处理' : '暂无新增提醒') + '，' + fresh.length + ' 项内容已更新。';
+    $('hub-summary').textContent = todo.length
+      ? `今天有 ${todo.length} 件事待处理`
+      : deferred.length
+        ? '待办已移到稍后处理'
+        : '今天的内容已就绪';
+    if (!todo.length && !deferred.length && !fresh.length) $('hub-summary').textContent = '正在等待更新';
+    $('hq-mode').textContent = data.mode === 'local' ? '本机' : '公开版';
+    $('hq-pulse').innerHTML = overview.pulse(snapshot);
+    $('hq-pulse').setAttribute('aria-label', '今天的运行记录，打开全天日历');
+    $('hq-shortcuts').innerHTML = overview.shortcuts(snapshot, data);
+    const focusBtn = document.querySelector('[data-hub-action="focus"]');
+    focusBtn.innerHTML =
+      plans.length || $('focus-input')?.disabled
+        ? icon('list-checks') + '查看重点'
+        : icon('plus') + '添加重点';
     const badge = $('hub-badge');
     badge.hidden = !todo.length;
     badge.textContent = todo.length;
@@ -296,11 +364,11 @@
     const focus = plans.length
       ? `<button class="hub-focus" data-hub-nav="plans">${icon('list-checks')}<span>${esc(plans[0])}</span><small>${plans.length} 项重点</small>${icon('chevron-right')}</button>`
       : '';
-    const extra = `<div class="hub-secondary"><button data-hub-nav="runtime">${icon('activity')}查看运行日历${icon('chevron-right')}</button><button data-hub-nav="plans">${icon('calendar-days')}我的安排${icon('chevron-right')}</button></div>`;
+    const extra = `<div class="hub-secondary"><button data-hub-action="ideas">${icon('lightbulb')}记下新想法</button><button data-hub-nav="directory">全部项目${icon('chevron-right')}</button></div>`;
     $('hub-agenda').innerHTML =
       focus +
       cards('需要处理', todo, true) +
-      cards('今天已更新', fresh) +
+      cards('今日更新', fresh) +
       cards('稍后处理', deferred) +
       cards('其他来源', restricted) +
       extra;
@@ -308,24 +376,164 @@
     icons();
   }
 
+  function navButton(id, label, i, extra = '') {
+    const sub = id === 'news' || id === 'knowledge' || id === 'english';
+    const key = sub ? 'reader' : id;
+    return `<button type="button" data-hub-nav="${key}" ${sub ? 'data-hub-part="' + id + '"' : ''}>${icon(i)}<span>${esc(label)}</span>${extra}</button>`;
+  }
   function menuHTML() {
-    const nav = menu.map(
-      ([id, label, i], n) =>
-        (n === 5 ? '<div class="hub-menu-title">更多工作区</div>' : '') +
-        `<button data-hub-nav="${id}">${icon(i)}<span>${label}</span>${id === 'today' ? '<small id="hub-badge" hidden></small>' : ''}</button>`
-    );
+    const row = (id) => menu.find((x) => x[0] === id);
+    const group = (label, ids) =>
+      `<div class="hub-menu-title">${label}</div>` +
+      ids
+        .map((id) => {
+          if (sectionNames[id]) return navButton(id, sectionNames[id], moduleIcons[id]);
+          const item = row(id);
+          return navButton(
+            ...item,
+            id === 'today'
+              ? '<small id="hub-badge" hidden></small>'
+              : id === 'directory'
+                ? '<small id="hub-total"></small>'
+                : ''
+          );
+        })
+        .join('');
     return (
-      nav.slice(0, 5).join('') +
-      `<button data-hub-action="search">${icon('layout-grid')}全部项目<small id="hub-total"></small></button>` +
-      nav.slice(5).join('') +
-      '<button data-hub-action="ideas">' +
+      group('工作台', ['today', 'plans', 'runtime', 'directory']) +
+      group('常用工具', ['english', 'news', 'knowledge', 'finance', 'quota']) +
+      group('更多工作区', ['projects', 'career', 'vitaflow', 'memory', 'weight', 'compute']) +
+      '<button type="button" data-hub-action="ideas">' +
       icon('lightbulb') +
-      '想法收集</button>'
+      '<span>想法收集</span></button>'
     );
+  }
+  function dockHTML() {
+    return [
+      ['today', '总台', 'layout-dashboard'],
+      ['reader', '阅读', 'book-open'],
+      ['plans', '安排', 'list-checks'],
+      ['runtime', '运行', 'activity'],
+      ['directory', '项目', 'layout-grid'],
+    ]
+      .map((r) => navButton(...r))
+      .join('');
+  }
+  function navState(id) {
+    document.querySelectorAll('#hub-main-nav [data-hub-nav],#hq-dock [data-hub-nav]').forEach((b) => {
+      const selected = b.dataset.hubNav === id && (!b.dataset.hubPart || b.dataset.hubPart === readerSection);
+      if (selected) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    const current = id === 'reader' ? sectionNames[readerSection] : title(id);
+    $('hub-where').textContent = current;
+    document.title = current + ' · OPS Hub';
+  }
+  function routeHistory(hash) {
+    if (location.hash === hash) return;
+    try {
+      history.pushState(null, '', hash);
+    } catch {
+      /* Local file without history support. */
+    }
+  }
+  function launch(key) {
+    if (Object.hasOwn(sectionNames, key)) go('reader', key);
+    else if (key === 'ops') go('today');
+    else go(key);
+  }
+  function catalogue() {
+    const target = $('tab-directory');
+    if (!target) return;
+    const current = document.activeElement;
+    if (!target.querySelector('#hq-library-search')) {
+      target.innerHTML = `<div class="hq-page-head"><div><h2>全部项目</h2><p id="hq-lib-caption"></p></div>
+       <button class="hq-primary" data-hub-nav="projects">${icon('radar')}查看项目进度</button></div>
+       <div class="hq-library-tools"><label>${icon('search')}<input id="hq-library-search" type="search" autocomplete="off" placeholder="按项目名称或用途搜索" aria-label="查找项目"></label>
+       <div id="hq-library-tabs" role="group" aria-label="按类别筛选"></div></div>
+       <section id="hq-library-results" aria-live="polite"></section>`;
+      $('hq-library-search').value = libraryQuery;
+      $('hq-library-search').addEventListener('input', (e) => {
+        libraryQuery = e.target.value;
+        catalogue();
+      });
+    }
+    const all = projects().map((p, i) => {
+      const key = Object.hasOwn(modules, p.slug) ? modules[p.slug] : null;
+      let category = '项目与研究';
+      if (key) category = '日常使用';
+      else if (/训练|六级|学习|检索/.test(p.description + ' ' + nameFor(p))) category = '学习工具';
+      else if (/简历|工作台|作品集|打码|求职/.test(p.description + ' ' + nameFor(p))) category = '个人效率';
+      const repo = repoFor[p.slug] || p.slug;
+      const hasRepo = publicProjects.some((v) => v.slug === repo);
+      const dest = key || (/简历/.test(p.description) ? 'career' : '');
+      return { ...p, i, category, dest, repo, hasRepo, label: nameFor(p) };
+    });
+    const tags = ['全部', '日常使用', '个人效率', '学习工具', '项目与研究'];
+    const selected = libraryFilter;
+    const query = libraryQuery.toLowerCase().trim();
+    const filtered = all.filter(
+      (p) =>
+        (selected === '全部' || p.category === selected) &&
+        [p.label, p.slug, p.description, p.category, aliases[p.dest]].join(' ').toLowerCase().includes(query)
+    );
+    $('hq-library-tabs').innerHTML = tags
+      .map((t) => `<button data-hub-filter="${t}" aria-pressed="${t === selected}">${t}</button>`)
+      .join('');
+    $('hq-lib-caption').textContent =
+      (data.projects?.length ? '本机目录' : '公开项目') +
+      '，共 ' +
+      all.length +
+      ' 个。' +
+      (query || selected !== '全部' ? ' 找到 ' + filtered.length + ' 个。' : '');
+    // In the unfiltered directory, keep common tools together and avoid sparse one-card groups.
+    const shelves = selected === '全部' ? ['日常使用', '更多项目'] : [selected];
+    const results = shelves
+      .map((tag) => {
+        const rows = filtered
+          .filter((p) => (tag === '更多项目' ? p.category !== '日常使用' : p.category === tag))
+          .sort((a, b) => Number(b.dest === 'ops') - Number(a.dest === 'ops'));
+        if (!rows.length) return '';
+        return `<div class="hq-shelf ${tag === '日常使用' ? 'hq-primary-shelf' : 'hq-secondary-shelf'}"><h3>${tag}<span>${rows.length}</span></h3><div class="hq-library-list">${rows
+          .map((p) => {
+            const illustration =
+              (p.dest === 'ops' ? 'layout-dashboard' : moduleIcons[p.dest]) ||
+              {
+                career: 'briefcase-business',
+                学习工具: 'library',
+                项目与研究: 'layers',
+                个人效率: 'folder-open',
+              }[p.dest || p.category] ||
+              'folder-open';
+            const info =
+              p.dest && modules[p.slug] && snapshot ? overview.describe(p.dest, snapshot, data) : '';
+            const cta =
+              p.dest === 'ops' ? '返回总台' : p.dest ? '进入工作区' : p.hasRepo ? '打开项目' : '查看说明';
+            const action = p.dest ? `data-hub-launch="${esc(p.dest)}"` : `data-project-id="${p.i}"`;
+            return `<article class="hq-project hq-${esc(p.dest)}"><div><span class="hq-mark">${p.dest === 'ops' ? '<img src="favicon.svg" width="38" height="38" alt="">' : icon(illustration)}</span><div><h4>${esc(p.label)}</h4><small>${esc(p.slug)}</small></div></div>
+        <p>${esc(p.description === p.label ? '查看项目说明与代码' : p.description)}</p><footer>
+        ${p.hasRepo && !p.dest ? `<a href="https://insistgang.top/${encodeURIComponent(p.repo)}/" target="_blank" rel="noopener noreferrer">${cta}${icon('arrow-up-right')}</a>` : `<button ${action}>${cta}${icon('chevron-right')}</button>`}
+        ${p.hasRepo ? `<a href="https://github.com/insistgang/${encodeURIComponent(p.repo)}" target="_blank" rel="noopener noreferrer" aria-label="查看${esc(p.label)}代码">${icon('code-xml')} 仓库</a>` : `<small>${esc(info)}</small>`}</footer></article>`;
+          })
+          .join('')}</div></div>`;
+      })
+      .join('');
+    $('hq-library-results').innerHTML =
+      results ||
+      '<div class="hq-empty">没有找到匹配的项目。<button data-hub-action="clear-directory">清除筛选</button></div>';
+    if (current?.dataset.hubFilter)
+      $('hq-library-tabs').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+    icons();
   }
   function closeNav() {
     document.body.classList.remove('hub-menu-open');
     $('hub-menu').setAttribute('aria-expanded', 'false');
+    if (
+      document.activeElement &&
+      $('hub-sidebar').contains(document.activeElement) &&
+      window.innerWidth <= 980
+    )
+      $('hub-menu').focus({ preventScroll: true });
   }
   function dismiss() {
     if (dialog().open) dialog().close();
@@ -360,23 +568,30 @@
     return data.projects?.length ? data.projects : publicProjects;
   }
   function searchRows(value) {
-    const query = value.toLocaleLowerCase().trim();
-    const shortcuts = menu.filter(([, t]) => t.includes(query));
+    const query = value.normalize('NFKC').toLocaleLowerCase().trim();
+    const shortcuts = [
+      ...menu,
+      ['news', 'AI 资讯', 'newspaper'],
+      ['knowledge', 'AI 技术知识库', 'book-marked'],
+    ].filter(([, t]) => t.toLowerCase().includes(query));
     const rows = projects()
       .map((p, i) => ({ ...p, i }))
       .filter((p) =>
-        [p.slug, p.description, aliases[modules[p.slug]]].join(' ').toLocaleLowerCase().includes(query)
+        [nameFor(p), p.slug, p.description, aliases[modules[p.slug]]]
+          .join(' ')
+          .toLocaleLowerCase()
+          .includes(query)
       );
     const jump = shortcuts
       .map(
         ([id, label, i]) =>
-          `<button class="hub-result" data-hub-nav="${id}">${icon(i)}<span>${label}</span>${icon('chevron-right')}</button>`
+          `<button class="hub-result" data-hub-launch="${id}">${icon(i)}<span>${label}</span>${icon('chevron-right')}</button>`
       )
       .join('');
     const records = rows
       .map(
         (p) =>
-          `<button class="hub-result" data-project-id="${p.i}">${icon('folder-open')}<span><strong>${esc(p.slug)}</strong><small>${esc(p.description)}</small></span>${icon('chevron-right')}</button>`
+          `<button class="hub-result" data-project-id="${p.i}">${icon('folder-open')}<span><strong>${esc(nameFor(p))}</strong><small>${esc(p.slug)}　${esc(p.description)}</small></span>${icon('chevron-right')}</button>`
       )
       .join('');
     $('hub-results').innerHTML =
@@ -396,19 +611,19 @@
   function openProject(i) {
     const project = projects()[i];
     if (!project) return;
-    const id = modules[project.slug];
+    const id = Object.hasOwn(modules, project.slug) ? modules[project.slug] : null;
     if (id) {
       dismiss();
-      jump(id);
+      launch(id);
       return;
     }
     const repo = repoFor[project.slug] || project.slug;
     const available = publicProjects.some((p) => p.slug === repo);
     modal(
-      project.slug,
+      nameFor(project),
       `<p>${esc(project.description)}</p><div class="hub-actions">
-      ${available ? ext('https://github.com/insistgang/' + repo, '查看公开仓库') : ''}
-      ${btn('projects', '项目雷达')}${btn('search', '返回目录', true)}</div>`
+      ${available ? ext('https://insistgang.top/' + repo + '/', '打开项目') + ext('https://github.com/insistgang/' + repo, '查看公开仓库') : ''}
+      ${btn('projects', '项目雷达')}${btn('directory', '返回目录', true)}</div>`
     );
   }
   function appearance() {
@@ -441,19 +656,31 @@
     $('hub-back').hidden = true;
   }
   function jump(id) {
-    if (sectionNames[id]) go('reader', id);
+    if (Object.hasOwn(sectionNames, id)) go('reader', id);
     else if (id === 'ops') go('plans');
-    else if (['quota', 'finance'].includes(id)) {
+    else if (id === 'quota') go('quota');
+    else if (id === 'finance') {
       go('today');
       select(id);
     }
   }
   function drawWorkspace(freshSection) {
+    if (route === 'directory') {
+      catalogue();
+      return;
+    }
+    if (route === 'quota') {
+      if (snapshot) {
+        overview.quota($('tab-quota'), snapshot, data);
+        icons();
+      } else $('tab-quota').textContent = '正在读取额度记录…';
+      return;
+    }
     if (!loaded) {
       if (route === 'runtime' || route === 'reader') $('tab-' + route).textContent = '正在读取最新内容…';
       return;
     }
-    if (route === 'reader') window.OpsReader.render($('tab-reader'), data, freshSection);
+    if (route === 'reader') window.OpsReader.render($('tab-reader'), data, freshSection || readerSection);
     if (route === 'runtime')
       window.OpsRuntime.render($('tab-runtime'), kit.services(data, status, finance), jump);
   }
@@ -463,27 +690,16 @@
     back();
     document.body.classList.toggle('hub-plan', route === 'plans');
     document.body.dataset.hubRoute = route;
-    document.querySelectorAll('#hub-main-nav [data-hub-nav]').forEach((b) => {
-      if (b.dataset.hubNav === id) b.setAttribute('aria-current', 'page');
-      else b.removeAttribute('aria-current');
-    });
-    $('hub-where').textContent = title(id);
-    document.title = title(id) + ' · Ops Hub';
+    navState(id);
     const hash = '#' + route + (route === 'reader' ? '/' + readerSection : '');
-    if (record && location.hash !== hash) {
-      try {
-        history.pushState(null, '', hash);
-      } catch {
-        /* file:// without history support */
-      }
-    }
+    if (record) routeHistory(hash);
     if (route === 'today') renderHome();
     drawWorkspace(route === 'reader' ? readerSection : undefined);
     window.scrollTo(0, 0);
   }
   function go(id, section, record = true) {
     if (!menu.some((r) => r[0] === id)) id = 'today';
-    if (id === 'reader' && sectionNames[section]) readerSection = section;
+    if (id === 'reader') readerSection = Object.hasOwn(sectionNames, section) ? section : 'english';
     dismiss();
     closeNav();
     pendingRoute = { id, record };
@@ -556,7 +772,15 @@
   }
 
   function handleAction(action) {
-    if (action === 'dismiss') dismiss();
+    if (action === 'focus') {
+      go('plans');
+      if (!$('focus-input')?.disabled) $('focus-input').focus({ preventScroll: true });
+    } else if (action === 'clear-directory') {
+      libraryQuery = '';
+      libraryFilter = '全部';
+      $('hq-library-search').value = '';
+      catalogue();
+    } else if (action === 'dismiss') dismiss();
     else if (action === 'back') back();
     else if (action === 'search') {
       closeNav();
@@ -582,9 +806,68 @@
     } else if (sectionNames[action]) go('reader', action);
     else if (menu.some((r) => r[0] === action)) go(action);
   }
+  function initPlans() {
+    const fold = (node, label, info, expanded = false) => {
+      if (!node) return;
+      const box = document.createElement('details');
+      box.className = 'hq-fold';
+      const summary = document.createElement('summary');
+      summary.innerHTML = `<b>${esc(label)}</b><small></small>${icon('chevron-down')}`;
+      const show = () => {
+        box.hidden = node.hidden;
+        summary.querySelector('small').textContent = info();
+      };
+      box.appendChild(summary);
+      node.before(box);
+      box.append(node);
+      box.open = expanded;
+      show();
+      new MutationObserver(show).observe(node, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['hidden'],
+      });
+      return box;
+    };
+    const carry = $('carryover-list');
+    fold(carry.closest('.focus-previous'), '昨日未完成', () =>
+      carry.children.length ? carry.children.length + ' 件' : '暂无'
+    );
+    const plan = $('knowledge-card');
+    const dated = () => $('knowledge-date').textContent.slice(0, 10);
+    const panel = fold(plan, '个人计划', () =>
+      dated() === kit.shanghai(new Date()).slice(0, 10) ? '今天' : dated() ? '最近一份 ' + dated() : ''
+    );
+    if (panel && dated() === kit.shanghai(new Date()).slice(0, 10)) panel.open = true;
+    const nodes = $('hard-nodes-card');
+    fold(nodes, '重要日期与截止事项', () => $('hard-nodes-count').textContent);
+    const side = $('hub-plans').querySelector('.today-side');
+    const more = document.createElement('details');
+    more.className = 'hq-fold hq-life';
+    more.innerHTML = `<summary><b>生活记录与快捷入口</b><small>体重、财务等</small>${icon('chevron-down')}</summary>`;
+    const children = [...side.querySelectorAll(':scope > .today-card')].slice(1);
+    side.appendChild(more);
+    more.append(...children);
+  }
   function init() {
     if (!kit || !$('hub-shell') || !window.OpsReader || !window.OpsRuntime) return;
     $('hub-main-nav').innerHTML = menuHTML();
+    $('hq-dock').innerHTML = dockHTML();
+    $('hq-shortcuts').innerHTML = overview.shortcuts(null, {});
+    const extra = document.createElement('details');
+    extra.className = 'hq-metrics';
+    extra.innerHTML = '<summary>考试、求职和设备概况</summary>';
+    extra.append($('data-load-notice'), $('ops-metrics'));
+    $('hub-plans').append(extra);
+    initPlans();
+    $('hub-date').textContent = new Intl.DateTimeFormat('zh-CN', {
+      month: 'long',
+      day: 'numeric',
+      weekday: 'long',
+      timeZone: 'Asia/Shanghai',
+    }).format(new Date());
     $('hub-shell').hidden = false;
     $('hub-home').hidden = false;
     document.body.classList.add('hub-on');
@@ -615,18 +898,22 @@
       const target = e.target.closest('button');
       if (!target) return;
       const d = target.dataset;
-      if (d.hubNav) go(d.hubNav);
+      if (d.hubPart) go('reader', d.hubPart);
+      else if (d.hubLaunch) launch(d.hubLaunch);
+      else if (d.hubFilter) {
+        libraryFilter = d.hubFilter;
+        catalogue();
+      } else if (d.hubNav) go(d.hubNav, d.hubNav === 'reader' ? readerSection : undefined);
       else if (d.hubAction) handleAction(d.hubAction);
       else if (d.hubSelect) select(d.hubSelect);
       else if (d.projectId !== undefined) openProject(+d.projectId);
-      else if (d.readerSection && sectionNames[d.readerSection]) {
-        readerSection = d.readerSection;
-        try {
-          history.replaceState(null, '', '#reader/' + readerSection);
-        } catch {
-          /* file:// */
-        }
-      }
+    });
+    window.addEventListener('ops-reader-section-change', (event) => {
+      const part = event.detail?.section;
+      if (route !== 'reader' || !Object.hasOwn(sectionNames, part) || part === readerSection) return;
+      readerSection = part;
+      navState('reader');
+      routeHistory('#reader/' + part);
     });
     dialog().addEventListener('change', (e) => {
       const id = e.target.dataset.hubCheck;
@@ -642,6 +929,37 @@
       }
     });
     document.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (dialog().open && $('hub-query')) {
+        const rows = [...document.querySelectorAll('#hub-results .hub-result')];
+        const index = rows.indexOf(document.activeElement);
+        if (['ArrowDown', 'ArrowUp'].includes(e.key) && rows.length) {
+          e.preventDefault();
+          const next = e.key === 'ArrowDown' ? index + 1 : index - 1;
+          (next < 0 ? $('hub-query') : rows[next % rows.length]).focus();
+          return;
+        }
+        if (
+          e.key === 'Enter' &&
+          document.activeElement === $('hub-query') &&
+          $('hub-query').value.trim() &&
+          rows.length
+        ) {
+          e.preventDefault();
+          rows[0].click();
+          return;
+        }
+      }
+      if (e.key === 'Tab' && document.body.classList.contains('hub-menu-open')) {
+        const nav = [...$('hub-sidebar').querySelectorAll('button')].filter((b) => b.offsetWidth > 0);
+        if (e.shiftKey && document.activeElement === nav[0]) {
+          e.preventDefault();
+          nav.at(-1).focus();
+        } else if (!e.shiftKey && document.activeElement === nav.at(-1)) {
+          e.preventDefault();
+          nav[0].focus();
+        }
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         search();

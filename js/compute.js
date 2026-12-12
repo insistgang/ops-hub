@@ -126,27 +126,19 @@
             </div>
             <h4 class="text-lg font-bold text-white mt-1">${esc(dev.name)}</h4>
             <p class="text-xs text-zinc-400 font-mono mt-0.5">${esc(dev.hardware)}</p>
-            <p class="text-xs ${headerColor} font-medium mt-1 mb-3">${esc(dev.role)}</p>
+            <p class="hub-device-role ${headerColor} font-medium">${esc(dev.role)}</p>
 
-            <div class="mb-4">
-              <div class="text-xs font-bold text-slate-200 mb-1.5 flex items-center gap-1">
-                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
-                <span>专属主责任务清单</span>
-              </div>
-              <ul class="text-xs text-slate-300 space-y-1.5 bg-zinc-950/50 p-2.5 rounded-xl border border-zinc-800/80">
-                ${(dev.primary_tasks || []).map(t => `<li class="flex items-start gap-1.5"><span class="text-indigo-400 font-bold shrink-0">✓</span><span>${esc(t)}</span></li>`).join('')}
+            <details class="hub-record-detail">
+              <summary>查看任务清单与使用边界</summary>
+              <p class="font-bold text-slate-200">主责任务</p>
+              <ul class="text-slate-300">
+                ${(dev.primary_tasks || []).map(t => `<li>${esc(t)}</li>`).join('')}
               </ul>
-            </div>
-
-            <div>
-              <div class="text-xs font-bold text-rose-300 mb-1.5 flex items-center gap-1">
-                <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-rose-400"></i>
-                <span>设备使用绝不越界红线</span>
-              </div>
-              <ul class="text-xs text-rose-200/80 space-y-1 bg-rose-950/20 p-2.5 rounded-xl border border-rose-900/40 font-mono">
-                ${(dev.redlines || []).map(r => `<li class="flex items-start gap-1.5"><span>${esc(r)}</span></li>`).join('')}
+              <p class="font-bold text-slate-200">使用边界</p>
+              <ul class="text-zinc-400">
+                ${(dev.redlines || []).map(r => `<li>${esc(r)}</li>`).join('')}
               </ul>
-            </div>
+            </details>
           </div>
         `;
         allocContainer.appendChild(card);

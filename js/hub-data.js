@@ -114,10 +114,52 @@
       date,
       updatedAt,
       items,
+      // Public reading is explicitly sourced from the published technical catalogue.
+      // It must never be counted as a run of the owner's private news job.
+      publicReading: live
+        .filter((x) => x.title && x.source_url)
+        .slice(0, 12)
+        .map((x) => ({
+          title: String(x.title).match(/^([\w.-]+\/[\w.-]+)[:：]\s/)?.[1] || x.title,
+          summary: x.summary,
+          url: x.source_url,
+          source: x.at.slice(0, 10),
+          category:
+            typeof x.source === 'string' && x.source.toLowerCase().includes('github')
+              ? '开源项目'
+              : '技术文章',
+        })),
       history,
       origin: 'cloud',
       added: fromCommits ? count(date, 'count') : items.length,
       pending: fromCommits ? count(date, 'pending') : null,
+    };
+  }
+  // Only the public totals are parsed. Never render external HTML or account labels.
+  function publicCounts(html) {
+    const fields = new Map(
+      [
+        ...String(html).matchAll(
+          /<span class="kpi-label">([^<>]+)<\/span>\s*<span class="kpi-val">(\d+%?)<\/span>/g
+        ),
+      ].map((m) => [m[1], m[2]])
+    );
+    const total = Number(fields.get('监控源总数'));
+    const healthy = Number(fields.get('正常可用'));
+    const watch = Number(fields.get('快刷新 / 关注'));
+    const limited = Number(fields.get('限流 / 已耗尽'));
+    const weekly = fields.get('平均周剩余');
+    if (
+      ![total, healthy, watch, limited].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+      !total ||
+      healthy + watch + limited !== total
+    )
+      return {};
+    return {
+      accountCount: total,
+      warningCount: watch + limited,
+      limitedCount: limited,
+      weeklyRemaining: /^\d+%$/.test(weekly) && parseInt(weekly, 10) <= 100 ? parseInt(weekly, 10) : null,
     };
   }
   function quotaInfo(html, today) {
@@ -129,6 +171,7 @@
       updatedAt: m[1] + 'T' + m[2] + ':00+08:00',
       times: m[1] === today ? [m[2]] : [],
       publicOnly: true,
+      ...publicCounts(html),
     };
   }
   // The public sites document these planned slots. Actual events always need a source.
@@ -306,7 +349,7 @@
       } else if (id === 'quota') {
         if (src.warningCount > 0) {
           state = 'warning';
-          summary = src.warningCount + ' 个账号需留意';
+          summary = src.warningCount + ' 个来源需留意';
         } else if (updatedAt) summary = src.publicOnly ? '已读取公开快照' : '已取得额度快照';
         const age = Date.parse(now) - Date.parse(updatedAt);
         if ((age > 2 * 3600000 && now.slice(11, 16) >= '10:30') || age > 13 * 3600000) {
@@ -314,7 +357,7 @@
           summary = '额度快照已过期';
         }
         description = src.publicOnly
-          ? '只展示公开快照时间，不读取私人账户。'
+          ? '显示公开看板的统计，账号明细请在独立看板查看。'
           : '达到用量提醒线、来源异常或缺少有效余量时提示。';
         timeLabel = '额度快照';
       }

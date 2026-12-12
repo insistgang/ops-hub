@@ -16,9 +16,12 @@
   <link rel="stylesheet" href="weight-tracker/native-workspace.css?v=1.1.1">
   <link rel="stylesheet" href="finance/native-workspace.css?v=1.1.0">
   <link rel="stylesheet" href="css/site-styles.css?v=1.3.0">
-  <link rel="stylesheet" href="css/workbench.css?v=3.0.0">
-  <link rel="stylesheet" href="css/hub-reader.css?v=3.0.0">
-  <link rel="stylesheet" href="css/hub-runtime.css?v=3.0.0">
+  <link rel="stylesheet" href="css/workbench.css?v=3.1.0">
+  <link rel="stylesheet" href="css/hub-reader.css?v=3.1.0">
+  <link rel="stylesheet" href="css/hub-runtime.css?v=3.1.0">
+  <link rel="stylesheet" href="css/hub-sections.css?v=3.1.0">
+  <link rel="stylesheet" href="css/hub-native.css?v=3.1.0">
+  <link rel="stylesheet" href="css/hub-layout.css?v=3.1.0">
   <!-- Theme bootstrap: apply saved theme before first paint (anti-FOUC) -->
   <script>
     try { if (localStorage.getItem("ops_theme") === "light") document.documentElement.classList.remove("dark"); } catch (e) {}
@@ -78,7 +81,7 @@
     <button type="button" id="hub-shade" aria-label="关闭导航" tabindex="-1"></button>
     <aside id="hub-sidebar" aria-label="个人工作台">
       <div class="hub-brand-line">
-        <button class="hub-brand" data-hub-nav="today"><img src="favicon.svg" width="32" height="32" alt="">Ops Hub</button>
+        <button type="button" class="hub-brand" aria-label="OPS Hub 工作总台首页" data-hub-nav="today"><img src="favicon.svg" width="38" height="38" alt=""><span><b>OPS</b> Hub</span></button>
         <button class="hub-icon-btn hub-menu" id="hub-close-menu" aria-label="关闭导航"><i data-lucide="x"></i></button>
       </div>
       <nav id="hub-main-nav" aria-label="工作区切换"></nav>
@@ -87,7 +90,8 @@
     <div id="hub-bar">
       <div class="hub-crumb">
         <button class="hub-icon-btn hub-menu" type="button" id="hub-menu" aria-controls="hub-sidebar" aria-expanded="false" aria-label="打开工作区导航"><i data-lucide="menu"></i></button>
-        <span>个人工作台</span><i data-lucide="chevron-right"></i><strong id="hub-where">今天</strong>
+        <button type="button" class="hq-home-link" data-hub-nav="today" aria-label="返回 OPS 总台"><img alt="" src="favicon.svg" width="26" height="26"><span>OPS 总台</span></button>
+        <i data-lucide="chevron-right"></i><strong id="hub-where">今日概览</strong>
       </div>
       <div class="hub-tools">
         <button type="button" data-hub-action="search" class="hub-search" aria-label="搜索项目与功能"><i data-lucide="search"></i><span>搜索项目与功能</span><kbd>⌘ K</kbd></button>
@@ -95,6 +99,7 @@
         <button type="button" class="hub-icon-btn" data-hub-action="appearance" title="界面设置" aria-label="界面设置"><i data-lucide="sliders-horizontal"></i></button>
       </div>
     </div>
+    <nav id="hq-dock" aria-label="手机快捷导航"></nav>
     <dialog id="hub-modal" aria-labelledby="hub-modal-title">
       <div class="hub-modal-head"><h2 id="hub-modal-title"></h2><button type="button" class="hub-icon-btn" aria-label="关闭弹窗" data-hub-action="dismiss"><i data-lucide="x"></i></button></div>
       <div id="hub-modal-body"></div>
@@ -109,7 +114,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base font-extrabold tracking-tight text-white whitespace-nowrap">OPS-HUB</h1>
-            <span class="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-400 border border-indigo-800/50">v3.0.0</span>
+            <span class="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-400 border border-indigo-800/50">v3.1.0</span>
           </div>
           <p class="text-[11px] text-zinc-400 hidden sm:block">Leo 的数字化运营工作总台 // 设备分工与算力中枢</p>
         </div>
@@ -204,6 +209,8 @@
         <span>设备分工与算力总台</span>
       </button>
       <button data-ops-tab data-tab="tab-reader" class="tab-btn shrink-0">阅读与学习</button>
+      <button data-ops-tab data-tab="tab-directory" class="tab-btn shrink-0">全部项目</button>
+      <button data-ops-tab data-tab="tab-quota" class="tab-btn shrink-0">AI 额度</button>
       <button data-ops-tab data-tab="tab-runtime" class="tab-btn shrink-0">运行日历</button>
     </div>
 
@@ -253,12 +260,17 @@
 
     <!-- TAB CONTENTS -->
 
-    <section id="tab-today" data-ops-workspace class="tab-content today-home" aria-labelledby="today-title">
+    <section id="tab-today" data-ops-workspace class="tab-content today-home" aria-label="工作总台">
       <div id="hub-home" hidden>
-        <div class="hub-heading">
-          <div><h2>今天</h2><p id="hub-summary" role="status">正在核对今天的任务与内容…</p></div>
-          <div class="hub-date"><i data-lucide="calendar-days"></i><time id="hub-date"></time></div>
+        <div class="hq-overview">
+          <div class="hq-intro">
+            <div class="hq-date-row"><i data-lucide="calendar-days"></i><time id="hub-date"></time><span id="hq-mode"></span></div>
+            <h1 id="hub-summary" role="status">今日工作台</h1>
+            <div class="hq-hero-actions"><button type="button" data-hub-action="focus"><i data-lucide="plus"></i>添加重点</button><button type="button" data-hub-nav="plans">我的安排<i data-lucide="chevron-right"></i></button></div>
+          </div>
+          <button id="hq-pulse" data-hub-nav="runtime" type="button" aria-label="查看今天的运行日历">查看运行日历</button>
         </div>
+        <nav id="hq-shortcuts" aria-label="常用入口"></nav>
         <div id="hub-notice" role="status" hidden></div>
         <button type="button" id="hub-back" data-hub-action="back" hidden><i data-lucide="arrow-left"></i>返回今天</button>
         <div class="hub-desk">
@@ -267,12 +279,12 @@
         </div>
       </div>
       <div id="hub-plans">
-      <div class="today-intro"><div><p class="today-kicker">你的日常工作台</p><h2 id="today-title">今天，先做好一件事。</h2><p>把注意力留给真正重要的事，其他模块随时可以进入。</p></div><span id="today-date" class="today-date"></span></div>
+      <div class="today-intro"><div><p class="today-kicker">你的日常工作台</p><h2 id="today-title">我的安排</h2><p>先选好今天的重点，再安排日程。</p></div><span id="today-date" class="today-date"></span></div>
       <div class="today-grid">
         <div class="today-main">
         <section class="today-card today-focus" aria-labelledby="focus-title">
           <div class="today-card-heading"><div><p class="today-kicker">FOCUS</p><h3 id="focus-title">今天的重点</h3></div><span id="focus-count" class="today-chip">0 / 3</span></div>
-          <p class="today-muted">写下最多 3 件事，一次专注一件。内容只保存在当前浏览器。</p>
+          <p class="today-muted">最多 3 件，保存在当前浏览器。</p>
           <form id="focus-form" class="today-form"><label class="sr-only" for="focus-input">添加今天的重点</label><input id="focus-input" maxlength="120" placeholder="例如：完成论文的一小节" autocomplete="off"><button type="submit">添加</button></form>
           <p id="focus-feedback" class="today-feedback" role="status" aria-live="polite"></p>
           <ul id="focus-list" class="today-list" aria-label="今天的重点"></ul>
@@ -287,8 +299,8 @@
           </section>
         </section>
         <section class="today-card" id="knowledge-card" aria-labelledby="knowledge-title" hidden>
-          <div class="today-card-heading"><div><p class="today-kicker">KNOWLEDGE SYNC</p><h3 id="knowledge-title">个人计划 · 今日必做</h3></div><span id="knowledge-date" class="today-chip">—</span></div>
-          <p class="today-muted">只读同步自知识库 <code>01-Daily/今日计划</code>，不会回写知识库。</p>
+          <div class="today-card-heading"><div><p class="today-kicker">KNOWLEDGE SYNC</p><h3 id="knowledge-title">个人计划</h3></div><span id="knowledge-date" class="today-chip">—</span></div>
+          <p class="today-muted">来自个人计划，仅供查看。</p>
           <p id="knowledge-direction" class="today-muted knowledge-direction" hidden></p>
           <p id="knowledge-capacity" class="today-muted knowledge-capacity" hidden></p>
           <div id="knowledge-wip" class="knowledge-wip" hidden>
@@ -308,7 +320,7 @@
         <ul id="vita-today-todos" class="vita-summary-todos" aria-label="今日日程待办"></ul>
         <p id="vita-today-empty" class="today-empty">正在读取日程记录。</p>
         <p id="vita-today-feedback" class="today-feedback" role="status" aria-live="polite"></p>
-        <div class="vita-summary-actions"><button type="button" data-vita-view="dailyPlan">安排今天的日程 →</button><button type="button" data-vita-view="energyOverview">记录与回看精力 →</button></div>
+        <div class="vita-summary-actions"><button type="button" data-vita-view="dailyPlan">安排今天的日程</button><button type="button" data-vita-view="energyOverview">查看精力记录</button></div>
       </section>
         <section class="today-card today-life" aria-labelledby="today-body-title">
           <div class="today-card-heading"><div><p class="today-kicker">BODY & ROUTINE</p><h3 id="today-body-title">体重记录</h3></div><span id="today-weight-status" class="today-muted">正在读取</span></div>
@@ -338,6 +350,8 @@
       </div>
     </section>
 
+    <section id="tab-directory" data-ops-workspace class="tab-content hidden" aria-label="全部项目"></section>
+    <section id="tab-quota" data-ops-workspace class="tab-content hidden" aria-label="AI 额度监控"></section>
     <section id="tab-reader" data-ops-workspace class="tab-content hidden" aria-label="阅读与学习"></section>
     <section id="tab-runtime" data-ops-workspace class="tab-content hidden" aria-label="运行日历"></section>
 
@@ -649,22 +663,25 @@
   <script src="js/vitaflow-public.js?v=1.2.0"></script>
   <script src="weight-tracker/native-workspace.js?v=1.0.2"></script>
   <script src="finance/native-workspace.js?v=1.2.0"></script>
-  <script src="js/compute.js?v=1.1.0"></script>
-  <script src="js/app.js?v=2.0.1"></script>
+  <script src="js/compute.js?v=3.1.0"></script>
+  <script src="js/app.js?v=3.1.0"></script>
   <script src="js/today.js?v=1.1.0"></script>
   <script src="js/vitaflow-today.js?v=1.0.1"></script>
   <script src="js/life-today.js?v=1.0.2"></script>
   <script src="js/knowledge-today.js?v=1.3.0"></script>
-  <script src="js/knowledge-projects.js?v=1.2.0"></script>
+  <script src="js/knowledge-projects.js?v=3.1.0"></script>
   <script src="js/knowledge-finance.js?v=1.1.0"></script>
   <script src="data/public/energy.js?v=1.0.0"></script>
   <script src="js/knowledge-energy.js?v=1.4.0"></script>
   <script src="data/public/diary-todos.js?v=1.0.0"></script>
   <script src="js/diary-todos.js?v=1.1.0"></script>
-  <script src="js/hub-data.js?v=3.0.0"></script>
-  <script src="js/hub-reader.js?v=3.0.0"></script>
-  <script src="js/hub-runtime.js?v=3.0.0"></script>
-  <script src="js/workbench.js?v=3.0.0"></script>
+  <script src="js/hub-data.js?v=3.1.0"></script>
+  <script src="js/hub-reader.js?v=3.1.0"></script>
+  <script src="js/hub-runtime.js?v=3.1.0"></script>
+  <script src="js/hub-overview.js?v=3.1.0"></script>
+  <script src="js/workbench.js?v=3.1.0"></script>
+  <script src="js/hub-sections.js?v=3.1.0"></script>
+  <script src="js/hub-native.js?v=3.1.0"></script>
   <!-- app.js self-boots via its own readyState check; no manual boot() call here -->
 </body>
 </html>

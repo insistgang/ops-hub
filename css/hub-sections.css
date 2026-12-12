@@ -1,0 +1,439 @@
+/* The four supporting workspaces share the host's colour tokens. */
+.hub-sections {
+  color: var(--hub-text);
+  font:
+    15px/1.65 -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  min-width: 0;
+}
+.hub-sections *,
+.hub-sections *::before,
+.hub-sections *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.hub-sections [hidden] {
+  display: none !important;
+}
+.hub-sections :is(p, ul, td, th, input, summary) {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.hub-sections :is(p, span, h4, li, td, code) {
+  overflow-wrap: anywhere;
+}
+.hub-sections .glass-panel {
+  background: var(--hub-surface) !important;
+  border: 1px solid var(--hub-border) !important;
+  box-shadow: none !important;
+  border-radius: 12px;
+}
+.hub-sections :is(.text-white, .text-slate-100, .text-slate-200, .text-slate-300) {
+  color: var(--hub-text) !important;
+}
+.hub-sections :is(.text-zinc-400, .text-zinc-500, .text-slate-400) {
+  color: var(--hub-muted) !important;
+}
+.hub-sections [class*='bg-zinc-'] {
+  background-color: var(--hub-soft) !important;
+}
+.hub-sections :is(.text-indigo-300, .text-indigo-400) {
+  color: var(--hub-accent) !important;
+}
+.hub-sections > .hub-section-heading {
+  margin-bottom: 26px;
+}
+.hub-sections > .hub-section-heading h3,
+.hub-sections .hub-section-title {
+  font-size: 30px !important;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.04em;
+  margin: 0 0 10px;
+  color: var(--hub-text) !important;
+}
+.hub-section-heading > p,
+.hub-section-heading > div > p {
+  max-width: 720px;
+  color: var(--hub-muted) !important;
+}
+.hub-section-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  margin-bottom: 8px;
+  border-top: 1px solid var(--hub-border);
+}
+.hub-section-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 300px;
+  max-width: 570px;
+  color: var(--hub-muted);
+}
+.hub-section-search input {
+  width: 100%;
+  height: 44px;
+  padding: 10px 14px;
+  background: var(--hub-soft);
+  border: 1px solid var(--hub-border);
+  border-radius: 8px;
+  color: var(--hub-text);
+  outline: none;
+}
+.hub-section-search input:focus {
+  border-color: var(--hub-accent);
+  box-shadow: 0 0 0 2px var(--hub-tint);
+}
+.hub-section-result {
+  color: var(--hub-muted);
+  font-size: 14px;
+  margin-left: auto;
+}
+.hub-section-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 20px 0;
+  border-top: 1px solid var(--hub-border);
+  margin-top: 20px;
+}
+.hub-sections :is(.hub-section-pager, .hub-section-modes) button {
+  min-height: 40px;
+  padding: 8px 14px;
+  background: var(--hub-surface);
+  color: var(--hub-text);
+  border: 1px solid var(--hub-border);
+  border-radius: 7px;
+  font-size: 14px;
+}
+.hub-sections button:focus-visible,
+.hub-sections summary:focus-visible {
+  outline: 2px solid var(--hub-accent);
+  outline-offset: 3px;
+}
+.hub-section-pager button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.hub-section-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hub-sections .hub-section-modes [aria-pressed='true'] {
+  background: var(--hub-tint);
+  border-color: var(--hub-accent);
+  color: var(--hub-accent);
+}
+#tab-career.hub-sections > .hub-section-heading {
+  display: block;
+}
+#tab-career .career-filter-btn {
+  min-height: 40px;
+  font-size: 14px;
+  padding: 8px 13px;
+  color: var(--hub-muted);
+}
+#tab-career .career-filter-btn[aria-pressed='true'] {
+  background: var(--hub-tint) !important;
+  color: var(--hub-accent) !important;
+}
+#tab-career .hub-career-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: transparent !important;
+  border: 0;
+  padding: 12px 0 0;
+  overflow: visible;
+}
+#career-records-list {
+  display: grid;
+  gap: 0;
+}
+#career-records-list > .glass-panel {
+  margin: 0;
+  padding: 20px 0;
+  border-width: 0 0 1px !important;
+  border-radius: 0;
+}
+#career-records-list .hub-career-main {
+  flex: 1;
+}
+#career-records-list h4 {
+  font-size: 17px;
+}
+#career-records-list .hub-career-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 5px;
+}
+.hub-record-detail {
+  margin-top: 12px;
+  color: var(--hub-muted);
+}
+.hub-record-detail summary {
+  cursor: pointer;
+  color: var(--hub-accent);
+  font-weight: 500;
+}
+.hub-record-detail p {
+  margin-top: 10px;
+  white-space: pre-wrap;
+}
+.hub-record-detail code {
+  font-size: 13px;
+}
+#tab-projects[data-project-view='radar'] #knowledge-projects,
+#tab-projects[data-project-view='ledger'] #projects-radar-list {
+  display: none !important;
+}
+#tab-projects[data-project-view='ledger'] #knowledge-projects {
+  margin-top: 8px;
+}
+#projects-radar-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#projects-radar-list > .glass-panel {
+  padding: 22px;
+}
+#projects-radar-list h4 {
+  font-size: 19px;
+  margin: 12px 0 4px;
+}
+#projects-radar-list > .glass-panel > div > .bg-zinc-900\/80 {
+  font-size: 14px;
+  line-height: 1.65;
+}
+#projects-radar-list .hub-project-action {
+  border-top: 1px solid var(--hub-border);
+  padding-top: 14px;
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--hub-text);
+}
+#projects-radar-list .hub-project-action > span {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12px;
+  color: var(--hub-muted);
+}
+#knowledge-projects-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 28px;
+}
+#knowledge-projects-list > .glass-panel {
+  padding: 20px 0;
+  border-width: 0 0 1px !important;
+  border-radius: 0;
+}
+#knowledge-projects-list .hub-ledger-summary {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--hub-text);
+  cursor: pointer;
+}
+#knowledge-projects > div > div > p {
+  max-width: 700px;
+}
+.hub-section-empty {
+  padding: 28px 0;
+  color: var(--hub-muted);
+}
+#tab-memory.hub-sections > .hub-section-heading {
+  margin-bottom: 22px;
+}
+#tab-memory.hub-sections > p {
+  margin-top: 0;
+}
+#tab-memory .hub-memory-reference {
+  border: 1px solid var(--hub-border);
+  border-radius: 12px;
+  padding: 18px 22px;
+  margin-top: 26px;
+}
+.hub-memory-reference > summary {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--hub-text);
+  cursor: pointer;
+}
+.hub-memory-reference > div {
+  margin-top: 22px;
+}
+#tab-memory #daily-checks-container {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#daily-checks-container button {
+  min-height: 92px;
+  padding: 16px;
+  background: var(--hub-soft);
+  border-color: var(--hub-border);
+}
+#daily-checks-container button[aria-pressed='true'] {
+  background: var(--hub-tint);
+  border-color: var(--hub-accent);
+}
+#daily-checks-container p {
+  font-size: 14px;
+}
+#tab-compute > .hub-router {
+  background: var(--hub-surface) !important;
+  padding: 24px;
+}
+#task-route-input {
+  height: 48px;
+  background: var(--hub-soft) !important;
+  color: var(--hub-text) !important;
+  font-size: 14px;
+  border-color: var(--hub-border) !important;
+}
+#tab-compute [data-route-preset] {
+  font-size: 14px;
+  min-height: 38px;
+  font-family: inherit;
+  background: var(--hub-soft);
+  color: var(--hub-text);
+  border-color: var(--hub-border);
+}
+#tab-compute #task-route-result {
+  background: var(--hub-tint) !important;
+  border-color: var(--hub-border);
+}
+#tab-compute .hub-device-title {
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+#device-allocation-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#device-allocation-cards .glass-panel {
+  padding: 20px;
+}
+#device-allocation-cards h4 {
+  font-size: 19px;
+}
+#device-allocation-cards .hub-device-role {
+  font-size: 15px;
+  margin: 12px 0;
+  color: var(--hub-accent);
+}
+#device-allocation-cards .hub-record-detail {
+  padding-top: 12px;
+  border-top: 1px solid var(--hub-border);
+}
+#device-allocation-cards ul {
+  padding-left: 18px;
+  list-style: disc;
+}
+#device-allocation-cards li {
+  margin-bottom: 8px;
+}
+.hub-compute-more {
+  padding: 20px 0;
+  border-top: 1px solid var(--hub-border);
+}
+.hub-compute-more > summary {
+  font-size: 18px;
+  cursor: pointer;
+  color: var(--hub-text);
+  font-weight: 600;
+}
+.hub-compute-more > div {
+  margin-top: 18px;
+}
+@media (max-width: 800px) {
+  #device-allocation-cards {
+    grid-template-columns: 1fr;
+  }
+  #tab-compute .hub-router {
+    padding: 18px;
+  }
+}
+@media (max-width: 600px) {
+  .hub-sections .hub-section-title,
+  .hub-sections > .hub-section-heading h3 {
+    font-size: 29px !important;
+  }
+  .hub-section-tools {
+    align-items: stretch;
+    gap: 10px;
+  }
+  .hub-section-search {
+    flex-basis: 100%;
+  }
+  .hub-section-result {
+    margin-left: 0;
+  }
+  #projects-radar-list,
+  #knowledge-projects-list {
+    grid-template-columns: 1fr;
+  }
+  #projects-radar-list > .glass-panel {
+    padding: 18px;
+  }
+  #tab-memory #daily-checks-container {
+    grid-template-columns: 1fr;
+  }
+  #tab-memory #daily-checks-container button {
+    min-height: 80px;
+  }
+  #tab-memory #daily-checks-date {
+    white-space: nowrap;
+    padding: 4px;
+    font-size: 12px;
+  }
+  #tab-memory > .glass-panel > .flex {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  #tab-memory .hub-memory-reference {
+    padding: 16px;
+  }
+  #tab-compute .hub-workflows table,
+  #tab-compute .hub-workflows tbody,
+  #tab-compute .hub-workflows tr,
+  #tab-compute .hub-workflows td {
+    display: block;
+    width: 100%;
+  }
+  #tab-compute .hub-workflows thead {
+    display: none;
+  }
+  #tab-compute .hub-workflows tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--hub-border);
+  }
+  #tab-compute .hub-workflows td {
+    padding: 6px 0;
+    white-space: normal;
+    background: transparent;
+  }
+  #tab-compute .hub-workflows td::before {
+    display: inline-block;
+    min-width: 5em;
+    color: var(--hub-muted);
+    font-size: 12px;
+  }
+  #tab-compute .hub-workflows td:nth-child(2)::before {
+    content: 'Mac';
+  }
+  #tab-compute .hub-workflows td:nth-child(3)::before {
+    content: 'Windows';
+  }
+  #tab-compute .hub-workflows td:nth-child(4)::before {
+    content: '协作方式';
+  }
+}

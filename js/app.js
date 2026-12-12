@@ -501,33 +501,22 @@ function renderCareerPipeline() {
       : "";
 
     const card = document.createElement("div");
-    card.className = "glass-panel p-4 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4";
+    card.className = "glass-panel hub-career-record flex gap-4";
     card.innerHTML = `
-      <div class="flex items-start gap-3.5">
-        <div class="w-10 h-10 rounded-lg bg-zinc-800/80 border border-zinc-700 flex items-center justify-center shrink-0 text-indigo-400 font-bold">
-          ${esc((r.company || "").substring(0, 2))}
+      <div class="hub-career-main">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h4 class="font-bold text-slate-100">${esc(r.company)}</h4>
+          <span class="px-2 py-0.5 rounded text-xs border font-medium ${statusClass}">${esc(st)}</span>
+          ${priorityBadge}
         </div>
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h4 class="font-bold text-slate-100">${esc(r.company)}</h4>
-            <span class="px-2 py-0.5 rounded text-xs border font-medium ${statusClass}">${esc(st)}</span>
-            ${priorityBadge}
-          </div>
-          <p class="text-xs text-slate-400 mt-1 flex items-center gap-2">
-            <span class="text-indigo-300 font-medium">${esc(r.position)}</span>
-            <span>·</span>
-            <span>更新于 ${esc(r.apply_date || "-")}</span>
-          </p>
-          ${r.notes ? `<p class="text-xs text-slate-400/90 mt-2 bg-zinc-900/60 p-2 rounded-lg border border-zinc-800 font-mono">${esc(r.notes)}</p>` : ""}
-        </div>
-      </div>
-      <div class="flex items-center gap-2 self-end md:self-center shrink-0">
-        ${r.resume_file ? `
-          <div class="text-[11px] font-mono text-zinc-400 bg-zinc-900 px-2.5 py-1.5 rounded-md border border-zinc-800 flex items-center gap-1.5">
-            <i data-lucide="file-text" class="w-3.5 h-3.5 text-indigo-400"></i>
-            <span>${esc(r.resume_file)}</span>
-          </div>
-        ` : ""}
+        <p class="hub-career-meta text-slate-400">
+          <span class="text-indigo-300 font-medium">${esc(r.position)}</span>
+          <span>更新于 ${esc(r.apply_date || "-")}</span>
+        </p>
+        ${r.notes || r.resume_file ? `<details class="hub-record-detail"><summary>备注与投递材料</summary>
+          ${r.notes ? `<p>${esc(r.notes)}</p>` : ""}
+          ${r.resume_file ? `<p>简历文件：<code>${esc(r.resume_file)}</code></p>` : ""}
+        </details>` : ""}
       </div>
     `;
     container.appendChild(card);
@@ -606,19 +595,15 @@ function renderProjectsRadar() {
           <h4 class="text-base font-bold text-slate-100 mt-1">${esc(p.name)}</h4>
           <p class="text-xs text-indigo-300 font-mono mt-1">${esc(p.tech_stack)}</p>
 
-          <div class="my-3 py-2 px-3 bg-zinc-950/60 rounded-lg border border-zinc-800/80 text-xs font-mono text-slate-400">
-            <div class="flex items-center justify-between text-[11px] ${stale ? "text-amber-400" : "text-zinc-500"} mb-1">
-              <span>${hasActivity ? "快照中的工程活动" : "工程路径或活动待核对"}</span>
-              <span>${esc(p.commit_time || "-")}${esc(staleNote)}</span>
-            </div>
-            <div class="text-slate-300 truncate">
-              ${hasActivity ? `<span class="text-indigo-400 font-semibold">[${esc(p.commit_hash)}]</span> ${esc(p.commit_msg || "")}` : esc(p.commit_msg || "尚无工程活动记录")}
-            </div>
+          <div class="hub-project-action">
+            <span>下一步行动</span>${esc(p.next_action || "尚未登记下一步")}
           </div>
-
-          <div class="bg-zinc-900/80 p-2.5 rounded-lg border border-zinc-800 text-xs text-slate-300 mt-2">
-            <span class="text-indigo-400 font-semibold">下一步行动：</span>${esc(p.next_action)}
-          </div>
+          <details class="hub-record-detail">
+            <summary>${hasActivity ? "查看工程活动" : "查看工程核对信息"}${stale ? ` · ${staleDays} 天无提交` : ""}</summary>
+            <p>项目状态：${esc(p.status || "尚未登记")}</p>
+            <p>${esc(p.commit_time || "时间未记录")}${esc(staleNote)}</p>
+            <p>${hasActivity ? `<code>${esc(p.commit_hash)}</code> ` : ""}${esc(p.commit_msg || "尚无工程活动记录")}</p>
+          </details>
         </div>
       `;
     }

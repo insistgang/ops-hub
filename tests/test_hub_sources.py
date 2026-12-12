@@ -254,6 +254,7 @@ class SourcesTest(unittest.TestCase):
             result = hub.collect_sources(self.root, online=False)['quota']
         self.assertEqual(result['accountCount'], 3)
         self.assertEqual(result['warningCount'], 2)
+        self.assertEqual(result['weeklyRemaining'], 10)
         self.assertEqual(result['times'], ['01:30'])
         self.assertEqual(result['date'], '2026-12-12')
         self.assertIn('缺少', result['error'])

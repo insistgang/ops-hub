@@ -113,6 +113,17 @@
   function empty(title, description) {
     return add(element('div', 'hub-reader-empty'), element('h3', '', title), element('p', '', description));
   }
+  function paginate(container, total, page, select, size = 5) {
+    const pages = Math.ceil(total / size);
+    container.replaceChildren();
+    container.hidden = pages < 2;
+    if (pages < 2) return;
+    const prev = button('← 上一页', () => select(page - 1));
+    const next = button('下一页 →', () => select(page + 1));
+    prev.disabled = page === 0;
+    next.disabled = page >= pages - 1;
+    add(container, prev, element('span', 'hub-reader-meta', page + 1 + ' / ' + pages), next);
+  }
   function loadState() {
     const state = { learned: [], reading: [], cursor: null, blocked: false, notice: '' };
     try {
@@ -179,11 +190,27 @@
         pendingOnly: false,
         wordId: '',
         edition: '',
+        newsPage: 0,
+        knowledgePage: 0,
+        expanded: new Set(),
       };
       views.set(container, view);
     }
     if (['english', 'news', 'knowledge'].includes(section)) view.section = section;
-    view.data = record(rawData);
+    const sources = record(rawData);
+    const publicItems = list(sources.knowledge?.publicReading);
+    view.data =
+      sources.news?.private && publicItems.length
+        ? {
+            ...sources,
+            news: {
+              publicReading: true,
+              date: sources.knowledge.date,
+              updatedAt: sources.knowledge.updatedAt,
+              items: publicItems,
+            },
+          }
+        : sources;
     paint(container, view);
   }
   function paint(container, view) {
@@ -213,7 +240,7 @@
     const nav = element('nav', 'hub-reader-nav');
     nav.setAttribute('aria-label', '阅读与学习目录');
     [
-      ['english', '今日读本'],
+      ['english', '六级英语'],
       ['news', 'AI 资讯'],
       ['knowledge', 'AI 知识库'],
     ].forEach(([key, label]) => {
@@ -221,6 +248,10 @@
         label,
         () => {
           view.section = key;
+          if (typeof global.dispatchEvent === 'function' && typeof global.CustomEvent === 'function')
+            global.dispatchEvent(
+              new global.CustomEvent('ops-reader-section-change', { detail: { section: key } })
+            );
           redraw();
           const active = container.querySelector('[data-reader-section="' + key + '"]');
           if (active) active.focus();
@@ -229,35 +260,40 @@
       );
       node.dataset.readerSection = key;
       node.setAttribute('aria-pressed', String(view.section === key));
+      node.addEventListener('keydown', (event) => {
+        const keys = ['english', 'news', 'knowledge'];
+        let next = keys.indexOf(key);
+        if (event.key === 'ArrowRight') next = (next + 1) % keys.length;
+        else if (event.key === 'ArrowLeft') next = (next + keys.length - 1) % keys.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = keys.length - 1;
+        else return;
+        event.preventDefault();
+        container.querySelector('[data-reader-section="' + keys[next] + '"]').click();
+      });
       nav.appendChild(node);
     });
-    const headings = { english: '今日读本', news: 'AI 资讯', knowledge: 'AI 技术知识库' };
+    const headings = { english: '六级英语', news: 'AI 资讯', knowledge: 'AI 知识库' };
     const opener = add(
       element('header', 'hub-reader-opener'),
       add(
         element('div'),
-        element('p', 'hub-reader-kicker', '阅读与学习'),
         element('h2', '', headings[view.section]),
         element(
           'p',
           'hub-reader-intro',
           {
-            english: '看图回忆词义，翻开释义和例句。',
-            news: '筛选主题，把想细读的内容加入待读。',
-            knowledge: '查看最新收录和待审记录，追溯原始来源。',
+            english: words.length
+              ? `本期共 ${words.length} 个单词，翻看释义与例句，标记已学内容。`
+              : '词表暂不可用，可打开六级原站。',
+            news: news.publicReading
+              ? '以下是 AI 技术知识库最近的公开文章。私人日报只在本机显示。'
+              : '筛选主题，把想细读的内容加入待读。',
+            knowledge: '查看新收录的技术文章和最近七天的入库记录。',
           }[view.section]
         )
       )
     );
-    const totals = element('div', 'hub-reader-totals');
-    [
-      ['词卡', words.length || '—'],
-      ['资讯', news.private ? '—' : articles.length],
-      ['收录', count(knowledge.added) ?? (entries.length || '—')],
-    ].forEach(([label, value]) =>
-      add(totals, add(element('span'), element('b', '', value), element('small', '', label)))
-    );
-    opener.appendChild(totals);
     add(root, nav, opener, status);
 
     const hero = element('section', 'hub-reader-hero');
@@ -278,7 +314,7 @@
       imageLink.setAttribute('aria-label', '在新窗口查看完整英语图记');
       const img = element('img');
       img.src = imageUrl;
-      img.alt = '本期英语单词完整图记，释义以右侧词表为准';
+      img.alt = '本期英语单词完整图记，释义以练习词卡为准';
       img.loading = 'lazy';
       img.addEventListener(
         'error',
@@ -290,7 +326,7 @@
       );
       add(imageLink, img, element('span', 'hub-reader-enlarge', '展开原图 ↗'));
       visual.appendChild(imageLink);
-    } else visual.appendChild(empty('本期图记尚未载入', '有词表时仍可使用右侧词卡练习。'));
+    } else visual.appendChild(empty('本期图记尚未载入', '有词表时仍可使用词卡练习。'));
     add(visual, element('figcaption', 'hub-reader-meta', stamp(english, '内容日期')));
     if (text(english.error)) visual.appendChild(element('p', 'hub-reader-boundary', text(english.error)));
     const study = element('div', 'hub-reader-study');
@@ -310,7 +346,7 @@
       study.appendChild(empty('本期词表尚未载入', '请刷新工作台获取内容，或前往六级原站学习。'));
     else {
       const fraction = element('span', 'hub-reader-meta');
-      add(study, add(element('div', 'hub-reader-section-head'), element('h3', '', '随手学一个'), fraction));
+      add(study, add(element('div', 'hub-reader-section-head'), element('h3', '', '单词练习'), fraction));
       const content = element('div', 'hub-reader-word-content');
       content.setAttribute('aria-live', 'polite');
       const word = element('h4', 'hub-reader-word'),
@@ -331,7 +367,7 @@
         },
         'hub-reader-meaning'
       );
-      add(content, word, phonetic, definition, example, meaning);
+      add(content, word, phonetic, definition, meaning);
       const learned = button(
         '',
         () => {
@@ -377,14 +413,15 @@
       }
       const prev = button('←', () => move(-1), 'hub-reader-arrow');
       prev.setAttribute('aria-label', '上一个单词');
-      const next = button('→', () => move(1), 'hub-reader-arrow');
+      const next = button('下一个 →', () => move(1), 'hub-reader-arrow hub-reader-next');
       next.setAttribute('aria-label', '下一个单词');
       prev.disabled = next.disabled = words.length < 2;
       add(
         study,
         content,
         add(element('div', 'hub-reader-word-controls'), prev, learned, next),
-        add(element('div', 'hub-reader-progress'), progress, meter)
+        add(element('div', 'hub-reader-progress'), progress, meter),
+        example
       );
       updateWord();
     }
@@ -392,32 +429,37 @@
       study,
       element('p', 'hub-reader-boundary', '工作台独立本机练习，成功保存后可恢复；不覆盖六级原站学习记录。')
     );
-    add(hero, visual, study);
+    add(hero, study, visual);
     root.appendChild(hero);
 
     const reading = element('div', 'hub-reader-reading');
+    reading.hidden = view.section === 'english';
     const newsPanel = element('section', 'hub-reader-news');
-    newsPanel.hidden = view.section === 'knowledge';
+    newsPanel.hidden = view.section !== 'news';
     const articleCount = element('span', 'hub-reader-meta', articles.length + ' 条');
     add(
       newsPanel,
-      add(element('div', 'hub-reader-section-head'), element('h3', '', 'AI 资讯'), articleCount),
-      element('p', 'hub-reader-meta', stamp(news, '内容日期'))
+      add(
+        element('div', 'hub-reader-section-head'),
+        element('p', 'hub-reader-meta', stamp(news, '内容日期')),
+        articleCount
+      )
     );
     if (text(news.error)) newsPanel.appendChild(element('p', 'hub-reader-boundary', text(news.error)));
     const categories = [...new Set(articles.map((item) => text(item.category) || '未分类'))];
-    if (!categories.includes(view.category)) view.category = '';
+    if (!categories.includes(view.category) || categories.length < 2) view.category = '';
     const filters = element('div', 'hub-reader-filters');
     filters.setAttribute('role', 'group');
     filters.setAttribute('aria-label', '资讯分类筛选');
     const feed = element('div', 'hub-reader-feed');
     const filterButtons = [];
-    ['', ...categories].forEach((category) => {
+    ['', ...(categories.length > 1 ? categories : [])].forEach((category) => {
       const total = category
         ? articles.filter((item) => (text(item.category) || '未分类') === category).length
         : articles.length;
       const node = button((category || '全部') + ' ' + total, () => {
         view.category = category;
+        view.newsPage = 0;
         updateFeed();
       });
       filterButtons.push([category, node]);
@@ -425,12 +467,26 @@
     });
     const pending = button('只看待读', () => {
       view.pendingOnly = !view.pendingOnly;
+      view.newsPage = 0;
       updateFeed();
     });
     pending.className += ' hub-reader-pending';
     filters.appendChild(pending);
+    const newsPages = element('div', 'hub-reader-pagination');
     function articleId(item) {
       return hash(safeLink(item.url) || [text(item.title), text(item.source), day(news.date)].join('\u001f'));
+    }
+    // Show expansion only if the two-line preview really cuts off text in this viewport.
+    function updateClamps() {
+      if (!feed.isConnected || !feed.clientWidth) return;
+      for (const row of feed.querySelectorAll('.hub-reader-article')) {
+        const summary = row.querySelector('.hub-reader-summary');
+        const toggle = row.querySelector('.hub-reader-expand');
+        if (summary && toggle)
+          toggle.hidden =
+            toggle.getAttribute('aria-expanded') !== 'true' &&
+            summary.scrollHeight <= summary.clientHeight + 1;
+      }
     }
     function updateFeed() {
       filterButtons.forEach(([category, node]) =>
@@ -455,13 +511,18 @@
                 : '请刷新工作台，稍后再来读一读。'
           )
         );
-      filtered.forEach((item, index) => {
+      view.newsPage = Math.min(view.newsPage, Math.max(0, Math.ceil(filtered.length / 5) - 1));
+      filtered.slice(view.newsPage * 5, (view.newsPage + 1) * 5).forEach((item, index) => {
         const article = element('article', 'hub-reader-article');
         const url = safeLink(item.url);
         const meta = [text(item.category) || '未分类', text(item.source)].filter(Boolean).join(' · ');
         add(
           article,
-          element('p', 'hub-reader-article-meta', String(index + 1).padStart(2, '0') + ' / ' + meta),
+          element(
+            'p',
+            'hub-reader-article-meta',
+            String(view.newsPage * 5 + index + 1).padStart(2, '0') + ' / ' + meta
+          ),
           element('h4', '', text(item.title))
         );
         const summary = element(
@@ -488,27 +549,50 @@
           mark.setAttribute('aria-pressed', String(selected));
         }
         updateMark();
-        const actions = add(element('div', 'hub-reader-article-actions'), mark);
+        const expand = button(
+          '',
+          () => {
+            if (view.expanded.has(id)) view.expanded.delete(id);
+            else view.expanded.add(id);
+            updateExpansion();
+          },
+          'hub-reader-expand'
+        );
+        function updateExpansion() {
+          const expanded = view.expanded.has(id);
+          summary.className = 'hub-reader-summary' + (expanded ? ' hub-reader-summary--expanded' : '');
+          expand.textContent = expanded ? '收起摘要 ↑' : '展开摘要 ↓';
+          expand.setAttribute('aria-expanded', String(expanded));
+        }
+        updateExpansion();
+        const actions = add(element('div', 'hub-reader-article-actions'), expand, mark);
         actions.appendChild(
           url ? link('阅读原文 ↗', url) : element('span', 'hub-reader-meta', '原始链接未提供或不可用')
         );
         add(article, summary, actions);
         feed.appendChild(article);
       });
+      global.requestAnimationFrame?.(updateClamps);
+      paginate(newsPages, filtered.length, view.newsPage, (page) => {
+        view.newsPage = page;
+        updateFeed();
+      });
     }
     add(
       newsPanel,
       filters,
       feed,
+      newsPages,
       element('p', 'hub-reader-boundary', '待读仅保存在当前浏览器，保存文章标识，不缓存正文。')
     );
     updateFeed();
     const knowledgePanel = element('section', 'hub-reader-knowledge');
+    knowledgePanel.hidden = view.section !== 'knowledge';
     add(
       knowledgePanel,
       add(
         element('div', 'hub-reader-section-head'),
-        element('h3', '', 'AI 知识库'),
+        element('h3', '', '收录概览'),
         link('进入知识库 ↗', sites.knowledge)
       )
     );
@@ -522,7 +606,20 @@
         add(element('div'), element('b', '', value === null ? '—' : value), element('span', '', label))
       )
     );
-    knowledgePanel.appendChild(stats);
+    const overview = element('div', 'hub-reader-knowledge-overview');
+    const metadata = element('div', 'hub-reader-knowledge-metadata');
+    metadata.appendChild(stats);
+    if (count(knowledge.pending) > 0 && knowledge.origin !== 'local') {
+      metadata.appendChild(
+        link(
+          '查看待审记录 ↗',
+          'https://github.com/insistgang/ai-knowledge-base/tree/main/knowledge/pending_review',
+          'hub-reader-review-link'
+        )
+      );
+    }
+    overview.appendChild(metadata);
+    knowledgePanel.appendChild(overview);
     const dates = element('div', 'hub-reader-dates');
     const localOrigin = knowledge.origin === 'local';
     add(
@@ -544,7 +641,7 @@
       dates.appendChild(
         element('p', 'hub-reader-date-warning', '本机副本日期晚于云端快照，当前无法判定同步状态。')
       );
-    knowledgePanel.appendChild(dates);
+    metadata.appendChild(dates);
     if (!entries.length)
       knowledgePanel.appendChild(
         empty(
@@ -554,20 +651,10 @@
             : '此处只读展示知识库快照，最新内容可前往知识库查看。'
         )
       );
-    entries.forEach((item) => {
-      const entry = element('article', 'hub-reader-entry');
-      add(
-        entry,
-        element('h4', '', text(item.title)),
-        element('p', '', text(item.summary) || '本条收录未提供摘要。')
-      );
-      const url = safeLink(item.url);
-      add(entry, url ? link('打开原始来源 ↗', url) : link('到知识库查阅 ↗', sites.knowledge));
-      knowledgePanel.appendChild(entry);
-    });
     const history = list(knowledge.history)
       .map(record)
       .filter((item) => day(item.date) && count(item.count) !== null)
+      .sort((a, b) => a.date.localeCompare(b.date))
       .slice(-7);
     if (history.length) {
       const chart = element('div', 'hub-reader-history');
@@ -589,16 +676,66 @@
         );
         bars.appendChild(column);
       });
-      add(chart, element('p', 'hub-reader-meta', '最近入库记录 · 篇'), bars);
-      knowledgePanel.appendChild(chart);
+      add(
+        chart,
+        element('h4', 'hub-reader-chart-title', '最近入库记录'),
+        element('p', 'hub-reader-meta', history[0].date + ' — ' + history[history.length - 1].date + ' · 篇'),
+        bars
+      );
+      overview.appendChild(chart);
+    } else {
+      overview.appendChild(
+        add(
+          element('div', 'hub-reader-history'),
+          element('h4', 'hub-reader-chart-title', '最近入库记录'),
+          element('p', 'hub-reader-meta', '暂无可用记录')
+        )
+      );
     }
+    const entryList = element('div', 'hub-reader-entries');
+    const knowledgePages = element('div', 'hub-reader-pagination');
+    function updateEntries() {
+      entryList.replaceChildren();
+      view.knowledgePage = Math.min(view.knowledgePage, Math.max(0, Math.ceil(entries.length / 6) - 1));
+      entries.slice(view.knowledgePage * 6, (view.knowledgePage + 1) * 6).forEach((item) => {
+        const entry = element('article', 'hub-reader-entry');
+        const url = safeLink(item.url);
+        let source = text(item.source);
+        if (!source && url) source = new URL(url).hostname;
+        add(
+          entry,
+          element('p', 'hub-reader-article-meta', source || '来源未提供'),
+          element('h4', '', text(item.title)),
+          element('p', '', text(item.summary) || '本条收录未提供摘要。')
+        );
+        add(entry, url ? link('打开原始来源 ↗', url) : link('到知识库查阅 ↗', sites.knowledge));
+        entryList.appendChild(entry);
+      });
+      paginate(
+        knowledgePages,
+        entries.length,
+        view.knowledgePage,
+        (page) => {
+          view.knowledgePage = page;
+          updateEntries();
+        },
+        6
+      );
+    }
+    add(knowledgePanel, entryList, knowledgePages);
+    updateEntries();
     add(
       knowledgePanel,
       element('p', 'hub-reader-boundary', '云端快照与本机副本分别标注；本工作台不回写知识库。')
     );
     add(reading, newsPanel, knowledgePanel);
-    add(root, reading, element('footer', 'hub-reader-footer', '读一点，学一点，把日子理清一点。'));
+    add(root, reading);
+    view.clamps?.disconnect();
     container.replaceChildren(root);
+    if (view.section === 'news' && global.ResizeObserver) {
+      view.clamps = new global.ResizeObserver(updateClamps);
+      view.clamps.observe(feed);
+    }
   }
   global.OpsReader = Object.freeze({ render });
 })(window);

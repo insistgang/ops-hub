@@ -401,7 +401,12 @@ def _quota(root, deadline):
                            or not any(_pct(row.get(k)) for k in ('used_pct', 'fiveh_pct'))
                            or any(_pct(row.get(k)) and row[k] >= 80 for k in ('used_pct', 'fiveh_pct'))
                            for row in rows)
+            # Aggregate only valid weekly windows. A five-hour figure is not a weekly balance.
+            weekly = [100 - row['used_pct'] for row in rows
+                      if row.get('status') == 'ok' and not row.get('stale')
+                      and not row.get('cache_fallback') and _pct(row.get('used_pct'))]
             result.update(date=dt.date().isoformat(), updatedAt=dt.isoformat(),
+                          weeklyRemaining=round(sum(weekly) / len(weekly)) if weekly else None,
                           accountCount=len(rows), warningCount=warnings,
                           error='只读缓存，未重新采集额度')
             if any(not any(_pct(row.get(k)) for k in ('used_pct', 'fiveh_pct')) for row in rows):

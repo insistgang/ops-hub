@@ -1,0 +1,913 @@
+/* Native workspace hierarchy. Every rule is scoped to these three workspaces. */
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace {
+  --hub-native-radius: 10px;
+  --hub-native-gap: 20px;
+  color: var(--hub-text);
+  font: 14px/1.65 var(--ops-font-body, -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif);
+  min-width: 0;
+  padding-bottom: calc(20px + var(--hub-dock, 0px));
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+  :is(.workspace-heading, .vitaflow-heading, .finance-heading) {
+  margin-bottom: 20px;
+  gap: 16px;
+  align-items: flex-start;
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+  :is(#weight-title, #vitaflow-title, #finance-app-heading) {
+  color: var(--hub-text);
+  font-size: 30px;
+  line-height: 1.3;
+  letter-spacing: -0.035em;
+  font-weight: 680;
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+  :is(.workspace-heading p, .vitaflow-heading p, #vitaflow-status, #finance-access-note) {
+  color: var(--hub-muted);
+  font-size: 14px;
+  line-height: 1.65;
+  margin-top: 9px;
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+  :is(.workspace-actions button, .vitaflow-actions button) {
+  font-size: 14px;
+  min-height: 44px;
+  color: var(--hub-text);
+  background: var(--hub-surface);
+  border: 1px solid var(--hub-border);
+  border-radius: 6px;
+  padding: 9px 12px;
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+  :is(.workspace-navigation, .vitaflow-navigation, .finance-tabs) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 0 12px;
+  border-bottom: 1px solid var(--hub-border);
+  margin: 0 0 20px;
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+  :is(.workspace-navigation button, .vitaflow-navigation button, .finance-tabs button) {
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hub-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+  :is(.workspace-navigation button, .vitaflow-navigation button, .finance-tabs button):hover {
+  background: var(--hub-soft);
+  color: var(--hub-text);
+  border-color: var(--hub-border);
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace .finance-tabs [aria-selected='true'] {
+  background: var(--hub-accent);
+  color: var(--hub-accent-text);
+  border-color: var(--hub-accent);
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+  :is(button, a, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--hub-accent);
+  outline-offset: 3px;
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+  :is(button, a, summary, input, select, textarea) {
+  scroll-margin-bottom: calc(24px + var(--hub-dock, 0px));
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace .hub-native-disclosure {
+  border: 1px solid var(--hub-border);
+  background: var(--hub-surface);
+  border-radius: var(--hub-native-radius);
+  box-shadow: none;
+  color: var(--hub-text);
+  margin: 14px 0 0;
+  min-width: 0;
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace .hub-native-disclosure[hidden] {
+  display: none !important;
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace .hub-native-disclosure > summary {
+  cursor: pointer;
+  min-height: 58px;
+  padding: 14px 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--hub-text);
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace .hub-native-disclosure-title {
+  font-weight: 650;
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace .hub-native-disclosure-note {
+  margin-left: 12px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--hub-muted);
+  overflow-wrap: anywhere;
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace .hub-native-disclosure[open] > summary {
+  border-bottom: 1px solid var(--hub-border);
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace .hub-native-disclosure-body {
+  margin: 0;
+  padding: 18px;
+  border: 0;
+  border-radius: 0 0 var(--hub-native-radius) var(--hub-native-radius);
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+  :is(#knowledge-finance, #knowledge-energy, #public-vita, #diary-todos) {
+  color: var(--hub-text);
+  background: var(--hub-surface);
+  border-color: var(--hub-border);
+  box-shadow: none;
+  font-size: 14px;
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+  :is(#knowledge-finance, #knowledge-energy, #public-vita, #diary-todos)
+  :is(p, span, li) {
+  font-size: 14px;
+  line-height: 1.65;
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+  :is(#knowledge-finance-head, #knowledge-energy-label, #public-vita-title, #diary-todos-title) {
+  font-size: 17px;
+  color: var(--hub-text);
+}
+
+/* The ledger always precedes the dated historical projection. */
+.hub-native-workspace #finance-native.hub-native-enhanced {
+  --finance-accent: var(--hub-accent);
+  --finance-accent-fill: var(--hub-accent);
+  --finance-soft: var(--hub-tint);
+  color: var(--hub-text);
+}
+.hub-native-workspace #finance-native.hub-native-enhanced :is(.finance-card, .finance-recovery-strip) {
+  border-color: var(--hub-border);
+  background: var(--hub-surface);
+  border-radius: var(--hub-native-radius);
+  box-shadow: none;
+}
+.hub-native-workspace
+  #finance-native.hub-native-enhanced
+  :is(
+    p,
+    dt,
+    .finance-coverage,
+    .finance-balance p,
+    .finance-overview-kpis h3,
+    .finance-analysis p,
+    #finance-expense-count-tag,
+    .finance-extra > summary,
+    .finance-recovery-strip p
+  ) {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--hub-muted);
+}
+.hub-native-workspace
+  #finance-native.hub-native-enhanced
+  :is(
+    button,
+    select,
+    .finance-actions a,
+    #finance-header-badge,
+    .finance-expense-percent,
+    .finance-flow-list,
+    .finance-flow-list > div,
+    .finance-flow-list small
+  ) {
+  font-size: 14px;
+}
+.hub-native-workspace
+  #finance-native.hub-native-enhanced
+  [data-finance-dynamic]
+  :is(.text-xs, [class~='text-[10px]'], [class~='text-[11px]']) {
+  font-size: 14px;
+}
+.hub-native-workspace #finance-native.hub-native-enhanced :is(.finance-analysis h3, .finance-flow-list h4) {
+  font-size: 17px;
+  color: var(--hub-text);
+}
+.hub-native-workspace #finance-native.hub-native-enhanced .finance-analysis h3 span {
+  font-size: 14px;
+}
+.hub-native-workspace #finance-native.hub-native-enhanced .finance-eyebrow {
+  display: none;
+}
+.hub-native-workspace #finance-native.hub-native-enhanced .finance-actions :is(button, a) {
+  min-height: 44px;
+  background: var(--hub-surface);
+  color: var(--hub-text);
+  border-color: var(--hub-border);
+  border-radius: 6px;
+}
+.hub-native-workspace #finance-native.hub-native-enhanced #finance-header-badge {
+  padding: 12px 16px;
+  border: 1px solid var(--hub-border);
+  border-left: 3px solid var(--hub-accent);
+  background: var(--hub-soft);
+  color: var(--hub-text);
+  margin: 16px 0;
+}
+.hub-native-workspace #finance-native.hub-native-enhanced .finance-period h3 {
+  font-size: 18px;
+}
+.hub-native-workspace #finance-native.hub-native-enhanced .finance-overview-kpis .finance-card {
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--hub-border);
+  border-radius: 0;
+}
+.hub-native-workspace #finance-native.hub-native-enhanced .finance-overview-kpis .finance-card:last-child {
+  border-right: 0;
+}
+.hub-native-workspace #finance-native.hub-native-enhanced .finance-overview-kpis strong {
+  font-size: 28px;
+  color: var(--hub-text);
+}
+.hub-native-workspace #finance-native.hub-native-enhanced .finance-overview-kpis {
+  margin-top: 14px;
+}
+.hub-native-workspace
+  #finance-native.hub-native-enhanced
+  .finance-overview-kpis
+  .finance-card:first-child
+  strong {
+  color: var(--hub-accent);
+}
+.hub-native-workspace #finance-native.hub-native-enhanced .finance-balance strong {
+  color: var(--hub-text);
+}
+.hub-native-workspace #finance-native.hub-native-enhanced #hub-native-finance-access {
+  margin-top: 16px;
+}
+.hub-native-workspace #finance-native.hub-native-enhanced .finance-composition-layout {
+  grid-template-columns: minmax(110px, 38%) minmax(0, 1fr);
+}
+.hub-native-workspace
+  #finance-native.hub-native-enhanced
+  :is(.finance-expense-percent, .finance-flow-list small) {
+  color: var(--hub-muted);
+}
+
+/* Native controls stay intact; only the long secondary sections fold. */
+#tab-vitaflow .hub-native-mode {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 11px 14px;
+  border: 1px solid var(--hub-border);
+  border-left: 3px solid var(--hub-accent);
+  border-radius: 6px;
+  background: var(--hub-soft);
+  font-size: 14px;
+}
+#tab-vitaflow .hub-native-mode strong {
+  color: var(--hub-text);
+  font-weight: 650;
+}
+#tab-vitaflow .hub-native-mode span {
+  color: var(--hub-muted);
+}
+#tab-vitaflow .hub-native-mode:is([data-mode='conflict'], [data-mode='error']) {
+  border-left-color: var(--hub-alert);
+}
+#tab-vitaflow .vitaflow-connection {
+  border: 1px solid var(--hub-border);
+  border-radius: var(--hub-native-radius);
+  background: var(--hub-surface);
+  box-shadow: none;
+  padding: 14px 18px;
+  font-size: 14px;
+}
+#tab-vitaflow .vitaflow-connection :is(p, label, input, button) {
+  font-size: 14px;
+}
+#tab-vitaflow .vitaflow-connection .hub-native-source-detail {
+  margin: 12px 0;
+  color: var(--hub-muted);
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced {
+  --surface: var(--hub-surface);
+  --surface-soft: var(--hub-soft);
+  --text: var(--hub-text);
+  --muted: var(--hub-muted);
+  --border: var(--hub-border);
+  --accent: var(--hub-accent);
+  --card-shadow: none;
+  background: transparent;
+  color: var(--hub-text);
+  border: 0;
+  font-size: 14px;
+  padding: 0;
+  box-shadow: none;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced #mainPage {
+  padding: 0;
+  max-width: none;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .hub-native-duplicate-heading {
+  display: none;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced :is(.section-heading h2, .panel-title) {
+  font-size: 18px;
+  color: var(--hub-text);
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .section-heading {
+  margin: 24px 0 14px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced #dailyPlan {
+  margin-top: 0;
+}
+.hub-native-workspace
+  #vitaflow-native.hub-native-enhanced
+  :is(
+    .section-heading p,
+    .theory-text,
+    .user-intro,
+    .trend-badge,
+    .media-count,
+    .stat-label,
+    .profile-details summary,
+    .profile-details summary span,
+    .backup-help,
+    .summary-hint,
+    #saveStatus
+  ) {
+  font-size: 14px;
+  color: var(--hub-muted);
+  line-height: 1.65;
+}
+.hub-native-workspace
+  #vitaflow-native.hub-native-enhanced
+  :is(
+    .doc-preview,
+    .doc-meta,
+    .idea-vault-empty,
+    .idea-vault-meta,
+    .idea-vault-line,
+    .pomodoro-day,
+    .pomodoro-time
+  ) {
+  font-size: 14px;
+}
+.hub-native-workspace
+  #vitaflow-native.hub-native-enhanced
+  :is(
+    .calendar-panel,
+    .todo-panel,
+    .account-card,
+    .media-card,
+    .user-profile,
+    .stat-card,
+    .data-tools,
+    .theory-card,
+    .record-form,
+    .guide-card,
+    .detail-header,
+    .chart-container
+  ) {
+  background: var(--hub-surface);
+  border: 1px solid var(--hub-border);
+  border-radius: var(--hub-native-radius);
+  box-shadow: none;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced :is(.calendar-panel, .todo-panel) {
+  padding: 20px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .row-split {
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .hub-native-calendar {
+  margin: 0;
+  align-self: start;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .hub-native-calendar > .calendar-panel {
+  margin: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .account-card {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  text-align: left;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 18px;
+  min-height: 104px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .accounts-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .account-icon {
+  font-size: 25px;
+  margin: 0;
+  grid-row: 1 / 3;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .account-title {
+  font-size: 15px;
+  color: var(--hub-text);
+  margin: 0;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .account-score {
+  font-size: 26px;
+  color: var(--hub-accent);
+  margin: 0;
+  grid-column: 3;
+  grid-row: 1 / 3;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .trend-badge {
+  grid-column: 2;
+  padding: 0;
+  background: transparent;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .diary-account-reference:not([hidden]) {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--hub-muted);
+  border-top: 1px solid var(--hub-border);
+  padding-top: 8px;
+  margin-top: 6px;
+  text-align: left;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .media-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .media-card {
+  text-align: left;
+  padding: 18px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .media-icon {
+  font-size: 25px;
+  margin-bottom: 8px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .media-title {
+  font-size: 15px;
+  color: var(--hub-text);
+}
+.hub-native-workspace
+  #vitaflow-native.hub-native-enhanced
+  :is(
+    .month-btn,
+    .account-add-btn,
+    .add-btn,
+    .back-btn,
+    .tab-btn,
+    .form-label,
+    .form-input,
+    .form-select,
+    .happy-select,
+    .todo-input-group input
+  ) {
+  font-size: 14px;
+}
+.hub-native-workspace
+  #vitaflow-native.hub-native-enhanced
+  :is(.month-btn, .account-add-btn, .back-btn, .tab-btn) {
+  color: var(--hub-text);
+  background: var(--hub-surface);
+  border-color: var(--hub-border);
+  border-radius: 6px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced :is(.add-btn, .tab-btn.active) {
+  background: var(--hub-accent);
+  color: var(--hub-accent-text);
+  border-radius: 6px;
+  box-shadow: none;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .account-add-btn.active {
+  background: var(--hub-tint);
+  color: var(--hub-accent);
+  border-color: var(--hub-accent);
+}
+.hub-native-workspace
+  #vitaflow-native.hub-native-enhanced
+  :is(.todo-input-group input, .happy-select, .form-input, .form-select) {
+  background: var(--hub-surface);
+  color: var(--hub-text);
+  border-color: var(--hub-border);
+  border-radius: 6px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .current-month {
+  font-size: 16px;
+  color: var(--hub-text);
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .calendar-day {
+  font-size: 14px;
+  min-height: 40px;
+  border-radius: 6px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .calendar-day.selected {
+  background: var(--hub-accent);
+  color: var(--hub-accent-text);
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .cal-day {
+  font-size: 14px;
+  min-height: 40px;
+  border-radius: 6px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .weekdays {
+  font-size: 14px;
+  color: var(--hub-muted);
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .todo-input-group {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .todo-input-group input {
+  min-width: 140px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .todo-input-group .add-btn {
+  padding: 10px 16px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .todo-text {
+  font-size: 14px;
+  color: var(--hub-text);
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .user-profile {
+  margin: 16px 0 0;
+  padding: 0 18px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .profile-details > summary {
+  min-height: 54px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .hub-native-folded-section {
+  margin: 0 !important;
+  padding: 0;
+  border: 0;
+  display: block;
+  background: transparent;
+  box-shadow: none;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .hub-native-tool {
+  margin-top: 12px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .hub-native-tool[open] > :not(summary) {
+  margin: 18px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .hub-native-tool[open] > .panel-title {
+  display: none;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .hub-native-tool > summary {
+  display: list-item;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .data-tools {
+  margin-top: 12px;
+  padding: 0 18px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .data-tools > summary {
+  font-size: 14px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .detail-page {
+  padding: 4px 0 20px;
+}
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .detail-title {
+  font-size: 26px;
+}
+
+/* Record and trend panels keep the same forms, profile controls and SVG chart. */
+.hub-native-workspace #weight-native.hub-native-enhanced {
+  --paper: var(--hub-surface);
+  --page: var(--hub-surface);
+  --ink: var(--hub-text);
+  --muted: var(--hub-muted);
+  --line: var(--hub-border);
+  --green: var(--hub-accent);
+  --green-dark: var(--hub-accent);
+  --green-soft: var(--hub-tint);
+  color: var(--hub-text);
+  background: transparent;
+  font-size: 14px;
+}
+.hub-native-workspace #weight-native.hub-native-enhanced .page-heading > div:first-child {
+  display: none;
+}
+.hub-native-workspace #weight-native.hub-native-enhanced .page-heading {
+  margin-bottom: 18px;
+  align-items: flex-start;
+}
+.hub-native-workspace #weight-native.hub-native-enhanced .profile-switcher {
+  max-width: 520px;
+  width: 100%;
+  min-width: 0;
+}
+.hub-native-workspace
+  #weight-native.hub-native-enhanced
+  :is(
+    .profile-switcher > label,
+    .profile-controls select,
+    .profile-controls .button,
+    .field-hint,
+    .stat-label,
+    .stat-caption,
+    .unit,
+    .panel-tag,
+    .panel-footnote,
+    .section-description,
+    .form-note,
+    .history-summary,
+    .record-primary time,
+    .record-note,
+    .record-actions button,
+    .group-description,
+    .group-empty,
+    .chart-empty p,
+    .chart-empty span,
+    .welcome-card h2,
+    .welcome-card p,
+    .welcome-detail,
+    .dialog-note
+  ) {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.hub-native-workspace
+  #weight-native.hub-native-enhanced
+  :is(
+    .stat-label,
+    .stat-caption,
+    .unit,
+    .field-hint,
+    .panel-tag,
+    .panel-footnote,
+    .section-description,
+    .form-note,
+    .history-summary,
+    .record-primary time,
+    .record-note,
+    .group-description
+  ) {
+  color: var(--hub-muted);
+}
+.hub-native-workspace
+  #weight-native.hub-native-enhanced
+  :is(.stat-card, .panel, .welcome-card, .profile-dialog) {
+  border: 1px solid var(--hub-border);
+  border-radius: var(--hub-native-radius);
+  box-shadow: none;
+  background: var(--hub-surface);
+  color: var(--hub-text);
+}
+.hub-native-workspace #weight-native.hub-native-enhanced .stat-card-current {
+  background: var(--hub-tint);
+  border-color: var(--hub-border);
+  color: var(--hub-text);
+}
+.hub-native-workspace
+  #weight-native.hub-native-enhanced
+  .stat-card-current
+  :is(.stat-label, .unit, .stat-caption) {
+  color: var(--hub-muted);
+}
+.hub-native-workspace #weight-native.hub-native-enhanced .stats-grid {
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.hub-native-workspace #weight-native.hub-native-enhanced .stat-card {
+  padding: 18px;
+}
+.hub-native-workspace #weight-native.hub-native-enhanced .stat-value {
+  font-size: 32px;
+  margin: 7px 0;
+}
+.hub-native-workspace #weight-native.hub-native-enhanced .content-grid {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.hub-native-workspace #weight-native.hub-native-enhanced .panel {
+  padding: 22px;
+}
+.hub-native-workspace #weight-native.hub-native-enhanced .panel-header h2 {
+  font-size: 19px;
+}
+.hub-native-workspace #weight-native.hub-native-enhanced .eyebrow {
+  font-size: 11px;
+  color: var(--hub-muted);
+}
+.hub-native-workspace #weight-native.hub-native-enhanced .trend-panel {
+  min-height: 370px;
+}
+.hub-native-workspace #weight-native.hub-native-enhanced .chart-container {
+  min-height: 250px;
+}
+.hub-native-workspace #weight-native.hub-native-enhanced :is(.button, .field label) {
+  font-size: 14px;
+}
+.hub-native-workspace #weight-native.hub-native-enhanced :is(input, select, textarea, .button-secondary) {
+  background: var(--hub-surface);
+  color: var(--hub-text);
+  border-color: var(--hub-border);
+}
+.hub-native-workspace #weight-native.hub-native-enhanced .button-primary {
+  background: var(--hub-accent);
+  border-color: var(--hub-accent);
+  color: var(--hub-accent-text);
+}
+.hub-native-workspace #weight-native.hub-native-enhanced .icon-button {
+  color: var(--hub-text);
+  border-color: var(--hub-border);
+}
+.hub-native-workspace #weight-native.hub-native-enhanced #weight-chart-container text {
+  fill: var(--hub-muted);
+}
+.hub-native-workspace #weight-native.hub-native-enhanced #weight-chart-container line {
+  stroke: var(--hub-border);
+}
+.hub-native-workspace #weight-native.hub-native-enhanced #weight-chart-container polyline {
+  stroke: var(--hub-accent);
+}
+.hub-native-workspace #weight-native.hub-native-enhanced #weight-chart-container circle {
+  fill: var(--hub-accent);
+}
+
+@media (max-width: 1100px) {
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .accounts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .row-split {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  :is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+    :is(.workspace-heading, .vitaflow-heading, .finance-heading) {
+    flex-direction: column;
+    gap: 14px;
+  }
+  :is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+    :is(.workspace-navigation, .vitaflow-navigation, .finance-tabs) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding-bottom: 14px;
+  }
+  :is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+    :is(.workspace-navigation button, .vitaflow-navigation button, .finance-tabs button) {
+    text-align: left;
+    padding: 10px;
+    border-color: var(--hub-border);
+  }
+  :is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace .hub-native-disclosure > summary {
+    padding: 14px;
+  }
+  :is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace .hub-native-disclosure-note {
+    display: block;
+    margin: 3px 0 0 17px;
+  }
+  :is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace .hub-native-disclosure-body {
+    padding: 14px;
+  }
+  .hub-native-workspace
+    #finance-native.hub-native-enhanced
+    .finance-overview-kpis
+    .finance-card:nth-child(even) {
+    border-right: 0;
+  }
+  .hub-native-workspace #finance-native.hub-native-enhanced .finance-overview-kpis strong {
+    font-size: 25px;
+  }
+  .hub-native-workspace #finance-native.hub-native-enhanced .finance-analysis .finance-card {
+    padding: 16px;
+  }
+  .hub-native-workspace #finance-native.hub-native-enhanced .finance-composition-layout {
+    grid-template-columns: minmax(95px, 35%) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .hub-native-workspace #finance-native.hub-native-enhanced .finance-composition-layout .finance-chart {
+    height: 190px;
+  }
+  .hub-native-workspace #finance-native.hub-native-enhanced .finance-period-controls {
+    gap: 6px;
+  }
+  .hub-native-workspace #finance-native.hub-native-enhanced .finance-period-controls :is(button, select) {
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+  .hub-native-workspace
+    #vitaflow-native.hub-native-enhanced
+    :is(.calendar-panel, .todo-panel, .record-form, .guide-card) {
+    padding: 16px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .row-split {
+    display: flex;
+    flex-direction: column;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .row-split > .todo-panel {
+    order: -1;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .hub-native-calendar {
+    width: 100%;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .account-card {
+    grid-template-columns: 24px minmax(0, 1fr);
+    padding: 14px;
+    gap: 4px 8px;
+    min-height: 118px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .account-icon {
+    grid-row: 1;
+    font-size: 22px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .account-title {
+    font-size: 14px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .account-score {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 27px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .trend-badge {
+    grid-column: 1 / -1;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .media-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .media-card {
+    padding: 14px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .media-icon {
+    font-size: 22px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .account-add-btns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .account-add-btn {
+    padding: 8px 6px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .todo-input-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 62px 62px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .todo-input-group :is(input, select, .add-btn) {
+    width: 100%;
+    min-width: 0;
+    padding: 10px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .month-nav {
+    gap: 8px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .month-btn {
+    padding: 8px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .calendar-day {
+    min-height: 38px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .cal-day {
+    min-height: 36px;
+  }
+  .hub-native-workspace #vitaflow-native.hub-native-enhanced .hub-native-tool[open] > :not(summary) {
+    margin: 14px;
+  }
+  .hub-native-workspace #weight-native.hub-native-enhanced .content-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .hub-native-workspace #weight-native.hub-native-enhanced .entry-panel {
+    order: -1;
+  }
+  .hub-native-workspace #weight-native.hub-native-enhanced .stats-grid {
+    gap: 10px;
+  }
+  .hub-native-workspace #weight-native.hub-native-enhanced .stat-card {
+    padding: 15px;
+  }
+  .hub-native-workspace #weight-native.hub-native-enhanced .stat-value {
+    font-size: 29px;
+  }
+  .hub-native-workspace #weight-native.hub-native-enhanced .panel {
+    padding: 18px;
+  }
+  .hub-native-workspace #weight-native.hub-native-enhanced .profile-controls {
+    flex-wrap: wrap;
+  }
+  .hub-native-workspace #weight-native.hub-native-enhanced .profile-controls select {
+    min-width: 170px;
+  }
+  .hub-native-workspace #weight-native.hub-native-enhanced .field :is(input, textarea) {
+    font-size: 16px;
+  }
+  .hub-native-workspace #weight-native.hub-native-enhanced .trend-panel {
+    min-height: 340px;
+  }
+}

@@ -17,6 +17,9 @@ function setup(data) {
       return container.innerHTML;
     },
     navigated,
+    refresh(next) {
+      window.OpsRuntime.render(container, next, (id) => navigated.push(id));
+    },
     click(dataset) {
       container.onclick({ target: { closest: () => ({ dataset }) } });
     },
@@ -200,4 +203,68 @@ test('event times later than the reference clock require review even if source s
   page.click({ filter: 'attention' });
   assert.match(rows(page.html), /data-select="ops"/);
   assert.match(page.html, /记录时刻晚于当前时间/);
+});
+
+test('row exposes the reason and direct navigation before the timeline', () => {
+  const page = setup(
+    data([
+      service('finance', {
+        status: 'warning',
+        summary: '有记录需要核对',
+        actionLabel: '核对账本',
+        events: [{ time: '09:00', status: 'error', label: '同步连接中断' }],
+      }),
+    ])
+  );
+  const row = rows(page.html);
+  assert.ok(row.indexOf('同步连接中断') < row.indexOf('hub-runtime-track'));
+  assert.match(row, /data-navigate="finance"/);
+  assert.match(row, />异常<\/span>/);
+  page.click({ navigate: 'finance' });
+  assert.deepEqual(page.navigated, ['finance']);
+});
+
+test('restricted sources remain neutral and stay out of attention filter', () => {
+  const page = setup(
+    data([service('news', { restricted: true, status: 'unknown', asOf: '', updatedAt: '', events: [] })])
+  );
+  assert.match(page.html, /仅本机/);
+  assert.match(page.html, /内容未公开，请在本机查看/);
+  page.click({ filter: 'attention' });
+  assert.match(page.html, /没有符合条件的项目/);
+});
+
+test('mobile rows start compact and expand only the selected project', () => {
+  const page = setup(data([service('ops'), service('quota', { schedule: ['21:30'] })]));
+  assert.match(page.html, /id="runtime-mobile-ops" hidden/);
+  assert.match(page.html, /id="runtime-mobile-quota" hidden/);
+  page.click({ times: 'quota' });
+  assert.match(page.html, /data-times="quota" aria-expanded="true"/);
+  assert.match(page.html, /id="runtime-mobile-ops" hidden/);
+  assert.doesNotMatch(page.html, /id="runtime-mobile-quota" hidden/);
+  page.click({ times: 'quota' });
+  assert.match(page.html, /id="runtime-mobile-quota" hidden/);
+});
+
+test('snapshot refresh keeps filters, project selection and expanded node detail', () => {
+  const snapshot = data([service('ops'), service('quota', { status: 'warning', schedule: ['21:30'] })]);
+  const page = setup(snapshot);
+  page.click({ filter: 'attention' });
+  page.project('quota');
+  page.click({ plan: '21:30', service: 'quota' });
+  page.refresh(snapshot);
+  assert.match(page.html, /data-filter="attention" aria-pressed="true"/);
+  assert.match(page.html, /value="quota" selected/);
+  assert.match(page.html, /data-times="quota" aria-expanded="true"/);
+  assert.match(page.html, /计划时刻 · 执行待核实/);
+  assert.doesNotMatch(rows(page.html), /data-select="ops"/);
+});
+
+test('invalid event and plan commands leave selection unchanged', () => {
+  const page = setup(data([service('ops'), service('quota')]));
+  const before = page.html;
+  page.click({ event: '7', service: 'quota' });
+  assert.equal(page.html, before);
+  page.click({ plan: '20:00', service: 'quota' });
+  assert.equal(page.html, before);
 });

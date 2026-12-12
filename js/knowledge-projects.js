@@ -27,6 +27,7 @@
     const section = data && data.available === true ? data.projects : null;
     const items = section && Array.isArray(section.items) ? section.items : [];
     if (!items.length) {
+      list.textContent = '';
       box.hidden = true;
       return;
     }
@@ -35,25 +36,20 @@
     for (const item of items) {
       const card = element('div', 'glass-panel p-4 rounded-xl flex flex-col gap-2');
 
-      const head = element('div', 'flex items-start justify-between gap-2');
-      const title = element('span', 'text-sm font-semibold text-white break-words', item.name || '（未命名）');
+      const details = element('details', 'hub-ledger-detail');
+      const title = element('summary', 'hub-ledger-summary', item.name || '（未命名）');
       title.title = item.relative ? item.relative : (item.name || '');
-      head.appendChild(title);
-      head.appendChild(element('span', 'shrink-0 text-[11px] px-2 py-0.5 rounded-md bg-indigo-950/60 text-indigo-300', '知识库'));
-      card.appendChild(head);
-
+      details.appendChild(title);
       const facts = [];
       if (item.relative) facts.push(item.relative);
       facts.push(dayOf(item));
       if (typeof item.file_count === 'number') facts.push(item.file_count + ' 个文件');
       if (item.updated_source === 'synced') facts.push('时间戳疑似批量刷新');
-      card.appendChild(element('p', 'text-[11px] text-zinc-500', facts.join(' · ')));
-
+      details.appendChild(element('p', 'text-zinc-500 mt-3', facts.join(' · ')));
       if (item.summary) {
-        const summary = element('p', 'text-xs text-zinc-400 leading-relaxed break-words', item.summary);
-        summary.title = item.summary;
-        card.appendChild(summary);
+        details.appendChild(element('p', 'text-zinc-400 leading-relaxed break-words mt-3', item.summary));
       }
+      card.appendChild(details);
 
       list.appendChild(card);
     }
