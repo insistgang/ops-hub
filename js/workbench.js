@@ -66,6 +66,8 @@
     ['aegis', '神盾 AEGIS', '查看 AI 应用安全检测和审计演示。'],
     ['multi-agent-security-analysis', '多智能体安全分析', '查看多个智能体如何共同分析告警。'],
     ['word_to_pic', '低空经济数据可视化', '用交互图表浏览低空经济数据。'],
+    ['RAG-Lab', 'RAG-Lab', '在本机解析文档、检索原文，也可选择用 AI 回答问题。'],
+    ['文字打码项目', '文字打码项目', '在本机检测图片中的签名，或按指定区域打码。'],
     ['xcx', '语文学习小程序', '面向体育生的语文学习与练习。'],
   ].map(([slug, label, description]) => ({ slug, label, description }));
   const later = new Set();
@@ -623,6 +625,7 @@
     if (!p) return;
     if (p.dest) return launch(p.dest);
     modal(p.label, `<p>${esc(p.description)}</p>
+      ${!p.site && !p.dest && !p.extra ? '<p>请在 Mac 上打开「个人工具」中的同名文件夹，按项目说明运行。在线版仅提供介绍。</p>' : ''}
       ${data.mode === 'local' ? item('本机目录', p.slug) : ''}
       <div class="hub-actions">
       ${p.site ? ext(p.site, '打开网站') : ''}

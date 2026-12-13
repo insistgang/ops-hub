@@ -4,7 +4,7 @@ const tools = require('../js/hub-tools.js');
 const home = require('../js/hub-overview.js');
 
 test('private, suspended and retired projects have no inferred public URLs', () => {
-  for (const slug of ['food-safety-chongming', 'guihua', 'toString', 'private', '../portfolio', 'https://evil.example']) {
+  for (const slug of ['RAG-Lab', '文字打码项目', 'food-safety-chongming', 'guihua', 'toString', 'private', '../portfolio', 'https://evil.example']) {
     const row = tools.entry({ slug, description: '工具', site: 'https://evil.example' });
     assert.equal(row.site, '');
     assert.equal(row.repository, '');
