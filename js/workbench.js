@@ -456,24 +456,28 @@
     const personal = all.filter((p) => !p.extra);
     const webCount = personal.filter((p) => p.site).length;
     const tags = ['我的工具', '工作区', webCount === personal.length ? '独立应用' : '网站'];
+    if (personal.some((p) => p.repository)) tags.push('公开源码');
     if (personal.some((p) => !p.site && !p.dest)) tags.push('仅本机');
     if (all.some((p) => p.extra)) tags.push('其他项目');
     if (!tags.includes(libraryFilter)) libraryFilter = tags[0];
     const query = libraryQuery.trim();
-    const filtered = all.filter((p) => {
-      if (!projectMatches(p, query)) return false;
-      if (libraryFilter === '其他项目') return p.extra;
+    const matches = all.filter((p) => projectMatches(p, query));
+    function inCategory(p, filter) {
+      if (filter === '其他项目') return p.extra;
       if (p.extra) return false;
-      if (libraryFilter === '工作区') return p.dest;
-      if (libraryFilter === '网站') return p.site;
-      if (libraryFilter === '独立应用') return p.site && !p.dest;
-      if (libraryFilter === '仅本机') return !p.site && !p.dest;
+      if (filter === '工作区') return p.dest;
+      if (filter === '公开源码') return Boolean(p.repository);
+      if (filter === '网站') return p.site;
+      if (filter === '独立应用') return p.site && !p.dest;
+      if (filter === '仅本机') return !p.site && !p.dest;
       return true;
-    });
-    $('hq-library-tabs').innerHTML = tags.map((t) => `<button data-hub-filter="${t}" aria-pressed="${t === libraryFilter}">${t}</button>`).join('');
-    const caption = data.mode === 'local'
-      ? `本机共 ${personal.length} 个个人工具，${webCount} 个有网站入口。`
-      : `${webCount} 个公开入口，可在工作台内使用或前往独立网站。`;
+    }
+    const filtered = matches.filter((p) => inCategory(p, libraryFilter));
+    $('hq-library-tabs').innerHTML = tags.map((t) => {
+      const count = matches.filter((p) => inCategory(p, t)).length;
+      return `<button data-hub-filter="${t}" aria-pressed="${t === libraryFilter}">${t} ${count}</button>`;
+    }).join('');
+    const caption = `共 ${personal.length} 个工具，${webCount} 个有网站入口，${personal.length - webCount} 个仅限本机使用。`;
     $('hq-lib-caption').textContent = caption +
       (query || libraryFilter !== tags[0] ? ` 当前显示 ${filtered.length} 个。` : '');
     const preferred = overview.readShortcuts();
@@ -544,7 +548,7 @@
     });
   }
   function projectMatches(p, query) {
-    return tools.matches([p.label, p.id, p.slug, p.description, aliases[p.dest], p.site, p.repository], query);
+    return tools.matches([p.label, p.id, p.slug, p.description, aliases[p.dest], p.repository ? 'GitHub 开源 公开源码' : '', !p.site && !p.dest ? '仅本机 本地' : '', p.site, p.repository], query);
   }
   function projectLink(url, label, title, glyph = 'arrow-up-right') {
     return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(title)}">${label}${icon(glyph)}</a>`;
