@@ -4,6 +4,7 @@
   const sites = {
     'ops-hub': 'https://ops.insistgang.top/',
     'ui-atlas': 'https://ops.insistgang.top/ui-atlas/',
+    'model-probe': 'https://ops.insistgang.top/model-probe/',
     finance: 'https://finance.insistgang.top/',
     'ai-news-radar': 'https://news.insistgang.top/',
     career: 'https://insistgang.top/portfolio/career/',

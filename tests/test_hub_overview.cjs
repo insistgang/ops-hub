@@ -101,3 +101,12 @@ test('public technical reading is derived only from the published catalogue, and
   );
   assert.deepEqual(snap.services.find((x) => x.id === 'news').events, []);
 });
+
+test('model probe is available as an external shortcut', () => {
+  assert.ok(view.options.some(([key]) => key === 'model-probe'));
+  const ids = ['model-probe', 'news', 'knowledge', 'finance', 'quota', 'runtime'];
+  const html = view.shortcuts(null, {}, ids);
+  assert.ok(html.includes('https://ops.insistgang.top/model-probe/'));
+  assert.ok(html.includes('hq-model-probe'));
+});
+

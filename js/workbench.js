@@ -59,6 +59,7 @@
     ['career', '求职助手', '跟进投递进度，查看公开求职页。'],
     ['portfolio', '作品集', '浏览作品、项目经历与竞赛成果。'],
     ['ui-atlas', 'UI 风格图鉴', '浏览界面风格、对比色板，查找设计指南与开源资源。'],
+    ['model-probe', '模型探测', '输入 Base URL 与 API Key，查看该端点下可用的模型。'],
     ['yds', '无障碍通行', '查看公开的视频分析大屏和竞赛成果。'],
     ['attention-trainer', '专注力训练', '练习记忆、注意力和反应速度。'],
     ['video-speech-search', '视频内容检索', '按内容搜索视频，定位对应画面。'],
@@ -80,6 +81,7 @@
       'ops-hub': 'OPS 总台',
       'Career-Copilot': '求职助手',
       'ui-style-atlas': 'UI 风格图鉴',
+      'model-probe': '模型探测',
       'ai-quota-monitor': 'AI 额度监控',
       finance: '个人财务',
       Leo_Portfolio_作品集系统: '作品集',
@@ -539,7 +541,7 @@
     return projects().map((p) => {
       const entry = tools.entry(p);
       const glyph = moduleIcons[entry.dest] || {
-        career: 'briefcase-business', portfolio: 'panels-top-left', 'ui-atlas': 'palette', 'attention-trainer': 'target',
+        career: 'briefcase-business', portfolio: 'panels-top-left', 'ui-atlas': 'palette', 'model-probe': 'radar', 'attention-trainer': 'target',
         'video-speech-search': 'video', 'community-parking-system': 'car', aegis: 'shield-check',
         'multi-agent-security-analysis': 'network', word_to_pic: 'chart-column', xcx: 'book-open',
         yds: 'accessibility', 'RAG-Lab': 'library',

@@ -21,6 +21,7 @@ test('public pages are independent of the code repository and the workbench dest
     ['Career-Copilot', 'career', 'https://insistgang.top/portfolio/career/'],
     ['yds', '', 'https://insistgang.top/portfolio/yds/'],
     ['ui-style-atlas', '', 'https://ops.insistgang.top/ui-atlas/'],
+    ['model-probe', '', 'https://ops.insistgang.top/model-probe/'],
   ];
   for (const [slug, dest, site] of cases) {
     const row = tools.entry({ slug });
