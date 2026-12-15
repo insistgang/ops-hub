@@ -1,4 +1,4 @@
-<!-- README_SYNC: source=working-tree; updated=2026-12-13 -->
+<!-- README_SYNC: source=working-tree; updated=2026-12-15 -->
 
 <p align="center">
   <a href="./README.md">简体中文</a> · English
@@ -15,6 +15,7 @@ The home rings show completed plans, words learned in the selected lesson and to
 - [Reading and learning](https://ops.insistgang.top/#reader/english) offers illustrated vocabulary, examples, and recent AI knowledge entries. The news view uses recent public knowledge entries on hosted sites. Personal news is available on the loopback server only.
 - [Run calendar](https://ops.insistgang.top/#runtime) distinguishes planned times, observed events and content dates.
 - [My plans](https://ops.insistgang.top/#plans) keeps daily priorities, yesterday’s unfinished items and the existing workspaces within reach.
+- [Model Probe](https://ops.insistgang.top/model-probe/) checks which models a Base URL and API Key can access. Browser history stores only the URL and protocol, never the Key.
 
 ![Public desktop view of the workbench](docs/screenshots/workbench.png)
 

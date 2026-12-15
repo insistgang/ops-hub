@@ -1,4 +1,4 @@
-<!-- README_SYNC: source=working-tree; updated=2026-12-13 -->
+<!-- README_SYNC: source=working-tree; updated=2026-12-15 -->
 
 <p align="center">
   简体中文 · <a href="./README_EN.md">English</a>
@@ -18,6 +18,7 @@
 | --- | --- |
 | 阅读与练习 | [六级英语](https://ops.insistgang.top/#reader/english)　[AI 资讯](https://ops.insistgang.top/#reader/news)　[技术知识库](https://ops.insistgang.top/#reader/knowledge) |
 | 日常工具 | [AI 额度](https://ops.insistgang.top/#quota)　[个人财务](https://ops.insistgang.top/#finance)　[我的安排](https://ops.insistgang.top/#plans) |
+| 模型探测 | [输入 Base URL 与 API Key，查询可用模型](https://ops.insistgang.top/model-probe/) |
 | 项目与工作 | [项目动态](https://ops.insistgang.top/#projects)　[求职投递](https://ops.insistgang.top/#career)　[设备与算力](https://ops.insistgang.top/#compute) |
 | 生活记录 | [日程与精力](https://ops.insistgang.top/#vitaflow)　[体重记录](https://ops.insistgang.top/#weight)　[习惯与秩序](https://ops.insistgang.top/#memory) |
 
