@@ -23,6 +23,11 @@ import finance_publish
 import hub_sources
 import ops_common
 
+try:
+    import assistant_index
+except ImportError:
+    assistant_index = None
+
 ROOT = Path(__file__).resolve().parents[1]
 TZ = hub_sources.BEIJING
 SITE = {
@@ -294,18 +299,175 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(content)
 
-    def do_HEAD(self):
-        self.do_GET()
-
-    def do_GET(self):
+    def _local_only(self):
         port = self.server.server_port
         host = self.headers.get("Host", "").lower()
         if host not in {f"127.0.0.1:{port}", f"localhost:{port}"}:
-            return self.respond(403)
+            return False
         origin = self.headers.get("Origin")
         if origin and origin != "http://" + host:
-            return self.respond(403)
+            return False
         if self.headers.get("Sec-Fetch-Site") in ("same-site", "cross-site") and self.headers.get("Sec-Fetch-Mode") != "navigate":
+            return False
+        return True
+
+    def _read_json_body(self):
+        length = self.headers.get("Content-Length")
+        if not length:
+            return None
+        try:
+            size = int(length)
+            if size <= 0 or size > 2 * 1024 * 1024:
+                return None
+            raw = self.rfile.read(size)
+            return json.loads(raw.decode("utf-8"))
+        except (ValueError, OSError, json.JSONDecodeError):
+            return None
+
+    def do_HEAD(self):
+        self.do_GET()
+
+    def do_POST(self):
+        if not self._local_only():
+            return self.respond(403)
+        if self.headers.get("X-Ops-Workbench") != "1":
+            return self.respond(403)
+        url = urlsplit(self.path)
+        path = unquote(url.path)
+        try:
+            if path == "/api/hub":
+                return self.respond(501, b"Not Implemented")
+            if path == "/api/assistant/chat":
+                return self._assistant_chat()
+            if path == "/api/assistant/rag":
+                return self._assistant_rag()
+        except Exception:
+            return self.respond(503, b"Unavailable")
+        return self.respond(404)
+
+    def _openai_chat(self, messages, model="gpt-4o-mini", stream=False):
+        api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+        if not api_key:
+            raise RuntimeError("OPENAI_API_KEY not set")
+        payload = {"model": model, "messages": messages, "stream": stream}
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        request = urllib.request.Request(
+            "https://api.openai.com/v1/chat/completions",
+            data=data,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+                "User-Agent": "ops-hub-assistant/1.0",
+            },
+            method="POST",
+        )
+        return urllib.request.urlopen(request, timeout=120)
+
+    def _assistant_chat(self):
+        body = self._read_json_body()
+        if not isinstance(body, dict) or not isinstance(body.get("messages"), list):
+            return self.respond(400, b"Invalid request body")
+        model = body.get("model", "gpt-4o-mini")
+        stream = bool(body.get("stream"))
+        try:
+            response = self._openai_chat(body["messages"], model=model, stream=stream)
+        except urllib.error.HTTPError as error:
+            try:
+                detail = error.read()
+            except OSError:
+                detail = b""
+            return self.respond(error.code, detail, "application/json; charset=utf-8")
+        except Exception:
+            return self.respond(502, b"OpenAI request failed")
+
+        if stream:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache, no-store")
+            self.send_header("X-Accel-Buffering", "no")
+            self.send_header("Connection", "keep-alive")
+            self.end_headers()
+            try:
+                while True:
+                    chunk = response.read(4096)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            finally:
+                response.close()
+            return
+
+        try:
+            data = json.loads(response.read().decode("utf-8"))
+        finally:
+            response.close()
+        return self.respond(200, json.dumps(data, ensure_ascii=False).encode(),
+                            "application/json; charset=utf-8")
+
+    def _assistant_rag(self):
+        if assistant_index is None:
+            return self.respond(503, b"Assistant index unavailable")
+        body = self._read_json_body()
+        if not isinstance(body, dict) or not isinstance(body.get("query"), str):
+            return self.respond(400, b"Invalid request body")
+        query = body["query"].strip()
+        if not query:
+            return self.respond(400, b"Query is empty")
+        top_k = body.get("top_k", 5)
+        try:
+            top_k = int(top_k)
+            if top_k < 1 or top_k > 20:
+                top_k = 5
+        except (ValueError, TypeError):
+            top_k = 5
+        model = body.get("model", "gpt-4o-mini")
+
+        try:
+            query_embedding = assistant_index.embed_query(query)
+            results = assistant_index.search(query_embedding, top_k=top_k)
+        except Exception:
+            return self.respond(502, b"Embedding or search failed")
+
+        context_lines = []
+        for result in results:
+            text = result.get("text", "")
+            if text:
+                context_lines.append(f"- [{result.get('source', 'unknown')}] {text}")
+        context = "\n".join(context_lines)
+
+        system_prompt = (
+            "You are Ops Assistant, a local helper for the user's personal ops-hub dashboard. "
+            "Use the following retrieved context to answer the question. If the context does not contain "
+            "the answer, say so clearly. Cite sources concisely.\n\nContext:\n" + context
+        )
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": query},
+        ]
+        try:
+            response = self._openai_chat(messages, model=model, stream=False)
+        except urllib.error.HTTPError as error:
+            try:
+                detail = error.read()
+            except OSError:
+                detail = b""
+            return self.respond(error.code, detail, "application/json; charset=utf-8")
+        except Exception:
+            return self.respond(502, b"OpenAI request failed")
+        try:
+            data = json.loads(response.read().decode("utf-8"))
+        finally:
+            response.close()
+        answer = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+        sources = [{"source": r.get("source"), "score": r.get("score", 0.0), "text": r.get("text", "")} for r in results]
+        return self.respond(200, json.dumps({"answer": answer, "sources": sources}, ensure_ascii=False).encode(),
+                            "application/json; charset=utf-8")
+
+    def do_GET(self):
+        if not self._local_only():
             return self.respond(403)
         url = urlsplit(self.path)
         path = unquote(url.path)

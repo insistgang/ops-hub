@@ -115,6 +115,14 @@
    * 本机私有投影含有 source_root，绝不发起公开拉取覆盖本机真源；
    * 公开站（无 source_root 且走 http/https）拉取 data/public/knowledge.json?t= 绕过 ?v= 静态缓存。
    */
+  function isLocal() {
+    if (typeof window === 'undefined' || !window.location) return false;
+    const protocol = window.location.protocol;
+    const hostname = window.location.hostname;
+    if (protocol === 'file:') return true;
+    return ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
+  }
+
   function refreshPublicKnowledge() {
     const current = window.__OPS_KNOWLEDGE__;
     if (current && typeof current === 'object' && current.source_root) {
@@ -150,6 +158,7 @@
     careerStageRank,
     TASK_ROUTES,
     routeTask,
+    isLocal,
     refreshPublicKnowledge,
   };
 

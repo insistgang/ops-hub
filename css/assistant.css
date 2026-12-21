@@ -1,0 +1,348 @@
+/* css/assistant.css: Embeddable collapsible chat assistant styles. */
+
+#ops-assistant-root {
+  --ops-assistant-bg: rgba(24, 24, 27, 0.96);
+  --ops-assistant-border: rgba(255, 255, 255, 0.08);
+  --ops-assistant-text: #f4f4f5;
+  --ops-assistant-muted: #a1a1aa;
+  --ops-assistant-user-bg: #4f46e5;
+  --ops-assistant-user-text: #ffffff;
+  --ops-assistant-assistant-bg: rgba(63, 63, 70, 0.6);
+  --ops-assistant-assistant-text: #f4f4f5;
+  --ops-assistant-input-bg: rgba(39, 39, 42, 0.8);
+  --ops-assistant-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  position: fixed;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  z-index: 50;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+html:not(.dark) #ops-assistant-root {
+  --ops-assistant-bg: rgba(255, 255, 255, 0.98);
+  --ops-assistant-border: rgba(15, 23, 42, 0.1);
+  --ops-assistant-text: #1f2937;
+  --ops-assistant-muted: #6b7280;
+  --ops-assistant-user-bg: #4f46e5;
+  --ops-assistant-user-text: #ffffff;
+  --ops-assistant-assistant-bg: rgba(243, 244, 246, 0.9);
+  --ops-assistant-assistant-text: #1f2937;
+  --ops-assistant-input-bg: rgba(255, 255, 255, 0.95);
+  --ops-assistant-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+}
+
+#ops-assistant-fab {
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 9999px;
+  border: 1px solid var(--ops-assistant-border);
+  background: var(--ops-assistant-user-bg);
+  color: var(--ops-assistant-user-text);
+  box-shadow: var(--ops-assistant-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+#ops-assistant-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+}
+
+html:not(.dark) #ops-assistant-fab:hover {
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
+}
+
+#ops-assistant-fab i {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+#ops-assistant-panel {
+  position: absolute;
+  bottom: calc(100% + 0.75rem);
+  right: 0;
+  width: 22rem;
+  max-width: calc(100vw - 2.5rem);
+  height: 32rem;
+  max-height: calc(100vh - 7rem);
+  display: flex;
+  flex-direction: column;
+  border-radius: 1rem;
+  border: 1px solid var(--ops-assistant-border);
+  background: var(--ops-assistant-bg);
+  color: var(--ops-assistant-text);
+  box-shadow: var(--ops-assistant-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(0.5rem) scale(0.98);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+#ops-assistant-panel.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+#ops-assistant-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--ops-assistant-border);
+  gap: 0.5rem;
+}
+
+#ops-assistant-title {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#ops-assistant-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+#ops-assistant-mode {
+  display: flex;
+  align-items: center;
+  background: var(--ops-assistant-input-bg);
+  border: 1px solid var(--ops-assistant-border);
+  border-radius: 9999px;
+  padding: 0.125rem;
+}
+
+#ops-assistant-mode button {
+  border: none;
+  background: transparent;
+  color: var(--ops-assistant-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+#ops-assistant-mode button.active {
+  background: var(--ops-assistant-user-bg);
+  color: var(--ops-assistant-user-text);
+}
+
+#ops-assistant-close,
+#ops-assistant-send {
+  border: none;
+  background: transparent;
+  color: var(--ops-assistant-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  border-radius: 0.375rem;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+#ops-assistant-close:hover,
+#ops-assistant-send:hover {
+  background: var(--ops-assistant-assistant-bg);
+  color: var(--ops-assistant-text);
+}
+
+#ops-assistant-close i,
+#ops-assistant-send i {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+#ops-assistant-messages {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ops-assistant-message {
+  display: flex;
+  max-width: 88%;
+  word-break: break-word;
+}
+
+.ops-assistant-message.user {
+  align-self: flex-end;
+}
+
+.ops-assistant-message.assistant {
+  align-self: flex-start;
+}
+
+.ops-assistant-bubble {
+  padding: 0.625rem 0.875rem;
+  border-radius: 1rem;
+  border: 1px solid var(--ops-assistant-border);
+}
+
+.ops-assistant-message.user .ops-assistant-bubble {
+  background: var(--ops-assistant-user-bg);
+  color: var(--ops-assistant-user-text);
+  border-bottom-right-radius: 0.25rem;
+}
+
+.ops-assistant-message.assistant .ops-assistant-bubble {
+  background: var(--ops-assistant-assistant-bg);
+  color: var(--ops-assistant-assistant-text);
+  border-bottom-left-radius: 0.25rem;
+}
+
+.ops-assistant-bubble p {
+  margin: 0 0 0.5rem;
+}
+
+.ops-assistant-bubble p:last-child {
+  margin-bottom: 0;
+}
+
+.ops-assistant-sources {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--ops-assistant-border);
+}
+
+.ops-assistant-sources-title {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--ops-assistant-muted);
+  margin-bottom: 0.375rem;
+}
+
+.ops-assistant-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.6875rem;
+  padding: 0.125rem 0.5rem;
+  margin: 0 0.375rem 0.375rem 0;
+  border-radius: 9999px;
+  background: var(--ops-assistant-input-bg);
+  color: var(--ops-assistant-muted);
+  border: 1px solid var(--ops-assistant-border);
+}
+
+.ops-assistant-source-chip .score {
+  color: var(--ops-assistant-user-bg);
+  font-weight: 600;
+}
+
+.ops-assistant-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--ops-assistant-muted);
+  font-size: 0.8125rem;
+}
+
+.ops-assistant-loading-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: ops-assistant-bounce 1.2s infinite ease-in-out;
+}
+
+.ops-assistant-loading-dot:nth-child(2) { animation-delay: 0.15s; }
+.ops-assistant-loading-dot:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes ops-assistant-bounce {
+  0%, 80%, 100% { transform: scale(0); }
+  40% { transform: scale(1); }
+}
+
+#ops-assistant-input-area {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--ops-assistant-border);
+}
+
+#ops-assistant-input {
+  flex: 1 1 auto;
+  min-height: 2.5rem;
+  max-height: 8rem;
+  resize: none;
+  border: 1px solid var(--ops-assistant-border);
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--ops-assistant-input-bg);
+  color: var(--ops-assistant-text);
+  font: inherit;
+  line-height: 1.5;
+  outline: none;
+}
+
+#ops-assistant-input::placeholder {
+  color: var(--ops-assistant-muted);
+}
+
+#ops-assistant-input:focus {
+  border-color: var(--ops-assistant-user-bg);
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+}
+
+#ops-assistant-send {
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  background: var(--ops-assistant-user-bg);
+  color: var(--ops-assistant-user-text);
+}
+
+#ops-assistant-send:hover {
+  background: #4338ca;
+}
+
+#ops-assistant-send:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ops-assistant-error {
+  color: #f87171;
+  font-size: 0.8125rem;
+}
+
+.ops-assistant-empty {
+  color: var(--ops-assistant-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+@media (max-width: 480px) {
+  #ops-assistant-root {
+    bottom: 1rem;
+    right: 1rem;
+  }
+  #ops-assistant-panel {
+    width: calc(100vw - 2rem);
+    height: calc(100vh - 6rem);
+    max-height: none;
+    right: -0.5rem;
+  }
+}
