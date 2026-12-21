@@ -25,8 +25,10 @@ import ops_common
 
 try:
     import assistant_index
+    import assistant_workbench
 except ImportError:
     assistant_index = None
+    assistant_workbench = None
 
 ROOT = Path(__file__).resolve().parents[1]
 TZ = hub_sources.BEIJING
@@ -341,6 +343,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._assistant_chat()
             if path == "/api/assistant/rag":
                 return self._assistant_rag()
+            if path == "/api/assistant/plan":
+                return self._assistant_plan()
+            if path == "/api/assistant/apply":
+                return self._assistant_apply()
         except Exception:
             return self.respond(503, b"Unavailable")
         return self.respond(404)
@@ -348,7 +354,17 @@ class Handler(BaseHTTPRequestHandler):
     ASSISTANT_MODELS = ("gpt-6.3-astra", "gpt-6.1-sol", "gpt-6.1-terra")
     DEFAULT_ASSISTANT_MODEL = ASSISTANT_MODELS[0]
 
-    def _openai_chat(self, messages, model=DEFAULT_ASSISTANT_MODEL, stream=False):
+    def _local_overrides_path(self):
+        return ROOT / "data" / "private" / "assistant_overrides.json"
+
+    def _read_local_overrides(self):
+        p = self._local_overrides_path()
+        try:
+            return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+        except (OSError, ValueError):
+            return {}
+
+    def _openai_chat(self, messages, model=DEFAULT_ASSISTANT_MODEL, stream=False, json_mode=False):
         api_key = os.environ.get("OPENAI_API_KEY", "").strip()
         if not api_key:
             raise RuntimeError("OPENAI_API_KEY not set")
@@ -356,11 +372,14 @@ class Handler(BaseHTTPRequestHandler):
         base_url = (os.environ.get("OPENAI_BASE_URL", "").strip() or "https://api.openai.com/v1").rstrip("/")
         payload = {
             "model": chosen,
-            "max_completion_tokens": 1200,
+            "reasoning_effort": "low",
+            "max_completion_tokens": 4096,
             "messages": messages,
             "stream": stream,
             "store": False,
         }
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         request = urllib.request.Request(
             f"{base_url}/chat/completions",
@@ -435,6 +454,7 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, TypeError):
             top_k = 5
         model = body.get("model", self.DEFAULT_ASSISTANT_MODEL)
+        stream = bool(body.get("stream"))
 
         try:
             query_embedding = assistant_index.embed_query(query)
@@ -442,24 +462,31 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             return self.respond(502, b"Embedding or search failed")
 
-        context_lines = []
-        for result in results:
-            text = result.get("text", "")
-            if text:
-                context_lines.append(f"- [{result.get('source', 'unknown')}] {text}")
+        sources = [{"source": r.get("source"), "score": r.get("score", 0.0), "text": r.get("text", "")} for r in results]
+        context_lines = [f"[{idx}] ({s['source']}) {s['text']}" for idx, s in enumerate(sources, 1) if s["text"]]
         context = "\n".join(context_lines)
+        full_ctx = ""
+        if assistant_workbench is not None:
+            data_dir = ROOT / "data"
+            target_dir = data_dir if (data_dir / "status.json").is_file() else (data_dir / "public")
+            full_ctx = assistant_workbench.build_workbench_context(
+                target_dir,
+                overrides=self._read_local_overrides(),
+                client_state=body.get("clientState"),
+                scope="local",
+            )
 
         system_prompt = (
-            "You are Ops Assistant, a local helper for the user's personal ops-hub dashboard. "
-            "Use the following retrieved context to answer the question. If the context does not contain "
-            "the answer, say so clearly. Cite sources concisely.\n\nContext:\n" + context
+            "你是 OPS 助手，拥有用户整个 OPS Hub 工作台的全量快照与检索片段。"
+            "请直接、清晰、结构化地回答用户关于工作台任意页面的问题；引用检索片段时可标编号如 [1]。"
         )
+        user_blob = (f"# 工作台全量实时快照\n{full_ctx}\n\n" if full_ctx else "") + f"# 检索片段\n{context}\n\n问题：{query}"
         messages = [
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": query},
+            {"role": "user", "content": user_blob},
         ]
         try:
-            response = self._openai_chat(messages, model=model, stream=False)
+            response = self._openai_chat(messages, model=model, stream=stream)
         except urllib.error.HTTPError as error:
             try:
                 detail = error.read()
@@ -468,13 +495,88 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(error.code, detail, "application/json; charset=utf-8")
         except Exception:
             return self.respond(502, b"OpenAI request failed")
+
+        if stream:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache, no-store")
+            self.send_header("X-Accel-Buffering", "no")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+            try:
+                meta = json.dumps({"sources": sources}, ensure_ascii=False).encode("utf-8")
+                self.wfile.write(b"data: " + meta + b"\n\n")
+                self.wfile.flush()
+                while True:
+                    chunk = response.read(4096)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            finally:
+                response.close()
+            return
+
         try:
             data = json.loads(response.read().decode("utf-8"))
         finally:
             response.close()
         answer = data.get("choices", [{}])[0].get("message", {}).get("content", "")
-        sources = [{"source": r.get("source"), "score": r.get("score", 0.0), "text": r.get("text", "")} for r in results]
         return self.respond(200, json.dumps({"answer": answer, "sources": sources}, ensure_ascii=False).encode(),
+                            "application/json; charset=utf-8")
+
+    def _assistant_plan(self):
+        if assistant_workbench is None:
+            return self.respond(503, b"Workbench engine unavailable")
+        body = self._read_json_body()
+        if not isinstance(body, dict) or not isinstance(body.get("messages"), list) or not body["messages"]:
+            return self.respond(400, b"Invalid request body")
+        data_dir = ROOT / "data"
+        target_dir = data_dir if (data_dir / "status.json").is_file() else (data_dir / "public")
+        full_ctx = assistant_workbench.build_workbench_context(
+            target_dir,
+            overrides=self._read_local_overrides(),
+            client_state=body.get("clientState"),
+            scope="local",
+        )
+        today = datetime.now(BEIJING).date().isoformat()
+        sys_prompt = f"{assistant_workbench.PLAN_SYSTEM_GUIDE}\n\n北京时间今天是 {today}。\n\n# 工作台全量实时快照\n{full_ctx}"
+        convo = [{"role": "system", "content": sys_prompt}] + [
+            {"role": m["role"], "content": m["content"]}
+            for m in body["messages"][-20:]
+            if isinstance(m, dict) and m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str)
+        ]
+        try:
+            response = self._openai_chat(convo, model=body.get("model", self.DEFAULT_ASSISTANT_MODEL), stream=False, json_mode=True)
+            raw = json.loads(response.read().decode("utf-8"))["choices"][0]["message"]["content"]
+            response.close()
+        except Exception:
+            return self.respond(502, b'{"error": "\xe6\xa8\xa1\xe5\x9e\x8b\xe6\x9c\x8d\xe5\x8a\xa1\xe6\x9a\x82\xe6\x97\xb6\xe4\xb8\x8d\xe5\x8f\xaf\xe7\x94\xa8"}', "application/json; charset=utf-8")
+        reply, actions = assistant_workbench.parse_plan_response(raw, scope="local")
+        return self.respond(200, json.dumps({"reply": reply, "actions": actions}, ensure_ascii=False).encode(),
+                            "application/json; charset=utf-8")
+
+    def _assistant_apply(self):
+        if assistant_workbench is None:
+            return self.respond(503, b"Workbench engine unavailable")
+        body = self._read_json_body()
+        if not isinstance(body, dict):
+            return self.respond(400, b"Invalid request body")
+        actions = assistant_workbench.validate_actions(body.get("actions"), scope="local")
+        if not actions:
+            return self.respond(400, json.dumps({"error": "没有可应用的有效变更"}, ensure_ascii=False).encode(),
+                                "application/json; charset=utf-8")
+        today = datetime.now(BEIJING).date().isoformat()
+        ov_path = self._local_overrides_path()
+        ov_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        updated = assistant_workbench.apply_actions_to_overrides(self._read_local_overrides(), actions, today)
+        ov_path.write_text(json.dumps(updated, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        os.chmod(ov_path, 0o600)
+        assistant_workbench.merge_overrides_into_local_sources(ROOT / "data", updated)
+        return self.respond(200, json.dumps({"applied": len(actions), "overrides": updated}, ensure_ascii=False).encode(),
                             "application/json; charset=utf-8")
 
     def do_GET(self):
@@ -483,6 +585,9 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         path = unquote(url.path)
         try:
+            if path == "/api/assistant/overrides":
+                return self.respond(200, json.dumps({"overrides": self._read_local_overrides()}, ensure_ascii=False).encode(),
+                                    "application/json; charset=utf-8")
             if path in ("/api/hub/ledger", "/api/hub/vita"):
                 # Same public GET as the native page, with no local credentials or SSH fallback.
                 if self.headers.get("X-Ops-Workbench") != "1":

@@ -237,6 +237,15 @@ def apply_exam_state(entry, today=None):
 
 
 def collect_all():
+    overrides_path = DATA_DIR / "private" / "assistant_overrides.json"
+    assistant_overrides = load_json(overrides_path, {}) if overrides_path.is_file() else {}
+    if assistant_overrides:
+        try:
+            import assistant_workbench
+            assistant_workbench.merge_overrides_into_local_sources(DATA_DIR, assistant_overrides)
+        except Exception as exc:
+            print(f"⚠️  合并助手本地更新失败：{type(exc).__name__}: {exc}")
+
     network_probe = probe.probe_all()
     career_list = load_career_records()
 
@@ -330,6 +339,14 @@ def collect_all():
         "knowledge": knowledge,
         "weight": weight_records,
     }
+    if assistant_overrides:
+        try:
+            import assistant_workbench
+            status_snapshot, knowledge = assistant_workbench.overlay_snapshot(
+                status_snapshot, knowledge, assistant_overrides
+            )
+        except Exception:
+            pass
 
     private_dir = DATA_DIR / "private"
     atomic_write_json(DATA_DIR / "status.json", status_snapshot)

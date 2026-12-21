@@ -14,6 +14,7 @@ Restart=on-failure
 RestartSec=4
 NoNewPrivileges=true
 ProtectSystem=strict
+ReadWritePaths=/var/lib/ops-assistant
 ProtectHome=true
 PrivateTmp=true
 PrivateDevices=true

@@ -88,9 +88,19 @@ class ApiTests(unittest.TestCase):
         root = Path(tmp.name)
         self.auth = root / 'auth.json'
         self.index = root / 'embeddings.jsonl'
+        self.overrides = root / 'overrides.json'
+        self.public_dir = root / 'public'
+        self.public_dir.mkdir()
+        (self.public_dir / 'status.json').write_text(json.dumps({
+            'meta': {'sanitized': True, 'last_synced': '2026-12-21 20:30:00'},
+            'projects_and_exams': [
+                {'id': 'e-cet6', 'name': '大学英语六级 (CET-6)', 'category': '等级考试',
+                 'type': 'exam', 'target_date': '2026-12-12', 'status': '旧备考状态', 'next_action': '刷题', 'priority': 'Medium'}
+            ],
+        }, ensure_ascii=False))
         self.password = secrets.token_urlsafe(18)
         app.set_password(self.auth, self.password)
-        server = app.server(0, self.auth, self.index, key='')
+        server = app.server(0, self.auth, self.index, key='', overrides_file=self.overrides, public_dir=self.public_dir)
         self.srv = server
         thread = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
         thread.start()
@@ -180,7 +190,8 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(self.headers.get_content_type(), 'text/event-stream')
             payload = json.loads(send.call_args.args[0].data)
             self.assertEqual(payload['model'], 'gpt-6.3-astra')
-            self.assertEqual(payload['max_completion_tokens'], 1200)
+            self.assertEqual(payload['max_completion_tokens'], 4096)
+            self.assertEqual(payload['reasoning_effort'], 'low')
         for allowed in ('gpt-6.1-sol', 'gpt-6.1-terra'):
             with patch.object(app, 'urlopen', return_value=io.BytesIO(event)) as send:
                 status, _ = self.req('chat', dict(question, model=allowed))
@@ -211,6 +222,70 @@ class ApiTests(unittest.TestCase):
             self.index.write_text(json.dumps(dict(record, scope='local')))
             self.assertEqual(self.req('rag', {'query': 'which?'})[0], 503)
             self.assertEqual(send.call_count, 1)
+
+    def test_rag_streaming_includes_full_workbench_context_and_sources(self):
+        self.login()
+        self.srv.key = 'test-only'
+        record = {'source': 'projects', 'text': 'approved project', 'embedding': [1, 0], 'scope': 'public'}
+        self.index.write_text(json.dumps(record) + '\n')
+        event = b'data: {"choices":[{"delta":{"content":"summary"}}]}\n\ndata: [DONE]\n\n'
+        with patch.object(app.index, 'embed_query', return_value=[1, 0]), \
+                patch.object(app, 'urlopen', return_value=io.BytesIO(event)) as send:
+            status, raw = self.req('rag', {
+                'query': '整个工作台最近做了什么',
+                'stream': True,
+                'clientState': {'day': '2026-12-21', 'focus': [{'text': '写论文', 'done': False}]},
+            })
+            self.assertEqual(status, 200)
+            self.assertEqual(self.headers.get_content_type(), 'text/event-stream')
+            text = raw.decode()
+            self.assertIn('"sources"', text)
+            self.assertIn('summary', text)
+            self.assertIn('data: [DONE]', text)
+            sent_prompt = send.call_args.args[0].data.decode()
+            self.assertIn('大学英语六级', sent_prompt)
+            self.assertIn('写论文', sent_prompt)
+
+    def test_plan_apply_and_authenticated_overrides_lifecycle(self):
+        self.assertEqual(self.req('overrides')[0], 401)
+        self.assertEqual(self.req('plan', {'messages': [{'role': 'user', 'content': 'hi'}]})[0], 401)
+        self.assertEqual(self.req('apply', {'actions': []})[0], 401)
+        self.login()
+        self.srv.key = 'test-only'
+        plan_json = json.dumps({
+            'choices': [{'message': {'content': json.dumps({
+                'reply': '已准备好更新六级状态',
+                'actions': [{
+                    'type': 'project_upsert',
+                    'id': 'e-cet6',
+                    'name': '大学英语六级 (CET-6)',
+                    'status': '12/12 已完成笔试，成绩待公布',
+                    'next_action': '等待成绩公布',
+                    'phase': 'awaiting_result',
+                }],
+            }, ensure_ascii=False)}}]
+        }, ensure_ascii=False).encode()
+        with patch.object(app, 'urlopen', return_value=io.BytesIO(plan_json)) as send:
+            st, data = self.req('plan', {
+                'model': 'gpt-6.1-sol',
+                'messages': [{'role': 'user', 'content': '把六级改成考完等成绩'}],
+                'clientState': {'day': '2026-12-21'},
+            })
+            self.assertEqual(st, 200)
+            self.assertEqual(data['reply'], '已准备好更新六级状态')
+            self.assertEqual(len(data['actions']), 1)
+            payload = json.loads(send.call_args.args[0].data)
+            self.assertEqual(payload['model'], 'gpt-6.1-sol')
+            self.assertEqual(payload['response_format'], {'type': 'json_object'})
+
+        st, applied = self.req('apply', {'actions': data['actions']})
+        self.assertEqual(st, 200)
+        self.assertEqual(applied['applied'], 1)
+        self.assertEqual(self.overrides.stat().st_mode & 0o777, 0o600)
+
+        st, ov = self.req('overrides')
+        self.assertEqual(st, 200)
+        self.assertEqual(ov['overrides']['projects'][0]['status'], '12/12 已完成笔试，成绩待公布')
 
 
 class PublicIndexTests(unittest.TestCase):

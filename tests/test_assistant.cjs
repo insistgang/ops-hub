@@ -138,6 +138,8 @@ function page(url, session) {
   location.replace = url => { events.redirect = url; };
   const fetch = async (uri, opts = {}) => {
     requests.push({ uri, opts });
+    if (typeof session === 'function') return session(uri, opts);
+    if (uri.endsWith('/overrides')) return { ok: true, status: 200, json: async () => ({ overrides: {} }) };
     const data = uri.endsWith('/logout') ? { authenticated: false } : session;
     return { ok: true, status: 200, json: async () => data };
   };
@@ -174,11 +176,14 @@ describe('Public assistant boundary', () => {
     assert.ok(!p.nodes.has('ops-assistant-input') && !p.events.read);
   });
 
-  it('mounts on authenticated session and removes chat on logout without persisting it', async () => {
+  it('mounts on authenticated session with retrieve/update modes (no blind chat) and clears on logout', async () => {
     const p = page(site, { configured: true, authenticated: true, keyReady: true, indexReady: true });
     p.run('assistant');
     await settle();
     assert.ok(p.nodes.has('ops-assistant-input'));
+    const modeBox = p.nodes.get('ops-assistant-mode');
+    assert.deepEqual(modeBox.children.map(b => b.textContent), ['检索', '更新']);
+    assert.equal(p.nodes.get('ops-assistant-mode-rag')['aria-pressed'], 'true');
     const modelSel = p.nodes.get('ops-assistant-model');
     assert.ok(modelSel);
     assert.equal(modelSel.value, 'gpt-6.3-astra');
@@ -188,6 +193,32 @@ describe('Public assistant boundary', () => {
     assert.ok(p.nodes.has('ops-assistant-login'));
     assert.ok(!p.nodes.has('ops-assistant-root'));
     assert.ok(!p.events.read && !p.events.write);
+  });
+
+  it('renders a confirmation card in update mode and applies changes only on confirm', async () => {
+    let appliedOverrides = null;
+    const actions = [{ type: 'project_upsert', id: 'e-cet6', status: '已考完等成绩', summary: '[项目与考试] 六级 -> 已考完等成绩' }];
+    const p = page(site, (uri) => {
+      if (uri.endsWith('/session')) return { ok: true, status: 200, json: async () => ({ configured: true, authenticated: true, keyReady: true, indexReady: true }) };
+      if (uri.endsWith('/overrides')) return { ok: true, status: 200, json: async () => ({ overrides: {} }) };
+      if (uri.endsWith('/plan')) return { ok: true, status: 200, json: async () => ({ reply: '请确认以下更新', actions }) };
+      if (uri.endsWith('/apply')) return { ok: true, status: 200, json: async () => ({ applied: 1, overrides: { projects: [{ id: 'e-cet6', status: '已考完等成绩' }] } }) };
+      return { ok: true, status: 200, json: async () => ({}) };
+    });
+    p.win.OpsHubApp = { applyOverrides(ov) { appliedOverrides = ov; } };
+    p.run('assistant');
+    await settle();
+    p.nodes.get('ops-assistant-mode-update').click();
+    p.nodes.get('ops-assistant-input').value = '更新六级状态';
+    await p.nodes.get('ops-assistant-send').click();
+    await settle();
+    assert.ok(p.requests.some(r => r.uri === '/api/assistant/plan'));
+    assert.equal(appliedOverrides, null);
+    assert.ok(p.nodes.has('ops-assistant-confirm-btn'));
+    await p.nodes.get('ops-assistant-confirm-btn').click();
+    await settle();
+    assert.ok(p.requests.some(r => r.uri === '/api/assistant/apply'));
+    assert.equal(appliedOverrides.projects[0].status, '已考完等成绩');
   });
 
   it('keeps the loopback chat independent of public login', async () => {

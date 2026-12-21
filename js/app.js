@@ -8,6 +8,7 @@
 
 let globalStatus = window.__OPS_STATUS__ || null;
 let memoryRules = window.__OPS_MEMORY__ || null;
+let assistantOverrides = null;
 let currentCareerFilter = "all";
 let snapshotSource = globalStatus ? "embedded" : "none";
 let snapshotLoadError = "";
@@ -322,6 +323,7 @@ async function loadData() {
     if (status.status === "fulfilled") {
       globalStatus = status.value.data;
       snapshotSource = status.value.source;
+      if (assistantOverrides) applySnapshotOverrides(globalStatus, assistantOverrides);
     }
     if (rules.status === "fulfilled") {
       memoryRules = rules.value.data;
@@ -732,6 +734,91 @@ function renderMemoryHub() {
     });
   }
 }
+
+function applyKnowledgeOverrides(overrides) {
+  if (!overrides || typeof overrides !== "object" || !window.__OPS_KNOWLEDGE__) return;
+  const kn = window.__OPS_KNOWLEDGE__;
+  if (Array.isArray(overrides.wips) && overrides.wips.length) {
+    kn.wip = kn.wip || { items: [] };
+    const list = Array.isArray(kn.wip.items) ? kn.wip.items : [];
+    for (const patch of overrides.wips) {
+      const idx = list.findIndex(item => item && String(item.position || "").slice(0, 1) === String(patch.position || "").slice(0, 1));
+      if (idx >= 0) list[idx] = { ...list[idx], ...patch };
+      else list.push({ ...patch });
+    }
+    kn.wip.items = list;
+  }
+  if (Array.isArray(overrides.hard_nodes) && overrides.hard_nodes.length && kn.hard_nodes) {
+    let active = Array.isArray(kn.hard_nodes.active) ? kn.hard_nodes.active : [];
+    for (const patch of overrides.hard_nodes) {
+      const idx = active.findIndex(n => n && (n.title === patch.title || String(n.title || "").includes(patch.title)));
+      if (idx >= 0) active[idx] = { ...active[idx], ...patch };
+      else if (patch.status !== "已闭环") active.push({ date: patch.date || "待定", type: patch.type || "节点", ...patch });
+    }
+    kn.hard_nodes.active = active.filter(n => n && n.status !== "已闭环");
+  }
+  window.dispatchEvent(new CustomEvent("ops:knowledge-updated", { detail: kn }));
+}
+
+function applySnapshotOverrides(target, overrides) {
+  if (!target || !overrides || typeof overrides !== "object") return;
+  if (Array.isArray(overrides.projects) && overrides.projects.length) {
+    const list = Array.isArray(target.projects_and_exams) ? target.projects_and_exams.slice() : [];
+    for (const patch of overrides.projects) {
+      const idx = list.findIndex(p => p && ((patch.id && p.id === patch.id) || (patch.name && p.name === patch.name)));
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], ...patch };
+        if (["awaiting_result", "result_recorded"].includes(list[idx].phase)) list[idx].days_left = null;
+      } else if (patch.name) {
+        list.push({ category: "项目推进", priority: "Medium", status: "进行中", next_action: "", ...patch });
+      }
+    }
+    target.projects_and_exams = list;
+  }
+  if (Array.isArray(overrides.careers) && overrides.careers.length) {
+    const box = target.career_summary || { stats: {}, records: [] };
+    const recs = Array.isArray(box.records) ? box.records.slice() : [];
+    for (const patch of overrides.careers) {
+      const idx = recs.findIndex(r => r && ((patch.id && r.id === patch.id) || (r.company === patch.company && r.position === patch.position)));
+      if (idx >= 0) recs[idx] = { ...recs[idx], ...patch };
+      else if (patch.company) recs.push({ ...patch });
+    }
+    box.records = recs;
+    box.stats = {
+      total: recs.length,
+      interviewing: recs.filter(c => String(c.status || "").includes("面")).length,
+      tests: recs.filter(c => String(c.status || "").includes("笔试")).length,
+      screening: recs.filter(c => String(c.status || "").includes("初筛")).length,
+      applied: recs.filter(c => String(c.status || "").includes("投递")).length,
+      offer: recs.filter(c => /offer|录用/i.test(String(c.status || ""))).length,
+    };
+    target.career_summary = box;
+  }
+  if (overrides.checks && target.daily_checks?.date && overrides.checks[target.daily_checks.date]) {
+    target.daily_checks.checks = { ...(target.daily_checks.checks || {}), ...overrides.checks[target.daily_checks.date] };
+  }
+  if (Array.isArray(overrides.weights) && overrides.weights.length) {
+    target.weight = target.weight || { users: [], records: [] };
+    const wList = Array.isArray(target.weight.records) ? target.weight.records.slice() : [];
+    for (const patch of overrides.weights) {
+      const idx = wList.findIndex(w => w && w.date === patch.date);
+      if (idx >= 0) wList[idx] = { ...wList[idx], ...patch };
+      else wList.push({ ...patch });
+    }
+    wList.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+    target.weight.records = wList;
+  }
+}
+
+window.OpsHubApp = {
+  applyOverrides(overrides) {
+    if (!overrides || typeof overrides !== "object") return;
+    assistantOverrides = overrides;
+    if (globalStatus) applySnapshotOverrides(globalStatus, overrides);
+    applyKnowledgeOverrides(overrides);
+    renderAll();
+  },
+};
 
 function boot() {
   initTheme();

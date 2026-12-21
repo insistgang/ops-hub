@@ -37,10 +37,50 @@ def step(title, command):
     return True
 
 
+def pull_remote_assistant_overrides():
+    """在全量同步前，先拉取阿里云线上助手已确认应用的变更合并回本地，防止定时发布冲掉线上修改。"""
+    import json
+    import os
+    host = os.environ.get("OPS_ALIYUN_HOST", "aliyun")
+    local_file = BASE_DIR / "data" / "private" / "assistant_overrides.json"
+    try:
+        res = subprocess.run(
+            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6", host,
+             "cat /var/lib/ops-assistant/overrides.json 2>/dev/null || true"],
+            capture_output=True, text=True, timeout=12,
+        )
+        if res.returncode != 0 or not res.stdout.strip():
+            return
+        remote = json.loads(res.stdout)
+        if not isinstance(remote, dict) or not remote:
+            return
+        local_file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        existing = json.loads(local_file.read_text(encoding="utf-8")) if local_file.is_file() else {}
+        if not isinstance(existing, dict):
+            existing = {}
+        # 远端确认过的条目合并覆盖同键
+        merged = dict(existing)
+        for key in ("projects", "careers", "weights", "wips", "hard_nodes"):
+            if remote.get(key):
+                merged[key] = remote[key]
+        for map_key in ("checks", "focus"):
+            if isinstance(remote.get(map_key), dict):
+                cur = dict(merged.get(map_key) or {})
+                cur.update(remote[map_key])
+                merged[map_key] = cur
+        merged["updated_day"] = remote.get("updated_day") or existing.get("updated_day", "")
+        local_file.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        os.chmod(local_file, 0o600)
+        print("📥 已合并阿里云线上助手变更至本机真源缓冲。")
+    except Exception as exc:
+        print(f"ℹ️ 跳过拉取线上助手变更（不影响同步）: {exc}")
+
+
 def main():
     import collector
     from hub_server import record_result
 
+    pull_remote_assistant_overrides()
     ok = True
     collected = step("1/5 采集 + GitOps 推送", [sys.executable, str(SCRIPTS / "collector.py"), "--push"])
     ok &= collected

@@ -65,6 +65,21 @@
 .ops-assistant-message.user { align-self: flex-end; }
 .ops-assistant-bubble { padding: 10px 13px; border-radius: 16px 16px 16px 4px; background: var(--hub-soft); }
 .ops-assistant-bubble p { white-space: pre-wrap; margin: 0; overflow-wrap: anywhere; }
+.ops-assistant-text p + p { margin-top: 6px; }
+.ops-assistant-proposal {
+  margin-top: 10px; padding: 10px 11px; border-radius: 12px;
+  border: 1px solid var(--hub-border); background: var(--hub-surface); font-size: 12.5px;
+}
+.ops-assistant-proposal-title { font-weight: 600; color: var(--hub-accent); margin-bottom: 6px; }
+.ops-assistant-proposal-list { margin: 0 0 10px 16px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ops-assistant-proposal-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#ops-assistant-root button.ops-assistant-confirm {
+  background: var(--hub-accent); color: var(--hub-accent-text); padding: 5px 12px; font-weight: 600; font-size: 12px;
+}
+#ops-assistant-root button.ops-assistant-cancel {
+  border: 1px solid var(--hub-border); padding: 4px 10px; font-size: 12px;
+}
+.ops-assistant-proposal-status { font-size: 12px; color: var(--hub-muted); }
 .ops-assistant-message.user .ops-assistant-bubble {
   background: var(--hub-accent); color: var(--hub-accent-text); border-radius: 16px 16px 4px 16px;
 }

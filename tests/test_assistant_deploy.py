@@ -94,6 +94,7 @@ class AssistantShipTests(unittest.TestCase):
         unit = (service / 'ops-assistant.service').read_text()
         proxy = (service / 'ops-assistant.nginx').read_text()
         for token in ('User=ops-assistant', 'NoNewPrivileges=true', 'ProtectSystem=strict',
+                      'ReadWritePaths=/var/lib/ops-assistant',
                       'EnvironmentFile=-/etc/ops-assistant/env', 'ProtectHome=true'):
             self.assertIn(token, unit)
         for token in ('location ^~ /api/assistant/', 'http://127.0.0.1:18788',
