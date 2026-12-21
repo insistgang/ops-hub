@@ -1,0 +1,30 @@
+[Unit]
+Description=OPS Hub authenticated assistant
+After=network-online.target
+
+[Service]
+Type=simple
+User=ops-assistant
+Group=ops-assistant
+WorkingDirectory=/opt/ops-assistant
+EnvironmentFile=-/etc/ops-assistant/env
+Environment=PORT=18788
+ExecStart=/usr/bin/python3 -B /opt/ops-assistant/assistant_server.py
+Restart=on-failure
+RestartSec=4
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+UMask=0077
+LimitCORE=0
+TasksMax=48
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

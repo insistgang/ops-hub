@@ -1,0 +1,27 @@
+# Include only inside the OPS HTTPS vhost. The login page is a first-party static asset.
+location = /login.html {
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy no-referrer always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Cache-Control "private, no-store" always;
+    add_header Content-Security-Policy "frame-ancestors 'none'" always;
+    try_files $uri =404;
+}
+location ^~ /api/assistant/ {
+    limit_req zone=ops_assistant_limit burst=15 nodelay;
+    limit_req_status 429;
+    access_log off;
+    client_max_body_size 64k;
+    client_body_buffer_size 64k;
+    client_body_timeout 15s;
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 210s;
+    proxy_send_timeout 20s;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For "";
+    proxy_set_header Authorization "";
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_pass http://127.0.0.1:18788;
+}
