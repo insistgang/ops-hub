@@ -2,12 +2,14 @@
 """Owner-only provisioning from an interactive SSH terminal, never an HTTP endpoint."""
 import argparse
 import getpass
-import http.client
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.parse
+import urllib.request
 import warnings
 
 from assistant_server import write_private
@@ -15,6 +17,8 @@ from assistant_server import write_private
 ENV = Path('/etc/ops-assistant/env')
 VHOST = Path('/etc/nginx/sites-available/ops.insistgang.top')
 UNIT = 'ops-assistant'
+ENV_KEYS = ('OPENAI_API_KEY', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY',
+            'https_proxy', 'http_proxy', 'no_proxy')
 
 
 def release(config):
@@ -24,32 +28,80 @@ def release(config):
     return Path(matches[0]) / 'data/public'
 
 
-def reachable():
-    connection = http.client.HTTPSConnection('api.openai.com', timeout=8)
+def read_env():
+    """Read the small service env file; never log values."""
+    values = {}
     try:
-        connection.request('GET', '/v1/models')
-        return connection.getresponse().status in (200, 401)
-    except (OSError, http.client.HTTPException):
+        for line in ENV.read_text(encoding='utf-8').splitlines():
+            line = line.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            key, value = line.split('=', 1)
+            key = key.strip()
+            if key in ENV_KEYS:
+                values[key] = value.strip()
+    except OSError:
+        pass
+    return values
+
+
+def env_with_key(existing, key):
+    """Keep proxy and other unrelated lines when saving a new API key."""
+    kept = [line for line in existing.splitlines()
+            if line.strip() and not line.startswith('OPENAI_API_KEY=')]
+    return '\n'.join(kept + ['OPENAI_API_KEY=' + key]) + '\n'
+
+
+def proxy_url():
+    values = read_env()
+    raw = values.get('HTTPS_PROXY') or values.get('https_proxy') or ''
+    if not raw:
+        return None
+    parts = urllib.parse.urlsplit(raw)
+    if parts.scheme != 'http' or parts.hostname not in ('127.0.0.1', 'localhost', '::1') or not parts.port:
+        return None
+    return raw
+
+
+def reachable():
+    values = read_env()
+    explicit_proxy = values.get('HTTPS_PROXY') or values.get('https_proxy')
+    proxy = proxy_url()
+    if explicit_proxy and not proxy:
         return False
-    finally:
-        connection.close()
+    handlers = [urllib.request.ProxyHandler({'http': proxy, 'https': proxy})] if proxy else []
+    try:
+        opener = urllib.request.build_opener(*handlers)
+        response = opener.open('https://api.openai.com/v1/models', timeout=10)
+        try:
+            return response.status in (200, 401)
+        finally:
+            response.close()
+    except urllib.error.HTTPError as error:
+        code = error.code
+        error.close()
+        return code in (200, 401)
+    except (OSError, ValueError, urllib.error.URLError):
+        return False
 
 
 def run_as_owner(action, **env):
     # No secrets in argv, shell configuration or command history.
+    current = read_env()
+    proxies = {k: current[k] for k in ENV_KEYS if 'PROXY' in k.upper() and k in current}
     rc = subprocess.run(['/usr/bin/python3', '-B', '/opt/ops-assistant/assistant_server.py', action],
                         user=UNIT, group=UNIT, extra_groups=[],
-                        env={'LANG': 'C.UTF-8', 'PATH': '/usr/bin:/bin', **env}).returncode
+                        env={'LANG': 'C.UTF-8', 'PATH': '/usr/bin:/bin', **proxies, **env}).returncode
     if rc:
         raise SystemExit(rc)
 
 
 def connect(refresh=False):
     if not reachable():
-        raise SystemExit('服务器暂时无法直连 OpenAI。未更改密钥或索引，网络恢复后请运行 setup --connect。')
+        raise SystemExit('无法连接 OpenAI（直连或本地代理）。未更改密钥或索引，请检查节点后运行 setup --connect。')
+    current = read_env()
     if refresh:
-        line = ENV.read_text(encoding='utf-8').strip() if ENV.exists() else ''
-        key = line.removeprefix('OPENAI_API_KEY=') if line.startswith('OPENAI_API_KEY=') else ''
+        key = current.get('OPENAI_API_KEY', '')
     else:
         key = getpass.getpass('输入 OpenAI API Key（不回显，会将已公开的工作台片段发送给 OpenAI 建索引）：').strip()
     if not re.fullmatch(r'[A-Za-z0-9_.-]{20,512}', key):
@@ -57,7 +109,8 @@ def connect(refresh=False):
     directory = release(VHOST.read_text(encoding='utf-8'))
     run_as_owner('--build-index', OPENAI_API_KEY=key, OPS_ASSISTANT_PUBLIC_DATA=str(directory))
     if not refresh:
-        write_private(ENV, 'OPENAI_API_KEY=' + key + '\n')
+        existing = ENV.read_text(encoding='utf-8') if ENV.exists() else ''
+        write_private(ENV, env_with_key(existing, key))
         subprocess.run(['systemctl', 'restart', UNIT], check=True)
         print('模型配置已更新，请重新登录。')
 

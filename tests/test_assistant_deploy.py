@@ -58,6 +58,35 @@ class AssistantShipTests(unittest.TestCase):
                 setup.connect()
             write.assert_not_called()
 
+    def test_setup_reads_proxy_and_preserves_it_when_saving_key(self):
+        import tempfile
+        from unittest.mock import patch
+        spec = importlib.util.spec_from_file_location('setup_assistant', ROOT / 'assistant-service/setup.py')
+        setup = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(setup)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'env'
+            path.write_text('HTTPS_PROXY=http://127.0.0.1:18799\nHTTP_PROXY=http://127.0.0.1:18799\nNO_PROXY=127.0.0.1,localhost\nOPENAI_API_KEY=old\n')
+            with patch.object(setup, 'ENV', path):
+                self.assertEqual(setup.proxy_url(), 'http://127.0.0.1:18799')
+                saved = setup.env_with_key(path.read_text(), 'new-key')
+                self.assertIn('HTTPS_PROXY=http://127.0.0.1:18799', saved)
+                self.assertIn('NO_PROXY=127.0.0.1,localhost', saved)
+                self.assertIn('OPENAI_API_KEY=new-key', saved)
+                self.assertNotIn('OPENAI_API_KEY=old', saved)
+            path.write_text('HTTPS_PROXY=socks5://example.com:1080\n')
+            with patch.object(setup, 'ENV', path):
+                self.assertIsNone(setup.proxy_url())
+        class Response:
+            status = 401
+            def close(self): pass
+        opener = __import__('unittest.mock').mock.Mock()
+        opener.open.return_value = Response()
+        with patch.object(setup, 'read_env', return_value={'HTTPS_PROXY': 'http://127.0.0.1:18799'}), \
+                patch.object(setup.urllib.request, 'build_opener', return_value=opener) as build:
+            self.assertTrue(setup.reachable())
+            self.assertEqual(build.call_args.args[0].proxies['https'], 'http://127.0.0.1:18799')
+
     def test_proxy_and_unit_guardrails(self):
         service = ROOT / 'assistant-service'
         unit = (service / 'ops-assistant.service').read_text()
