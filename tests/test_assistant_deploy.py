@@ -66,11 +66,13 @@ class AssistantShipTests(unittest.TestCase):
         spec.loader.exec_module(setup)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'env'
-            path.write_text('HTTPS_PROXY=http://127.0.0.1:18799\nHTTP_PROXY=http://127.0.0.1:18799\nNO_PROXY=127.0.0.1,localhost\nOPENAI_API_KEY=old\n')
+            path.write_text('HTTPS_PROXY=http://127.0.0.1:18799\nHTTP_PROXY=http://127.0.0.1:18799\nNO_PROXY=127.0.0.1,localhost\nOPENAI_BASE_URL=https://api.openai.com/v1\nOPENAI_API_KEY=old\n')
             with patch.object(setup, 'ENV', path):
                 self.assertEqual(setup.proxy_url(), 'http://127.0.0.1:18799')
+                self.assertEqual(setup.api_base(), 'https://api.openai.com/v1')
                 saved = setup.env_with_key(path.read_text(), 'new-key')
                 self.assertIn('HTTPS_PROXY=http://127.0.0.1:18799', saved)
+                self.assertIn('OPENAI_BASE_URL=https://api.openai.com/v1', saved)
                 self.assertIn('NO_PROXY=127.0.0.1,localhost', saved)
                 self.assertIn('OPENAI_API_KEY=new-key', saved)
                 self.assertNotIn('OPENAI_API_KEY=old', saved)

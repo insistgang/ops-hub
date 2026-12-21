@@ -345,14 +345,25 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(503, b"Unavailable")
         return self.respond(404)
 
-    def _openai_chat(self, messages, model="gpt-4o-mini", stream=False):
+    ASSISTANT_MODELS = ("gpt-6.3-astra", "gpt-6.1-sol", "gpt-6.1-terra")
+    DEFAULT_ASSISTANT_MODEL = ASSISTANT_MODELS[0]
+
+    def _openai_chat(self, messages, model=DEFAULT_ASSISTANT_MODEL, stream=False):
         api_key = os.environ.get("OPENAI_API_KEY", "").strip()
         if not api_key:
             raise RuntimeError("OPENAI_API_KEY not set")
-        payload = {"model": model, "messages": messages, "stream": stream}
+        chosen = model if model in self.ASSISTANT_MODELS else self.DEFAULT_ASSISTANT_MODEL
+        base_url = (os.environ.get("OPENAI_BASE_URL", "").strip() or "https://api.openai.com/v1").rstrip("/")
+        payload = {
+            "model": chosen,
+            "max_completion_tokens": 1200,
+            "messages": messages,
+            "stream": stream,
+            "store": False,
+        }
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         request = urllib.request.Request(
-            "https://api.openai.com/v1/chat/completions",
+            f"{base_url}/chat/completions",
             data=data,
             headers={
                 "Authorization": f"Bearer {api_key}",
@@ -367,7 +378,7 @@ class Handler(BaseHTTPRequestHandler):
         body = self._read_json_body()
         if not isinstance(body, dict) or not isinstance(body.get("messages"), list):
             return self.respond(400, b"Invalid request body")
-        model = body.get("model", "gpt-4o-mini")
+        model = body.get("model", self.DEFAULT_ASSISTANT_MODEL)
         stream = bool(body.get("stream"))
         try:
             response = self._openai_chat(body["messages"], model=model, stream=stream)
@@ -423,7 +434,7 @@ class Handler(BaseHTTPRequestHandler):
                 top_k = 5
         except (ValueError, TypeError):
             top_k = 5
-        model = body.get("model", "gpt-4o-mini")
+        model = body.get("model", self.DEFAULT_ASSISTANT_MODEL)
 
         try:
             query_embedding = assistant_index.embed_query(query)
@@ -519,7 +530,25 @@ def server(port, snapshot=None):
     return instance
 
 
+def _load_local_assistant_env():
+    env_file = Path.home() / ".config/ops-hub/assistant.env"
+    try:
+        if not env_file.is_file() or env_file.is_symlink():
+            return
+        for raw in env_file.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            if key in ("OPENAI_API_KEY", "OPENAI_BASE_URL", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"):
+                os.environ.setdefault(key, value.strip())
+    except OSError:
+        pass
+
+
 def serve(port=3000, open_browser=True):
+    _load_local_assistant_env()
     with server(port) as listener:
         url = f"http://127.0.0.1:{listener.server_port}/"
         print(f"Ops Hub 本机工作台  {url}", flush=True)

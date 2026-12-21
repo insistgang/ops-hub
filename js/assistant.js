@@ -9,6 +9,11 @@
   const headers = { 'X-Ops-Workbench': '1' };
   const historyKey = 'ops_assistant_history';
   const maxHistory = 20;
+  const modelOptions = [
+    ['gpt-6.3-astra', '6.3 Astra'],
+    ['gpt-6.1-sol', '6.1 Sol'],
+    ['gpt-6.1-terra', '6.1 Terra'],
+  ];
   const api = (route, body, signal) => fetch('/api/assistant/' + route, {
     method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal,
     headers: body ? { ...headers, 'Content-Type': 'application/json' } : headers,
@@ -51,7 +56,7 @@
     return { stream: true, messages: [{ role: 'system', content: prompt }, ...recent] };
   }
 
-  let root, login, panel, input, sendBtn, direct, rag, messagesEl, fab, empty;
+  let root, login, panel, input, sendBtn, direct, rag, modelSelect, messagesEl, fab, empty;
   let messages = [], controller, mode = 'direct', revision = 0;
   function lock() {
     revision++;
@@ -130,6 +135,16 @@
     panel.addEventListener('keydown', event => { if (event.key === 'Escape') toggle(false); });
     const header = el('div', 'header');
     const controls = el('div', 'controls');
+    modelSelect = el('select', 'model');
+    modelSelect.title = '选择模型';
+    modelSelect.setAttribute('aria-label', '选择模型');
+    for (const [id, label] of modelOptions) {
+      const opt = el('option', '', label);
+      opt.value = id;
+      modelSelect.appendChild(opt);
+    }
+    modelSelect.value = modelOptions[0][0];
+    controls.appendChild(modelSelect);
     const modes = el('div', 'mode');
     direct = button('', '直接对话', '对话', () => setMode('direct'));
     rag = button('', '检索资料', '检索', () => setMode('rag'));
@@ -221,9 +236,11 @@
     const question = { role: 'user', content: text };
     const box = bubble('assistant', '正在思考…');
     const search = mode === 'rag';
+    const selectedModel = modelOptions.some(([id]) => id === modelSelect?.value)
+      ? modelSelect.value : modelOptions[0][0];
     try {
-      const response = await api(search ? 'rag' : 'chat', search ? { query: text, top_k: 5 }
-        : directPayload([...messages, question]), req.signal);
+      const response = await api(search ? 'rag' : 'chat', search ? { query: text, top_k: 5, model: selectedModel }
+        : { ...directPayload([...messages, question]), model: selectedModel }, req.signal);
       if (req.signal.aborted) return;
       if (hosted && response.status === 401) return lock();
       if (!response.ok) {

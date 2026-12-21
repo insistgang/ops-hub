@@ -179,6 +179,10 @@ describe('Public assistant boundary', () => {
     p.run('assistant');
     await settle();
     assert.ok(p.nodes.has('ops-assistant-input'));
+    const modelSel = p.nodes.get('ops-assistant-model');
+    assert.ok(modelSel);
+    assert.equal(modelSel.value, 'gpt-6.3-astra');
+    assert.deepEqual(modelSel.children.map(o => o.value), ['gpt-6.3-astra', 'gpt-6.1-sol', 'gpt-6.1-terra']);
     await p.nodes.get('ops-assistant-logout').click();
     assert.equal(p.requests.at(-1).uri, '/api/assistant/logout');
     assert.ok(p.nodes.has('ops-assistant-login'));

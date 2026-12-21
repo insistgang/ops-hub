@@ -49,6 +49,10 @@
 #ops-assistant-header { justify-content: space-between; border-bottom: 1px solid var(--hub-border); padding: 12px 14px; }
 #ops-assistant-title { white-space: nowrap; font-size: 15px; }
 #ops-assistant-controls { font-size: 13px; gap: 4px; }
+#ops-assistant-model {
+  background: var(--hub-soft); color: var(--hub-text); border: 1px solid var(--hub-border);
+  border-radius: 10px; padding: 5px 7px; font: inherit; font-size: 12px; cursor: pointer; max-width: 98px;
+}
 #ops-assistant-mode { background: var(--hub-soft); border-radius: 10px; padding: 3px; gap: 0; }
 #ops-assistant-mode button { padding: 5px 10px; white-space: nowrap; border-radius: 8px; }
 #ops-assistant-mode button.active { background: var(--hub-surface); color: var(--hub-accent); box-shadow: 0 1px 5px #14264c18; }
@@ -82,6 +86,7 @@
   #ops-assistant-header { padding: 8px 10px; }
   #ops-assistant-input { font-size: 16px; }
   #ops-assistant-mode button { padding-inline: 7px; }
+  #ops-assistant-model { max-width: 86px; padding-inline: 5px; }
   #ops-assistant-root:has(.open) #ops-assistant-fab { visibility: hidden; }
   #ops-assistant-panel { bottom: 0; max-height: calc(100dvh - var(--bottom) - 12px); height: 570px; }
 }

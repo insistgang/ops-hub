@@ -26,7 +26,15 @@ PRIVATE_DIR = DATA_DIR / "private"
 EMBEDDINGS_DIR = PRIVATE_DIR / "assistant"
 EMBEDDINGS_PATH = EMBEDDINGS_DIR / "embeddings.jsonl"
 OPENAI_API_URL = "https://api.openai.com/v1/embeddings"
+DEFAULT_BASE_URL = "https://api.openai.com/v1"
 EMBEDDING_MODEL = "text-embedding-3-small"
+
+
+def _embeddings_url() -> str:
+    base = os.environ.get("OPENAI_BASE_URL", "").strip()
+    if not base:
+        return OPENAI_API_URL
+    return base.rstrip("/") + "/embeddings"
 
 
 def _load_json(path: Path, default: Any = None) -> Any:
@@ -71,7 +79,7 @@ def embed_texts(texts: list[str], api_key: str | None = None) -> list[list[float
     }
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     request = Request(
-        OPENAI_API_URL,
+        _embeddings_url(),
         data=data,
         headers={
             "Authorization": f"Bearer {key}",

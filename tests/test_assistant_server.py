@@ -35,7 +35,9 @@ class AccessTests(unittest.TestCase):
             file = Path(td) / 'state' / 'auth.json'
             password = secrets.token_urlsafe(24)
             with self.assertRaises(ValueError):
-                app.set_password(file, 'short')
+                app.set_password(file, '1234567')
+            app.set_password(file, '12345678')
+            self.assertTrue(app.verify(app.read_auth(file), '12345678'))
             app.set_password(file, password)
             self.assertEqual(file.stat().st_mode & 0o777, 0o600)
             self.assertNotIn(password, file.read_text())
@@ -165,7 +167,7 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(self.req('rag', {'query': 'test'}), (503, {'error': '公开索引尚未构建'}))
             embed.assert_not_called()
 
-    def test_stream_fixed_model_upstream_failure_and_budget(self):
+    def test_stream_allowed_models_upstream_failure_and_budget(self):
         self.login()
         self.srv.key = 'test-only'
         question = {'model': 'other', 'stream': True, 'messages': [{'role': 'user', 'content': 'hello'}]}
@@ -177,10 +179,15 @@ class ApiTests(unittest.TestCase):
             self.assertIn(b'data: [DONE]', raw)
             self.assertEqual(self.headers.get_content_type(), 'text/event-stream')
             payload = json.loads(send.call_args.args[0].data)
-            self.assertEqual(payload['model'], 'gpt-4o-mini')
-            self.assertEqual(payload['max_tokens'], 1200)
+            self.assertEqual(payload['model'], 'gpt-6.3-astra')
+            self.assertEqual(payload['max_completion_tokens'], 1200)
+        for allowed in ('gpt-6.1-sol', 'gpt-6.1-terra'):
+            with patch.object(app, 'urlopen', return_value=io.BytesIO(event)) as send:
+                status, _ = self.req('chat', dict(question, model=allowed))
+                self.assertEqual(status, 200)
+                self.assertEqual(json.loads(send.call_args.args[0].data)['model'], allowed)
         with patch.object(app, 'urlopen', side_effect=OSError('provider private text')):
-            for i in range(4):
+            for i in range(2):
                 status, body = self.req('chat', question)
                 self.assertEqual(status, 502)
                 self.assertNotIn('private', str(body))

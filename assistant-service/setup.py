@@ -17,7 +17,8 @@ from assistant_server import write_private
 ENV = Path('/etc/ops-assistant/env')
 VHOST = Path('/etc/nginx/sites-available/ops.insistgang.top')
 UNIT = 'ops-assistant'
-ENV_KEYS = ('OPENAI_API_KEY', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY',
+DEFAULT_BASE_URL = 'https://api.openai.com/v1'
+ENV_KEYS = ('OPENAI_API_KEY', 'OPENAI_BASE_URL', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY',
             'https_proxy', 'http_proxy', 'no_proxy')
 
 
@@ -63,16 +64,30 @@ def proxy_url():
     return raw
 
 
+def api_base(values=None):
+    data = values if values is not None else read_env()
+    raw = (data.get('OPENAI_BASE_URL') or '').strip().rstrip('/')
+    if not raw:
+        return DEFAULT_BASE_URL
+    parts = urllib.parse.urlsplit(raw)
+    if parts.scheme != 'https' or not parts.hostname:
+        return None
+    return raw
+
+
 def reachable():
     values = read_env()
     explicit_proxy = values.get('HTTPS_PROXY') or values.get('https_proxy')
     proxy = proxy_url()
     if explicit_proxy and not proxy:
         return False
+    base = api_base(values)
+    if not base:
+        return False
     handlers = [urllib.request.ProxyHandler({'http': proxy, 'https': proxy})] if proxy else []
     try:
         opener = urllib.request.build_opener(*handlers)
-        response = opener.open('https://api.openai.com/v1/models', timeout=10)
+        response = opener.open(base + '/models', timeout=10)
         try:
             return response.status in (200, 401)
         finally:
@@ -88,10 +103,11 @@ def reachable():
 def run_as_owner(action, **env):
     # No secrets in argv, shell configuration or command history.
     current = read_env()
-    proxies = {k: current[k] for k in ENV_KEYS if 'PROXY' in k.upper() and k in current}
+    passthrough = {k: current[k] for k in ENV_KEYS
+                   if ('PROXY' in k.upper() or k == 'OPENAI_BASE_URL') and k in current}
     rc = subprocess.run(['/usr/bin/python3', '-B', '/opt/ops-assistant/assistant_server.py', action],
                         user=UNIT, group=UNIT, extra_groups=[],
-                        env={'LANG': 'C.UTF-8', 'PATH': '/usr/bin:/bin', **proxies, **env}).returncode
+                        env={'LANG': 'C.UTF-8', 'PATH': '/usr/bin:/bin', **passthrough, **env}).returncode
     if rc:
         raise SystemExit(rc)
 
