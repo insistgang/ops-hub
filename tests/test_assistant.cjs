@@ -118,3 +118,119 @@ describe('OpsCore.esc HTML escaping helper', () => {
     assert.strictEqual(window.OpsCore.esc(undefined), '');
   });
 });
+
+const site = 'https://ops.insistgang.top';
+const script = (name) => fs.readFileSync(path.join(root, 'js', name + '.js'), 'utf8');
+
+function page(url, session) {
+  const requests = [], nodes = new Map(), events = {};
+  const make = (tag) => ({
+    tag, children: [], dataset: {}, style: {}, classList: { toggle() {}, add() {}, remove() {} },
+    appendChild(n) { this.children.push(n); return n; },
+    append(...items) { this.children.push(...items); },
+    setAttribute(k, v) { this[k] = v; if (k === 'id') nodes.set(v, this); },
+    addEventListener(k, fn) { this[k] = fn; }, focus() {}, querySelector() { return null; },
+    remove() { nodes.delete(this.id); }, replaceChildren() { this.children = []; },
+  });
+  const document = { readyState: 'complete', body: make('body'), createElement: make,
+    getElementById: id => nodes.get(id), querySelector: () => null, addEventListener() {} };
+  const location = new URL(url);
+  location.replace = url => { events.redirect = url; };
+  const fetch = async (uri, opts = {}) => {
+    requests.push({ uri, opts });
+    const data = uri.endsWith('/logout') ? { authenticated: false } : session;
+    return { ok: true, status: 200, json: async () => data };
+  };
+  const win = { location, document, fetch, URL, URLSearchParams, AbortController, TextDecoder,
+    setTimeout: () => {}, addEventListener(k, fn) { events[k] = fn; },
+    sessionStorage: { getItem() { events.read = true; }, setItem() { events.write = true; } } };
+  win.window = win;
+  const run = name => vm.runInNewContext(script(name), win);
+  return { requests, nodes, events, make, run, win };
+}
+
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+describe('Public assistant boundary', () => {
+  it('never starts on file, mirrors, insecure origins, or another port', async () => {
+    for (const url of ['file:///index.html', 'https://insistgang.top/ops-hub/',
+      'http://ops.insistgang.top', site + ':8443', 'https://ops.insistgang.top.example.org']) {
+      const p = page(url);
+      p.run('assistant');
+      await settle();
+      assert.equal(p.nodes.size, 0);
+      assert.equal(p.requests.length, 0);
+      assert.ok(!p.events.read);
+    }
+  });
+
+  it('offers the login link but no chat UI or history before authentication', async () => {
+    const p = page(site + '/#projects', { authenticated: false, configured: true });
+    p.run('assistant');
+    await settle();
+    assert.equal(p.requests[0].uri, '/api/assistant/session');
+    assert.equal(p.requests[0].opts.headers['X-Ops-Workbench'], '1');
+    assert.equal(p.nodes.get('ops-assistant-login').href, '/login.html#projects');
+    assert.ok(!p.nodes.has('ops-assistant-input') && !p.events.read);
+  });
+
+  it('mounts on authenticated session and removes chat on logout without persisting it', async () => {
+    const p = page(site, { configured: true, authenticated: true, keyReady: true, indexReady: true });
+    p.run('assistant');
+    await settle();
+    assert.ok(p.nodes.has('ops-assistant-input'));
+    await p.nodes.get('ops-assistant-logout').click();
+    assert.equal(p.requests.at(-1).uri, '/api/assistant/logout');
+    assert.ok(p.nodes.has('ops-assistant-login'));
+    assert.ok(!p.nodes.has('ops-assistant-root'));
+    assert.ok(!p.events.read && !p.events.write);
+  });
+
+  it('keeps the loopback chat independent of public login', async () => {
+    const p = page('http://127.0.0.1:3000');
+    p.run('assistant');
+    await settle();
+    assert.ok(p.nodes.has('ops-assistant-fab'));
+    assert.ok(!p.nodes.has('ops-assistant-logout'));
+    assert.equal(p.requests.length, 0);
+  });
+
+  it('checks the session after password submission and can only redirect to this workbench', async () => {
+    const session = { configured: true, authenticated: false };
+    const p = page(site + '/login.html#projects', session);
+    for (const id of ['login-form', 'login-password', 'login-submit', 'login-status']) p.nodes.set(id, p.make('input'));
+    p.run('assistant-login');
+    await settle();
+    const field = p.nodes.get('login-password');
+    const form = p.nodes.get('login-form');
+    field.value = 'input-for-test';
+    await form.submit({ preventDefault() {} });
+    assert.equal(p.events.redirect, undefined);
+    assert.equal(field.value, '');
+    session.authenticated = true;
+    field.value = 'input-for-test';
+    await form.submit({ preventDefault() {} });
+    assert.equal(p.requests.at(-2).uri, '/api/assistant/login');
+    assert.equal(p.requests.at(-2).opts.method, 'POST');
+    assert.equal(p.requests.at(-1).uri, '/api/assistant/session');
+    assert.equal(p.events.redirect, '/?assistant=open#projects');
+    assert.ok(!p.events.write);
+  });
+
+  it('does not allow login until the server is provisioned', async () => {
+    const html = fs.readFileSync(path.join(root, 'login.html'), 'utf8');
+    assert.match(html, /type="password"[^>]*disabled/);
+    assert.doesNotMatch(html, /<script[^>]+src="https?:/);
+    const p = page(site + '/login.html', { configured: false, authenticated: false });
+    for (const id of ['login-form', 'login-password', 'login-submit', 'login-status']) {
+      const el = p.make('input');
+      el.disabled = true;
+      p.nodes.set(id, el);
+    }
+    p.run('assistant-login');
+    await settle();
+    assert.equal(p.requests[0].uri, '/api/assistant/session');
+    assert.equal(p.nodes.get('login-password').disabled, true);
+    assert.match(p.nodes.get('login-status').textContent, /尚未启用/);
+  });
+});

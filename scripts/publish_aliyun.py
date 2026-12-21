@@ -34,7 +34,7 @@ FINANCE_CONF = "/etc/nginx/sites-available/finance.insistgang.top"
 
 # 公开站需要托管的文件（与 GitOps 打包口径一致）
 PUBLIC_PATHS = [
-    "index.html", "favicon.svg", "favicon-32.png", "favicon-192.png",
+    "index.html", "login.html", "favicon.svg", "favicon-32.png", "favicon-192.png",
     "css", "js", "data/public",
     "finance/native-workspace.css", "finance/native-workspace.js",
     "vitaflow/native-workspace.css", "vitaflow/native-workspace.js",

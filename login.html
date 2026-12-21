@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+  <title>登录助手 · OPS Hub</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/assistant-login.css?v=1.0.0">
+  <script src="js/assistant-login.js?v=1.0.0" defer></script>
+</head>
+<body>
+  <main>
+    <a class="brand" href="/"><img src="favicon.svg" alt="" width="34" height="34">OPS Hub</a>
+    <section aria-labelledby="title">
+      <div class="orbit" aria-hidden="true"><span></span></div>
+      <p class="eyebrow">个人工作台 · 仅限本人</p>
+      <h1 id="title">登录 OPS 助手</h1>
+      <form id="login-form" method="post">
+        <label for="login-password">助手密码</label>
+        <input id="login-password" type="password" autocomplete="current-password" maxlength="256" aria-describedby="login-status" required disabled>
+        <p id="login-status" role="status" aria-live="polite">正在检查登录状态…</p>
+        <button type="submit" id="login-submit" disabled>登录并打开助手 <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="note">登录有效期最长 7 天。提问时，消息和检索到的公开资料会发送给 OpenAI。请勿输入密钥或其他敏感信息。</p>
+    </section>
+    <a class="back" href="/">← 返回工作台</a>
+  </main>
+</body>
+</html>
