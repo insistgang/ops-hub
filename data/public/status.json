@@ -3,22 +3,22 @@
     "title": "Ops-Hub // Personal Operations Console",
     "author": "Leo (insistgang)",
     "version": "2.0.0",
-    "last_synced": "2026-12-23 21:00:17",
+    "last_synced": "2026-12-24 01:03:27",
     "sync_mode": "Level 2 Real Probe (Zero Mock)",
     "github_repo": "https://github.com/insistgang/ops-hub",
     "sanitized": true,
-    "sanitized_at": "2026-12-23 21:00:17",
+    "sanitized_at": "2026-12-24 01:03:27",
     "sanitize_note": "公开版保留投递阶段，已移除备注、简历文件名、同事真名、内网地址与本地路径。"
   },
   "topology": {
-    "timestamp": "2026-12-23 21:00:17",
+    "timestamp": "2026-12-24 01:03:27",
     "mac": {
       "device": "MacBook Air (Apple M5, 16GB)",
       "ip": "100.86.x.x",
       "role": "移动生产力中枢 // 图书馆深度工作主场",
-      "battery": "100%",
-      "power_state": "AC Power",
-      "load_avg": "5.99 6.19 6.50",
+      "battery": "37%",
+      "power_state": "Discharging (Battery)",
+      "load_avg": "8.98 6.24 6.36",
       "status": "Online",
       "services": [
         "Ops-Hub Console",
@@ -52,13 +52,13 @@
       "role": "边缘感知节点 // 端侧视觉与机器人感知部署",
       "network_type": "局域网 (LAN Only)",
       "status": "Online",
-      "latency_ms": 11.4,
+      "latency_ms": 0.6,
       "via": "",
       "control_online": false,
       "ssh_port": 22,
-      "ssh_active": false,
+      "ssh_active": true,
       "services": [
-        "SSH 访问 (Standby)",
+        "SSH 访问 (Active :22)",
         "NVIDIA JetPack 6 / Tegra R36",
         "CUDA Edge Runtime",
         "Edge AI Perception"
@@ -69,11 +69,11 @@
   },
   "career_summary": {
     "stats": {
-      "total": 47,
+      "total": 52,
       "interviewing": 0,
       "tests": 0,
-      "screening": 3,
-      "applied": 24,
+      "screening": 4,
+      "applied": 28,
       "offer": 1
     },
     "records": [
@@ -103,6 +103,13 @@
         "position": "FDE工程师（J14378，2027届校招）",
         "status": "初筛",
         "apply_date": "2026-11-05",
+        "priority": "high"
+      },
+      {
+        "company": "盐城幼师（08 岗）",
+        "position": "辅导员 08 岗（资格复审阶段）",
+        "status": "初筛",
+        "apply_date": "2026-12-19",
         "priority": "high"
       },
       {
@@ -271,6 +278,34 @@
         "position": "软件开发工程师（2027届校招·上海/无锡）",
         "status": "已投递",
         "apply_date": "2026-11-05",
+        "priority": "high"
+      },
+      {
+        "company": "上海师范大学",
+        "position": "辅导员（高校网申）",
+        "status": "已投递",
+        "apply_date": "2026-12-14",
+        "priority": "high"
+      },
+      {
+        "company": "苏州工业职业技术学院",
+        "position": "辅导人员（网上报名填报）",
+        "status": "已投递",
+        "apply_date": "2026-12-14",
+        "priority": "high"
+      },
+      {
+        "company": "大疆",
+        "position": "岗位待核对（TODO 台账记录已投）",
+        "status": "已投递",
+        "apply_date": "2026-12-17",
+        "priority": "medium"
+      },
+      {
+        "company": "南通大学",
+        "position": "辅导员",
+        "status": "已投递",
+        "apply_date": "2026-12-19",
         "priority": "high"
       },
       {
@@ -446,9 +481,10 @@
       "name": "毕业小论文：违建识别与变化检测（MS-LightCD）",
       "category": "学术主线",
       "tech_stack": "YOLOv11 + PyTorch + Remote Sensing",
-      "status": "改投《北航学报》低空运行专刊 · 导师 10/30 四条意见改稿中",
-      "next_action": "定夺导师第 3 条「修正处理」是表述层还是实验层",
+      "status": "12/21 已发导师新版本与创新点摘要，待反馈",
+      "next_action": "跟进导师反馈并确认题名、署名与基金后正式投稿",
       "priority": "Critical",
+      "source_date": "2026-12-21",
       "git_available": false,
       "commit_hash": "-",
       "commit_time": "-",
@@ -474,14 +510,15 @@
       "category": "等级考试",
       "type": "exam",
       "target_date": "2026-12-12",
-      "status": "日常积累与听力专项",
-      "next_action": "今日考试 · 核心考纲高频词汇与听力真题精听",
+      "status": "12/12 已完成笔试，成绩待公布",
+      "next_action": "等待成绩公布（具体日期以官方通知为准）",
       "priority": "Medium",
-      "days_left": 0
+      "phase": "awaiting_result",
+      "days_left": null
     }
   ],
   "daily_checks": {
-    "date": "2026-12-23",
+    "date": "2026-12-24",
     "checks": {
       "起了": false,
       "动了": false,
@@ -977,6 +1014,15 @@
       },
       {
         "date": "2026-12-22",
+        "checks": {
+          "起了": false,
+          "动了": false,
+          "写了": false,
+          "关了": false
+        }
+      },
+      {
+        "date": "2026-12-23",
         "checks": {
           "起了": false,
           "动了": false,

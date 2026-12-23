@@ -168,12 +168,12 @@ class ApiTests(unittest.TestCase):
         self.login()
         valid = {'role': 'user', 'content': 'hello'}
         for messages in ([], [valid] * 25, [dict(valid, role='tool')], [dict(valid, content={})],
-                         [dict(valid, content='x' * 8001)], [dict(valid, content='x' * 6001)] * 4):
+                         [dict(valid, content='x' * 20001)], [dict(valid, content='x' * 16001)] * 4):
             self.assertEqual(self.req('chat', {'stream': True, 'messages': messages})[0], 400)
         self.assertEqual(self.req('chat', {'messages': [valid]})[0], 400)
         self.assertEqual(self.req('chat', {'stream': True, 'messages': [valid]})[0], 503)
         self.assertEqual(self.req('rag', {'query': ' '})[0], 400)
-        self.assertEqual(self.req('rag', {'query': 'x' * 4001})[0], 400)
+        self.assertEqual(self.req('rag', {'query': 'x' * 20001})[0], 400)
         self.srv.key = 'not-a-real-token'
         with patch.object(app.index, 'embed_query', side_effect=AssertionError) as embed:
             self.assertEqual(self.req('rag', {'query': 'test'}), (503, {'error': '公开索引尚未构建'}))
@@ -192,7 +192,7 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(self.headers.get_content_type(), 'text/event-stream')
             payload = json.loads(send.call_args.args[0].data)
             self.assertEqual(payload['model'], 'gpt-6.3-astra')
-            self.assertEqual(payload['max_completion_tokens'], 8192)
+            self.assertEqual(payload['max_completion_tokens'], 16384)
             self.assertEqual(payload['reasoning_effort'], 'low')
         for allowed in ('gpt-6.1-sol', 'gpt-6.1-terra'):
             with patch.object(app, 'urlopen', return_value=io.BytesIO(event)) as send:

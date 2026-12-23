@@ -62,6 +62,17 @@ class ExamNextActionTests(unittest.TestCase):
             13,
         )
 
+    def test_past_exam_date_is_not_labeled_as_exam_day(self):
+        updated = collector.apply_exam_state({
+            "type": "exam", "target_date": "2026-12-12",
+            "status": "日常积累与听力专项",
+            "next_action": "今日考试 · 核心考纲高频词汇与听力真题精听",
+        }, today=date(2026, 12, 24))
+        self.assertEqual(updated["days_left"], -12)
+        self.assertTrue(updated["next_action"].startswith("考期已过（参考与成绩待确认）"))
+        self.assertNotIn("今日考试", updated["next_action"])
+        self.assertNotIn("phase", updated, "考期已过不得自动推断已参考或等成绩")
+
 
 if __name__ == "__main__":
     unittest.main()

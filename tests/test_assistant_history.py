@@ -48,11 +48,18 @@ class ChatStoreTests(unittest.TestCase):
         self.assertEqual(hits[0]['message_count'], 2)
         self.assertIn('按时推进', hits[0]['preview'])
 
+        with_time_note = dict(c1, time_note='约 2026-12-23 21:00–23:54（按快照与恢复时间推定）', updated_at=1700000002000)
+        reopened.save(with_time_note, m1)
+        self.assertIn('21:00–23:54', reopened.get('chat_11111111')['conversation']['time_note'])
+        self.assertIn('21:00–23:54', reopened.list()[0]['time_note'])
+
         reopened.delete('chat_11111111', 1700000005000)
         self.assertEqual(reopened.list(), [])
         self.assertIsNone(reopened.get('chat_11111111'))
         tombstones = reopened.export_all()['conversations']
         self.assertEqual(tombstones[0]['deleted'], 1)
+        reopened.save(with_time_note, m1)
+        self.assertIsNone(reopened.get('chat_11111111'), '写入覆盖不得复活已软删除会话')
         self.assertTrue(list((self.root / 'private' / 'backups').glob('*.sqlite')) == [])
 
     def test_bidirectional_merge_preserves_times_tombstones_and_converges(self):

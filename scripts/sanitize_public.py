@@ -244,6 +244,7 @@ def build_public_energy(knowledge, aliases):
         "generated_at": knowledge.get("generated_at"),
         "latest": {"date": public_days[0]["date"]},
         "days": public_days,
+        "unscored_dates": [d for d in (energy.get("unscored_dates") or []) if _valid_iso_date(d)][:10],
     }
 
 

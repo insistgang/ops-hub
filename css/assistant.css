@@ -210,6 +210,11 @@
 }
 #ops-assistant-input::placeholder { color: var(--hub-muted); }
 #ops-assistant-root #ops-assistant-send { width: 42px; height: 42px; font-size: 22px; }
+#ops-assistant-input.ops-assistant-over-limit { border-color: var(--hub-alert); }
+#ops-assistant-root button.ops-assistant-continue-btn {
+  margin-top: 8px; padding: 5px 11px; border: 1px solid var(--hub-accent); border-radius: 9px;
+  color: var(--hub-accent); font-size: 12px;
+}
 @media (max-width: 760px) {
   #ops-assistant-root, #ops-assistant-login { --inset: 12px; --bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   #ops-assistant-header { padding: 8px 10px; }

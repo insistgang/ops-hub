@@ -197,11 +197,11 @@ def messages_for_chat(body):
         if not isinstance(item, dict) or item.get('role') not in ('system', 'user', 'assistant'):
             return None
         content = item.get('content')
-        if not isinstance(content, str) or not content.strip() or len(content) > 8000:
+        if not isinstance(content, str) or not content.strip() or len(content) > 20000:
             return None
         size += len(content)
         result.append({'role': item['role'], 'content': content})
-    return result if size <= 24000 and result[-1]['role'] == 'user' else None
+    return result if size <= 60000 and result[-1]['role'] == 'user' else None
 
 
 def resolve_model(name):
@@ -220,7 +220,7 @@ def request_answer(messages, stream, key, model=DEFAULT_MODEL, base_url=DEFAULT_
     payload = {
         'model': chosen,
         'reasoning_effort': 'low',
-        'max_completion_tokens': 8192,
+        'max_completion_tokens': 16384,
         'messages': messages,
         'stream': stream,
     }
@@ -361,7 +361,7 @@ class Handler(BaseHTTPRequestHandler):
         if (self.headers.get('Transfer-Encoding') or len(self.headers.get_all('Content-Length', [])) != 1
                 or not re.fullmatch('[0-9]{1,9}', length)):
             return self.reply(400, '请求长度无效')
-        if int(length) > {'login': 4096, 'chat': 65536, 'rag': 32768, 'plan': 65536, 'apply': 32768, 'chats': 65536}[route]:
+        if int(length) > {'login': 4096, 'chat': 65536, 'rag': 131072, 'plan': 196608, 'apply': 32768, 'chats': 65536}[route]:
             return self.reply(413, '请求过长')
         try:
             body = json.loads(self.rfile.read(int(length)).decode())
@@ -472,7 +472,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(400, '消息为空或超出长度限制')
         else:
             query, count = body.get('query'), body.get('top_k', 6)
-            if not isinstance(query, str) or not query.strip() or len(query) > 4000 or type(count) is not int:
+            if not isinstance(query, str) or not query.strip() or len(query) > 20000 or type(count) is not int:
                 return self.reply(400, '请检查问题长度和检索数量')
             path = self.server.index_file
             rows = [] if path.is_symlink() else index.load_embeddings(path)

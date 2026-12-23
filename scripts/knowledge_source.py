@@ -112,11 +112,13 @@ def _plan_files_for_day(plan_dir: Path, day: date) -> list[Path]:
     return sorted(matches, key=_plan_sort_key, reverse=True)
 
 
-def _latest_plan_file(plan_dir: Path) -> Path | None:
+def _latest_plan_file(plan_dir: Path, before_day: date | None = None) -> Path | None:
     if not plan_dir.is_dir():
         return None
     candidates = sorted(
-        (p for p in plan_dir.glob("*.md") if PLAN_FILENAME_RE.fullmatch(p.name)),
+        (p for p in plan_dir.glob("*.md")
+         if PLAN_FILENAME_RE.fullmatch(p.name)
+         and (before_day is None or p.name[:10] <= before_day.isoformat())),
         key=_plan_sort_key,
         reverse=True,
     )
@@ -134,9 +136,9 @@ def parse_today_plan(knowledge_dir: Path = KNOWLEDGE_DIR, day: date | None = Non
     path = candidates[0] if candidates else wanted
     is_today = bool(candidates)
     if not is_today:
-        fallback = _latest_plan_file(plan_dir)
+        fallback = _latest_plan_file(plan_dir, before_day=day)
         if fallback is None:
-            raise KnowledgeSourceError(f"今日计划目录无任何 YYYY-MM-DD[-HHMM].md：{plan_dir}")
+            raise KnowledgeSourceError(f"{day.isoformat()} 及之前无可用今日计划文件：{plan_dir}")
         path = fallback
         warnings.append(f"缺少 {day.isoformat()} 的今日计划，已回退到 {path.stem}")
 
@@ -211,7 +213,7 @@ def parse_today_plan(knowledge_dir: Path = KNOWLEDGE_DIR, day: date | None = Non
         warnings.append(f"{path.name} 未解析到「今日必做」条目，请核对模板格式")
 
     return {
-        "date": meta.get("date") or path.stem,
+        "date": path.stem[:10],
         "is_today": is_today,
         "file": path.name,
         "headline": _clip(headline, 160),
@@ -746,6 +748,122 @@ def parse_projects(knowledge_dir: Path = KNOWLEDGE_DIR) -> dict:
     }
 
 
+TODO_LEDGER_HEADING = "## 非论文事项状态台账"
+
+
+def _table_cells(line: str) -> list[str]:
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|"):
+        s = s[:-1]
+    cells, buf = [], []
+    i, wiki = 0, 0
+    while i < len(s):
+        if s.startswith("[[", i):
+            wiki += 1; buf.append("[["); i += 2; continue
+        if s.startswith("]]", i) and wiki:
+            wiki -= 1; buf.append("]]"); i += 2; continue
+        if s[i] == "\\" and i + 1 < len(s) and s[i + 1] == "|":
+            buf.append("|"); i += 2; continue
+        if s[i] == "|" and wiki == 0:
+            cells.append("".join(buf).strip()); buf = []; i += 1; continue
+        buf.append(s[i]); i += 1
+    cells.append("".join(buf).strip())
+    return cells
+
+
+def _plain_table_text(text: str) -> str:
+    s = re.sub(r"\[\[([^\]|]+)(?:\|([^\]]+))?\]\]", lambda m: m.group(2) or m.group(1).split("/")[-1], text or "")
+    s = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", s)
+    return _strip_md(s)
+
+
+def _status_date_hint(status: str, fallback_ts: float) -> str:
+    fallback = datetime.fromtimestamp(fallback_ts).astimezone().date()
+    found = []
+    for m in re.finditer(r"(?<!\d)(\d{1,2})月(\d{1,2})日|(?<!\d)(\d{1,2})/(\d{1,2})(?!\d)", status):
+        month = int(m.group(1) or m.group(3))
+        day = int(m.group(2) or m.group(4))
+        try:
+            d = date(fallback.year, month, day)
+        except ValueError:
+            continue
+        if d <= fallback and (fallback - d).days <= 120:
+            found.append(d)
+    return max(found).isoformat() if found else fallback.isoformat()
+
+
+def parse_todo_project_ledger(knowledge_dir: Path = KNOWLEDGE_DIR) -> list[dict]:
+    """只读 00-Inbox/TODO.md 的「非论文事项状态台账」，这是知识库约定的非论文项目负责入口。"""
+    path = knowledge_dir / "00-Inbox" / "TODO.md"
+    if not path.is_file():
+        return []
+    lines = _read(path).splitlines()
+    start = next((i for i, l in enumerate(lines) if l.strip() == TODO_LEDGER_HEADING), None)
+    if start is None:
+        return []
+    stamp = path.stat().st_mtime
+    gathered = []
+    for line in lines[start + 1:]:
+        if re.match(r"^#{2,3}\s", line):
+            break
+        if not line.strip().startswith("|"):
+            continue
+        cells = _table_cells(line)
+        if len(cells) < 4 or _is_separator(cells) or cells[0] == "事项":
+            continue
+        name = _clip(_plain_table_text(cells[0]), 80)
+        status = _plain_table_text(cells[1])
+        next_step = _plain_table_text(cells[3])
+        if not name or not status:
+            continue
+        summary = _clip(f"当前状态：{status}" + (f"；下一节点：{next_step}" if next_step else ""), 420)
+        gathered.append({
+            "name": name, "kind": "todo", "relative": "00-Inbox/TODO.md#非论文事项状态台账",
+            "times": [stamp], "file_count": 1, "summary": summary,
+            "date_hint": _status_date_hint(status, stamp),
+        })
+    return gathered
+
+
+def _project_key(name: str) -> str:
+    s = re.sub(r"（.*?）|\(.*?\)", "", name or "").lower()
+    s = re.sub(r"[^0-9a-z\u4e00-\u9fff]", "", s)
+    for suffix in ("对接", "准备", "材料"):
+        if len(s) > 5 and s.endswith(suffix):
+            s = s[: -len(suffix)]
+    return s
+
+
+def _merge_todo_gathered(gathered: list[dict], todo_items: list[dict]) -> list[dict]:
+    result = list(gathered)
+    used: set[int] = set()
+    for todo in todo_items:
+        tk = _project_key(todo["name"])
+        best, best_score = None, 0
+        for idx, item in enumerate(result):
+            if idx in used or item.get("kind") == "todo":
+                continue
+            ik = _project_key(item["name"])
+            if not tk or not ik:
+                continue
+            common = 0
+            for a, b in zip(tk, ik):
+                if a != b:
+                    break
+                common += 1
+            score = 100 if tk == ik else (80 + min(len(tk), len(ik)) if (tk.startswith(ik) or ik.startswith(tk)) and min(len(tk), len(ik)) >= 4 else common if common >= 5 else 0)
+            if score > best_score:
+                best, best_score = idx, score
+        if best is not None:
+            result[best] = todo
+            used.add(best)
+        else:
+            result.append(todo)
+    return result
+
+
 def _mainline_rows(text: str) -> list[tuple[str, str]]:
     """从归档总览里抽取「当前主线」表格的项目名与状态记录。"""
     rows: list[tuple[str, str]] = []
@@ -810,6 +928,17 @@ def _parse_archived_projects(knowledge_dir: Path) -> dict:
         except OSError as exc:
             warnings.append(f"{entry.name} 读取失败：{exc}")
 
+    todo_items = parse_todo_project_ledger(knowledge_dir)
+    todo_file = knowledge_dir / "00-Inbox" / "TODO.md"
+    todo_meta = None
+    if todo_items:
+        gathered = _merge_todo_gathered(gathered, todo_items)
+        todo_meta = {
+            "file": "00-Inbox/TODO.md",
+            "updated": _iso(todo_file.stat().st_mtime),
+            "total": len(todo_items),
+        }
+
     if not gathered:
         raise KnowledgeSourceError(f"{PROJECT_INDEX_DIR.as_posix()} 下没有可投影的项目条目")
 
@@ -821,6 +950,7 @@ def _parse_archived_projects(knowledge_dir: Path) -> dict:
         "truncated": len(items) > MAX_PROJECTS,
         "warnings": warnings,
         "notes": notes,
+        "todo_ledger": todo_meta,
     }
 
 
@@ -850,7 +980,7 @@ def _finalize_project_items(gathered: list[dict]) -> tuple[list[dict], list[str]
             "relative": item.get("relative"),
             "updated": updated,
             "updated_source": source,
-            "date_hint": hint.group(1) if hint else None,
+            "date_hint": item.get("date_hint") or (hint.group(1) if hint else None),
             "file_count": item["file_count"],
             "summary": item["summary"],
         })
@@ -1008,10 +1138,14 @@ DAILY_DIR = Path("01-Daily")
 ENERGY_DAYS = 7
 ENERGY_METRICS = ("精力", "情绪", "专注")
 ENERGY_EXTRA = ("睡眠", "运动")
-STATUS_HEAD_RE = re.compile(r"^##+\s*状态\s*$", re.M)
-STATUS_LINE_RE = re.compile(r"^[-*\s]*([\u4e00-\u9fa5A-Za-z]{2,4})[：:]\s*(.+)$")
+STATUS_HEAD_RE = re.compile(r"^##+\s*状态(?:评分)?(?:\s*[（(][^）)\n]*[）)])?\s*$", re.M)
+STATUS_LINE_RE = re.compile(r"^([\u4e00-\u9fa5A-Za-z]{2,4})[：:]\s*(.+)$")
 SCORE_RE = re.compile(r"^约?\s*([\d.]+)\s*/\s*(\d+)")
-BASIS_RE = re.compile(r"[（(]([^）)]+)[）)]\s*$")
+ROOT_DAY_HEAD_RE = re.compile(r"^#\s*(\d{1,2})月(\d{1,2})日\s*$")
+
+
+def _clean_score_line(raw: str) -> str:
+    return raw.replace("**", "").replace("`", "").strip()
 
 
 def _status_items(text: str) -> dict[str, str]:
@@ -1023,72 +1157,123 @@ def _status_items(text: str) -> dict[str, str]:
     if stop:
         body = body[:stop.start()]
     items: dict[str, str] = {}
-    for line in body.splitlines():
-        row = STATUS_LINE_RE.match(line.strip())
+    for raw in body.splitlines():
+        line = re.sub(r"^[-*+\s]+", "", _clean_score_line(raw))
+        row = STATUS_LINE_RE.match(line)
         if row:
             items[row.group(1)] = row.group(2).strip()
     return items
 
 
 def _split_score(raw: str) -> dict | None:
-    match = SCORE_RE.match(raw)
+    clean = _clean_score_line(raw)
+    match = SCORE_RE.match(clean)
     if not match:
         return None
-    basis = BASIS_RE.search(raw)
+    rest = clean[match.end():].strip()
+    note = ""
+    paren = re.match(r"^[（(]([^）)]+)[）)]", rest)
+    if paren:
+        note = paren.group(1).strip()
+        rest = rest[paren.end():]
+    rest = rest.lstrip("。．.:：；;、，, \t")
+    if rest:
+        basis = (f"{note}：" if note else "") + rest
+    else:
+        basis = note
     return {
         "score": float(match.group(1)),
         "scale": int(match.group(2)),
-        "basis": _clip(basis.group(1), 200) if basis else "",
+        "basis": _clip(basis, 200),
     }
 
 
-def parse_energy(knowledge_dir: Path = KNOWLEDGE_DIR, days: int = ENERGY_DAYS) -> dict:
+def _loose_labeled(text: str, label: str) -> str | None:
+    for raw in text.splitlines():
+        line = re.sub(r"^[-*+\s]+", "", _clean_score_line(raw))
+        if line.startswith(label + "：") or line.startswith(label + ":"):
+            return _clip(re.split(r"[：:]", line, maxsplit=1)[1].strip(), 80)
+    return None
+
+
+def _extract_energy_from_text(text: str) -> tuple[dict, dict]:
+    items = _status_items(text)
+    metrics = {}
+    for name in ENERGY_METRICS:
+        if name in items:
+            parsed = _split_score(items[name])
+            if parsed:
+                metrics[name] = parsed
+    extra = {}
+    for name in ENERGY_EXTRA:
+        value = items.get(name) or _loose_labeled(text, name)
+        if value:
+            extra[name] = _clip(_clean_score_line(value), 80)
+    return metrics, extra
+
+
+def _root_diary_sections(path: Path, reference_day: date) -> dict[str, str]:
+    if not path.is_file():
+        return {}
+    lines = _read(path).splitlines()
+    sections: dict[str, str] = {}
+    i = 0
+    from datetime import timedelta
+    while i < len(lines):
+        m = ROOT_DAY_HEAD_RE.match(lines[i])
+        if not m:
+            i += 1
+            continue
+        start = i + 1
+        end = next((j for j in range(start, len(lines)) if lines[j].startswith("# ")), len(lines))
+        candidates = []
+        for year in (reference_day.year - 1, reference_day.year, reference_day.year + 1):
+            try:
+                candidate = date(year, int(m.group(1)), int(m.group(2)))
+            except ValueError:
+                continue
+            delta = (candidate - reference_day).days
+            if delta <= 1 and abs(delta) <= 45:
+                candidates.append((abs(delta), candidate))
+        if candidates:
+            _, chosen = min(candidates)
+            sections[chosen.isoformat()] = "\n".join(lines[start:end])
+        i = end
+    return sections
+
+
+def parse_energy(knowledge_dir: Path = KNOWLEDGE_DIR, days: int = ENERGY_DAYS, reference_day: date | None = None) -> dict:
     """抽取最近若干天日记里的精力／情绪／专注评分与本人写下的推断依据。"""
     daily = knowledge_dir / DAILY_DIR
     if not daily.is_dir():
         raise KnowledgeSourceError(f"缺少日记目录：{daily}")
 
-    files = sorted(
-        (p for p in daily.glob("*/*.md") if re.fullmatch(r"\d{4}-\d{2}-\d{2}\.md", p.name)),
-        reverse=True,
-    )
-    if not files:
+    docs: dict[str, tuple[str, str]] = {}
+    for p in daily.glob("*/*.md"):
+        if re.fullmatch(r"\d{4}-\d{2}", p.parent.name) and re.fullmatch(r"\d{4}-\d{2}-\d{2}\.md", p.name):
+            try:
+                docs[p.stem] = (f"{DAILY_DIR.as_posix()}/{p.parent.name}/{p.name}", _read(p))
+            except KnowledgeSourceError:
+                continue
+    if not docs and not (knowledge_dir / "日记.md").is_file():
         raise KnowledgeSourceError(f"{daily} 下没有 YYYY-MM-DD.md 日记")
+
+    for day_str, section in _root_diary_sections(knowledge_dir / "日记.md", reference_day or _today()).items():
+        if day_str not in docs:
+            docs[day_str] = ("日记.md#" + day_str[5:].replace("-", "月", 1) + "日", section)
 
     warnings: list[str] = []
     collected: list[dict] = []
-    for path in files:
-        try:
-            text = _read(path)
-        except KnowledgeSourceError as exc:
-            warnings.append(str(exc))
-            continue
-        items = _status_items(text)
-        metrics = {}
-        for name in ENERGY_METRICS:
-            if name in items:
-                parsed = _split_score(items[name])
-                if parsed:
-                    metrics[name] = parsed
-        if not metrics:
-            continue
-        # 睡眠／运动不在「状态」段里，按全文首个同名字段兜底；找不到就不写，不猜
-        extra = {}
-        for name in ENERGY_EXTRA:
-            if name in items:
-                extra[name] = items[name]
-                continue
-            loose = re.search(r"^[-*\s]*" + name + r"[：:]\s*(.+)$", text, re.M)
-            if loose:
-                extra[name] = _clip(loose.group(1), 80)
-        collected.append({
-            "date": path.stem,
-            "file": f"{DAILY_DIR.as_posix()}/{path.parent.name}/{path.name}",
-            "metrics": metrics,
-            "extra": extra,
-        })
+    unscored_dates: list[str] = []
+    for day_str in sorted(docs, reverse=True):
         if len(collected) >= days:
             break
+        label, text = docs[day_str]
+        metrics, extra = _extract_energy_from_text(text)
+        if not metrics:
+            unscored_dates.append(day_str)
+            continue
+        collected.append({"date": day_str, "file": label, "metrics": metrics, "extra": extra})
 
     if not collected:
         raise KnowledgeSourceError("最近日记里没有可解析的「状态」评分")
@@ -1096,8 +1281,66 @@ def parse_energy(knowledge_dir: Path = KNOWLEDGE_DIR, days: int = ENERGY_DAYS) -
     return {
         "days": collected,
         "latest": collected[0],
+        "unscored_dates": unscored_dates,
         "warnings": warnings,
     }
+
+
+def parse_recent_diary_activity(knowledge_dir: Path, limit_days: int = 5, reference_day: date | None = None) -> list[dict]:
+    """提取最近日记的概览与明确完成/事件片段（仅用于本机私有上下文，不进公开快照）。"""
+    daily = knowledge_dir / DAILY_DIR
+    if not daily.is_dir():
+        return []
+    docs: dict[str, tuple[str, str]] = {}
+    for p in daily.glob("*/*.md"):
+        if re.fullmatch(r"\d{4}-\d{2}", p.parent.name) and re.fullmatch(r"\d{4}-\d{2}-\d{2}\.md", p.name):
+            try:
+                docs[p.stem] = (f"{DAILY_DIR.as_posix()}/{p.parent.name}/{p.name}", _read(p), False)
+            except KnowledgeSourceError:
+                continue
+    for day_str, section in _root_diary_sections(knowledge_dir / "日记.md", reference_day or _today()).items():
+        if day_str not in docs:
+            docs[day_str] = ("日记.md（当日草稿）", section, True)
+
+    result = []
+    for day_str in sorted(docs, reverse=True)[:max(1, int(limit_days))]:
+        label, text, draft = docs[day_str]
+        overview = ""
+        m = re.search(r"^##+\s*今日概览\s*$", text, re.M)
+        if m:
+            body = text[m.end():]
+            stop = re.search(r"^##+\s", body, re.M)
+            if stop:
+                body = body[:stop.start()]
+            lines = [_clean_score_line(l).lstrip("-* ") for l in body.splitlines() if l.strip() and not l.strip().startswith("#")]
+            overview = _clip(" ".join(lines[:3]), 360)
+        if not overview:
+            candidates = []
+            for raw in text.splitlines():
+                s = _clean_score_line(raw).lstrip("-* ")
+                if not s or s.startswith("#") or s.startswith("|") or re.match(r"^[-*\s]*\[[ xX]\]", raw.strip()):
+                    continue
+                if len(s) >= 18:
+                    candidates.append(s[:140])
+                if len(candidates) >= 4:
+                    break
+            overview = _clip("；".join(candidates), 360)
+        highlights = []
+        for raw in text.splitlines():
+            m_done = re.match(r"^\s*[-*]\s*\[x\]\s+(.+)$", raw)
+            if m_done:
+                highlights.append(_clip(_clean_score_line(m_done.group(1)), 140))
+            if len(highlights) >= 6:
+                break
+        if not highlights and draft:
+            for raw in text.splitlines():
+                s = _clean_score_line(raw)
+                if any(w in s for w in ("完成", "跑通", "修好", "修复", "交付", "发给", "基本修完")) and len(s) >= 15:
+                    highlights.append(_clip(s, 150))
+                if len(highlights) >= 4:
+                    break
+        result.append({"date": day_str, "file": label, "draft": draft, "overview": overview, "highlights": highlights})
+    return result
 
 
 # --------------------------------------------------------------------------
@@ -1121,6 +1364,7 @@ def collect(knowledge_dir: Path | None = None, today: date | None = None) -> dic
         "projects": None,
         "finance": None,
         "energy": None,
+        "recent_diary_activity": [],
     }
 
     if not root.is_dir():
@@ -1176,12 +1420,14 @@ def collect(knowledge_dir: Path | None = None, today: date | None = None) -> dic
         result["warnings"].append(f"财务复盘：{exc}")
 
     try:
-        energy = parse_energy(root)
+        energy = parse_energy(root, reference_day=today)
         result["energy"] = energy
         result["warnings"].extend(energy["warnings"])
     except KnowledgeSourceError as exc:
         degraded = True
         result["warnings"].append(f"日记精力：{exc}")
+
+    result["recent_diary_activity"] = parse_recent_diary_activity(root, reference_day=today)
 
     result["available"] = bool(
         result["today_plan"] or result["hard_nodes"] or result.get("wip")

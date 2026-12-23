@@ -132,6 +132,7 @@ function page(url, session) {
       appendChild(n) { n.parentNode = node; node.children.push(n); return n; },
       append(...items) { items.forEach(n => node.appendChild(n)); },
       setAttribute(k, v) { node[k] = String(v); if (k === 'id') nodes.set(node[k], node); },
+      removeAttribute(k) { delete node[k]; },
       addEventListener(k, fn) { node[k] = fn; }, focus() {}, select() {}, querySelector() { return null; },
       remove() {
         nodes.delete(node.id);
@@ -672,5 +673,34 @@ describe('Assistant rich markdown, expanded window, and queue', () => {
     assert.ok(savedAssistant === null);
     await p.win.OpsAssistant.flushHistory();
     assert.match(savedAssistant, /前半段.*达到单次输出长度上限/s);
+  });
+
+  it('never silently truncates pasted long prompts at 4000 chars and preserves over-limit drafts', async () => {
+    const sentBodies = [];
+    const p = page('http://127.0.0.1:3000', (uri, opts = {}) => {
+      if (uri.endsWith('/rag')) {
+        sentBodies.push(JSON.parse(opts.body));
+        return Promise.resolve({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => ({ answer: '收到完整长文' }) });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({ overrides: {} }) });
+    });
+    p.run('assistant');
+    await settle();
+    p.nodes.get('ops-assistant-fab').click();
+    const input = p.nodes.get('ops-assistant-input');
+    const longPrompt = '背景\n' + '材料行\n'.repeat(1800) + '\n尾部完整标记END';
+    input.value = longPrompt;
+    p.nodes.get('ops-assistant-send').click();
+    await settle();
+    await p.win.OpsAssistant.flushHistory();
+    assert.equal(sentBodies.length, 1);
+    assert.equal(sentBodies[0].query.length, longPrompt.trim().length);
+    assert.ok(sentBodies[0].query.endsWith('尾部完整标记END'));
+
+    input.value = 'X'.repeat(20001);
+    p.nodes.get('ops-assistant-send').click();
+    await settle();
+    assert.equal(input.value.length, 20001, '超过 20000 字时原样保留输入，不静默截断');
+    assert.equal(sentBodies.length, 1, '超限输入未发送');
   });
 });

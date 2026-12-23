@@ -358,7 +358,7 @@
   let maximizeBtn, queueBar, queueStatus, clearQueueBtn, chatBar, chatMeta, saveState, historyPanel, historyList, historySearch, historyStatus;
   let messages = [], controller, mode = 'rag', revision = 0, overridesLoaded = false;
   let expanded = false, pendingQueue = [];
-  let activeChatId = null, chatCreatedAt = 0, chatTitle = '', chatSource = 'live', lastTimestamp = 0;
+  let activeChatId = null, chatCreatedAt = 0, chatTitle = '', chatSource = 'live', chatTimeNote = '', lastTimestamp = 0;
   let outbox = {}, outboxTimer = null, outboxRetryTimer = null, outboxFlushPromise = null, outboxRetryDelay = 2000, outboxFailure = '';
   let historyTimer = null, historyRequest = 0, historyQuery = '';
 
@@ -452,13 +452,14 @@
       node.classList.toggle('active', active);
       node.setAttribute('aria-pressed', String(active));
     }
-    input.maxLength = next === 'rag' ? 4000 : 8000;
-    input.placeholder = mode === 'rag' ? '检索或询问工作台任意页面内容…' : '说你要更新或补齐哪页数据…';
+    input.removeAttribute('maxlength');
+    input.dataset.maxChars = '20000';
+    input.placeholder = mode === 'rag' ? '检索或询问工作台任意页面内容…（最多 20000 字，长文不会静默截断）' : '说你要更新或补齐哪页数据…（最多 20000 字）';
   }
 
   function mount(state) {
     if (root) return;
-    activeChatId = null; chatCreatedAt = 0; chatTitle = ''; chatSource = 'live';
+    activeChatId = null; chatCreatedAt = 0; chatTitle = ''; chatSource = 'live'; chatTimeNote = '';
     messages = []; lastTimestamp = 0;
     outbox = readOutbox();
     root = el('div', 'root');
@@ -524,6 +525,13 @@
     input.addEventListener('input', () => {
       input.style.height = 'auto';
       input.style.height = Math.min(input.scrollHeight, 128) + 'px';
+      const limit = Number(input.dataset?.maxChars || 20000);
+      const over = input.value.length > limit;
+      input.classList.toggle('ops-assistant-over-limit', over);
+      if (input.dataset) input.dataset.charCount = String(input.value.length);
+      sendBtn.title = over
+        ? `当前 ${input.value.length} 字，超过单次上限 ${limit} 字；内容不会被自动截断`
+        : `发送（回复中也可继续发送并自动排队）`;
     });
     sendBtn = button('send', '发送（回复中也可继续发送并自动排队）', '↑', send);
     queueStatus = el('span', 'queue-status', '', 'ops-assistant-queue-status');
@@ -655,7 +663,7 @@
     if (!chatMeta || !saveState) return;
     const count = Object.keys(outbox).length;
     chatMeta.textContent = activeChatId ? (chatTitle || '未命名对话') : '新对话';
-    chatMeta.title = activeChatId ? `${chatTitle}\n创建：${formatChatTime(chatCreatedAt)}` : '发送第一条消息后自动建立数据库记录';
+    chatMeta.title = activeChatId ? `${chatTitle}\n时间：${chatTimeNote || formatChatTime(chatCreatedAt)}` : '发送第一条消息后自动建立数据库记录';
     const blocked = Object.values(outbox).filter(item => item.blocked).length;
     saveState.textContent = count
       ? (blocked ? `${count - blocked} 待同步 · ${blocked} 待核对` : outboxFailure ? `待补传 ${count}` : `待保存 ${count}`)
@@ -725,6 +733,7 @@
     chatCreatedAt = conv.created_at;
     chatTitle = conv.title;
     chatSource = conv.source || 'live';
+    chatTimeNote = conv.time_note || '';
     if (!hosted) sessionSet(activeChatStorageKey, activeChatId);
     messagesEl.replaceChildren();
     empty = null;
@@ -774,7 +783,7 @@
       return;
     }
     flushOutbox();
-    activeChatId = null; chatCreatedAt = 0; chatTitle = ''; chatSource = 'live';
+    activeChatId = null; chatCreatedAt = 0; chatTitle = ''; chatSource = 'live'; chatTimeNote = '';
     messages = []; lastTimestamp = 0;
     if (!hosted) sessionSet(activeChatStorageKey, null);
     messagesEl.replaceChildren();
@@ -884,7 +893,7 @@
         openBtn.append(
           el('div', '', item.title, 'ops-assistant-history-title'),
           el('div', '', item.preview || '', 'ops-assistant-history-preview'),
-          el('div', '', `${formatChatTime(item.updated_at)} · ${item.message_count} 条` + (item.source !== 'live' ? ' · 恢复导入（原时间未记录）' : ''), 'ops-assistant-history-time'),
+          el('div', '', (item.time_note ? `时间：${item.time_note}` : formatChatTime(item.updated_at)) + ` · ${item.message_count} 条` + (item.source !== 'live' && !item.time_note ? ' · 恢复导入' : ''), 'ops-assistant-history-time'),
         );
         let armed = false;
         const delBtn = button('', '删除这段历史记录（数据库同步软删除）', '删除', async () => {
@@ -1062,6 +1071,7 @@
             if (choice.finish_reason === 'length' && !lengthStopped) {
               lengthStopped = true;
               answer += lengthNotice;
+              bodyEl.parentElement?.classList.add('ops-assistant-truncated');
             }
             setBubbleText(bodyEl, answer);
             messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -1120,11 +1130,29 @@
     runJob(job);
   }
 
+  function planContextMessages(history, question, maxChars = 42000) {
+    const result = [];
+    let total = question.content.length;
+    for (let i = history.length - 1; i >= 0; i--) {
+      const item = history[i];
+      if (!item || typeof item.content !== 'string' || item.content.length > 20000) continue;
+      if (total + item.content.length > maxChars) break;
+      result.unshift({ role: item.role, content: item.content });
+      total += item.content.length;
+    }
+    return [...result, question];
+  }
+
   function send() {
     if (!input || !root) return;
     const text = input.value.trim();
     if (!text) return;
-    if (text.length > input.maxLength) return notice('输入内容太长，请精简后再试。');
+    const maxChars = Number(input.dataset?.maxChars || 20000);
+    if (text.length > maxChars) {
+      input.dataset.overLimit = 'true';
+      return notice(`本次输入共 ${text.length} 字，超过单次上限 ${maxChars} 字；完整内容已保留在输入框，请分段发送或精简后再发。`);
+    }
+    delete input.dataset.overLimit;
     const jobMode = mode;
     const selectedModel = modelOptions.some(([id]) => id === modelSelect?.value)
       ? modelSelect.value : modelOptions[0][0];
@@ -1133,6 +1161,7 @@
       activeChatId = newId('chat');
       chatCreatedAt = userTs;
       chatSource = 'live';
+      chatTimeNote = '';
       chatTitle = deriveTitle(text);
       if (!hosted) sessionSet(activeChatStorageKey, activeChatId);
     } else if (chatTitle === '未命名对话') {
@@ -1169,10 +1198,10 @@
     const question = { role: 'user', content: text };
     const clientState = collectClientState();
     try {
-      const recent = messages.slice(-14);
+      const recent = isRag ? [] : messages.slice(-14);
       const response = await api(isRag ? 'rag' : 'plan', isRag
         ? { query: text, top_k: 6, stream: true, model: selectedModel, clientState }
-        : { model: selectedModel, messages: [...recent, question], clientState }, req.signal);
+        : { model: selectedModel, messages: planContextMessages(messages, question), clientState }, req.signal);
       if (req.signal.aborted) return;
       if (hosted && response.status === 401) return lock();
       if (!response.ok) {
@@ -1204,6 +1233,14 @@
         { ...job.persistMessage, content: answer, updated_at: savedAt },
       );
       messages = [...messages, question, { role: 'assistant', content: answer }].slice(-maxHistory);
+      if (answer.includes(lengthNotice) && !box.querySelector('.ops-assistant-continue-btn')) {
+        const continueBtn = button('', '接着上文断点继续生成', '继续生成剩余部分', () => {
+          input.value = '请接着上一条回复的断点继续完整输出，不要重复已输出内容。';
+          send();
+          continueBtn.remove();
+        }, 'ops-assistant-continue-btn');
+        box.appendChild(continueBtn);
+      }
     } catch (error) {
       if (!req.signal.aborted) {
         box.classList.add('ops-assistant-error');

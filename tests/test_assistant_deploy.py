@@ -101,7 +101,7 @@ class AssistantShipTests(unittest.TestCase):
                       'EnvironmentFile=-/etc/ops-assistant/env', 'ProtectHome=true'):
             self.assertIn(token, unit)
         for token in ('location ^~ /api/assistant/', 'http://127.0.0.1:18788',
-                      'X-Real-IP $remote_addr', 'proxy_buffering off', 'access_log off', 'client_max_body_size 64k'):
+                      'X-Real-IP $remote_addr', 'proxy_buffering off', 'access_log off', 'client_max_body_size 256k'):
             self.assertIn(token, proxy)
         for forbidden in ('Access-Control-Allow-Origin', 'auth_basic off', '/api/data', 'finance.insistgang'):
             self.assertNotIn(forbidden, proxy)

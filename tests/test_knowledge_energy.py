@@ -73,6 +73,32 @@ class ParseEnergyTest(unittest.TestCase):
         with self.assertRaises(knowledge_source.KnowledgeSourceError):
             knowledge_source.parse_energy(self.root)
 
+    def test_new_bold_status_heading_and_evidence_format(self):
+        text = ENTRY.replace("## 状态", "## 状态评分（推断）").replace(
+            "- 精力：7.2/10（推断依据：昨夜 01:00 入睡）",
+            "- **精力：6.5/10（推断）。** 昨夜 `01:20` 入睡，午后`70`分钟午睡回血",
+        )
+        self._write("03", text)
+        result = knowledge_source.parse_energy(self.root)
+        energy = result["latest"]["metrics"]["精力"]
+        self.assertEqual(energy["score"], 6.5)
+        self.assertIn("01:20", energy["basis"])
+        self.assertNotIn("**", energy["basis"])
+
+    def test_root_draft_supplements_recent_scores_and_reports_unscored_draft(self):
+        from datetime import timedelta
+        today = knowledge_source._today()
+        y1, y2 = today - timedelta(days=1), today - timedelta(days=2)
+        self._write("03")
+        root_lines = []
+        for d, label in ((y2, "精力：7.0/10（推断）。 睡足后稳定"),):
+            root_lines.append(f"# {d.month}月{d.day}日\n\n## 状态评分\n\n- **{label}**。\n")
+        (self.root / "日记.md").write_text("\n\n".join(root_lines) + f"\n\n# {y1.month}月{y1.day}日\n\n草稿时间线，暂无评分。\n", encoding="utf-8")
+        result = knowledge_source.parse_energy(self.root)
+        self.assertEqual(result["latest"]["date"], y2.isoformat())
+        self.assertIn(y1.isoformat(), result["unscored_dates"])
+        self.assertNotEqual(result["latest"]["date"], y1.isoformat())
+
 
 if __name__ == "__main__":
     unittest.main()

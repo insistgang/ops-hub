@@ -61,7 +61,7 @@ def pull_remote_assistant_overrides():
             existing = {}
         # 远端确认过的条目合并覆盖同键
         merged = dict(existing)
-        for key in ("projects", "careers", "weights", "wips", "hard_nodes"):
+        for key in ("projects", "careers", "weights", "wips", "wip_removals", "project_status", "hard_nodes"):
             if remote.get(key):
                 merged[key] = remote[key]
         for map_key in ("checks", "focus"):

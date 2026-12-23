@@ -125,6 +125,14 @@ class KnowledgeSourceTests(unittest.TestCase):
         self.assertEqual(plan["file"], "2026-11-07.md")
         self.assertTrue(any("已回退" in w for w in plan["warnings"]))
 
+    def test_past_fallback_never_uses_a_future_plan(self):
+        plan_dir = self.root / "01-Daily" / "今日计划"
+        (plan_dir / "2026-12-02.md").write_text(PLAN.replace("2026-11-07", "2026-12-02"), encoding="utf-8")
+        plan = knowledge_source.parse_today_plan(self.root, date(2026, 11, 30))
+        self.assertFalse(plan["is_today"])
+        self.assertEqual(plan["file"], "2026-11-07.md")
+        self.assertEqual(plan["date"], "2026-11-07")
+
     def test_today_plan_accepts_timestamped_same_day_file(self):
         plan_dir = self.root / "01-Daily" / "今日计划"
         (plan_dir / "2026-11-08.md").write_text(PLAN.replace("2026-11-07", "2026-11-08"), encoding="utf-8")
@@ -147,6 +155,25 @@ class KnowledgeSourceTests(unittest.TestCase):
         self.assertFalse(plan["is_today"])
         self.assertEqual(plan["file"], "2026-11-08-1830.md")
         self.assertTrue(any("2026-11-08-1830" in w for w in plan["warnings"]))
+
+    def test_todo_non_paper_ledger_parsed_and_merges_fresh_rows(self):
+        todo = (self.root / "00-Inbox" / "TODO.md").read_text(encoding="utf-8") + (
+            "\n\n## 非论文事项状态台账\n\n"
+            "| 事项 | 当前状态 | 现在不做什么 | 当前推进 / 下一节点 |\n|---|---|---|---|\n"
+            "| 档案 MCP 对接 | **12/22 已跑完 `3,000+` 条**，[说明](file:///Users/private/a.md) | 不猜 | 核对 2 万条限制 |\n"
+            "| 英语六级（CET-6） | 12/12 笔试已完成，成绩待公布 [[01-Daily/2026-12/2026-12-12]] | 不自动换项 | 等成绩 |\n\n"
+            "### 已完成且不再进入待办\n\n| 旧项 | 已完成 |\n|---|---|\n"
+        )
+        (self.root / "00-Inbox" / "TODO.md").write_text(todo, encoding="utf-8")
+        rows = knowledge_source.parse_todo_project_ledger(self.root)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["date_hint"], "2026-12-22")
+        self.assertNotIn("file://", rows[0]["summary"])
+        merged = knowledge_source._merge_todo_gathered([
+            {"name": "档案 MCP", "kind": "file", "relative": "old", "times": [1], "file_count": 1, "summary": "11/30 旧状态"},
+        ], rows)
+        self.assertEqual(merged[0]["summary"], rows[0]["summary"])
+        self.assertEqual(len(merged), 2)
 
     def test_hard_nodes_classification(self):
         nodes = knowledge_source.parse_hard_nodes(self.root, self.today)

@@ -439,7 +439,7 @@ class Handler(BaseHTTPRequestHandler):
         payload = {
             "model": chosen,
             "reasoning_effort": "low",
-            "max_completion_tokens": 8192,
+            "max_completion_tokens": 16384,
             "messages": messages,
             "stream": stream,
         }
@@ -493,7 +493,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._assistant_failure(400, "请求体格式无效")
         query = body["query"].strip()
         if not query:
-            return self.respond(400, b"Query is empty")
+            return self._assistant_failure(400, "查询内容为空")
+        if len(query) > 20000:
+            return self._assistant_failure(400, "单次问题不能超过 20000 字")
         top_k = body.get("top_k", 5)
         try:
             top_k = int(top_k)

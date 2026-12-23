@@ -113,6 +113,25 @@ class FetchResilienceTests(unittest.TestCase):
         self.assertIsNone(ops_common._proxy_opener("socks5://127.0.0.1:7891"))
         self.assertIsNotNone(ops_common._proxy_opener("http://127.0.0.1:7897"))
 
+    def test_unsupported_socks_candidate_does_not_mask_real_network_error(self):
+        seen = []
+
+        def fake_read(url, timeout, proxy=None):
+            seen.append(proxy)
+            raise OSError("真实直连失败原因")
+
+        original = ops_common._read_once
+        ops_common._read_once = fake_read
+        try:
+            with self.assertRaises(OSError) as caught:
+                ops_common.fetch_bytes(
+                    "https://example.invalid/x", retries=(0,), proxies=("socks5://127.0.0.1:7891",)
+                )
+        finally:
+            ops_common._read_once = original
+        self.assertIn("真实直连失败原因", str(caught.exception))
+        self.assertEqual(seen, [None])
+
     def test_default_retry_budget_is_bounded(self):
         """重试预算必须有界，不能让定时任务无限等待。"""
         self.assertTrue(ops_common.HTTP_RETRY_DELAYS)

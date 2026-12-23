@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS conversations (
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
     deleted INTEGER NOT NULL DEFAULT 0,
-    source TEXT NOT NULL DEFAULT 'live'
+    source TEXT NOT NULL DEFAULT 'live',
+    time_note TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS messages (
     id TEXT PRIMARY KEY,
@@ -63,9 +64,10 @@ def clean_conversation(data, allow_deleted=True):
     source = str(data.get('source') or 'live')
     if not SOURCE_RE.fullmatch(source):
         source = 'live'
+    time_note = str(data.get('time_note') or '').replace('\n', ' ').strip()[:120]
     return {
         'id': cid, 'title': title, 'created_at': created, 'updated_at': updated,
-        'deleted': deleted, 'source': source,
+        'deleted': deleted, 'source': source, 'time_note': time_note,
     }
 
 
@@ -100,7 +102,7 @@ def _like_pattern(query):
 
 
 def _conv_rank(row):
-    return (row['updated_at'], row['deleted'], row['source'], row['title'], row['id'])
+    return (row['updated_at'], row['deleted'], row.get('time_note', ''), row['source'], row['title'], row['id'])
 
 
 def _msg_rank(row):
@@ -118,6 +120,10 @@ class ChatStore:
             try:
                 conn.execute('PRAGMA journal_mode=WAL')
                 conn.executescript(SCHEMA)
+                columns = {row['name'] for row in conn.execute('PRAGMA table_info(conversations)').fetchall()}
+                if 'time_note' not in columns:
+                    conn.execute("ALTER TABLE conversations ADD COLUMN time_note TEXT NOT NULL DEFAULT ''")
+                    conn.commit()
             finally:
                 conn.close()
             os.chmod(self.path, 0o600)
@@ -133,11 +139,11 @@ class ChatStore:
     def _upsert_conversation(conn, row):
         conn.execute(
             """
-            INSERT INTO conversations(id, title, created_at, updated_at, deleted, source)
-            VALUES (:id, :title, :created_at, :updated_at, 0, :source)
+            INSERT INTO conversations(id, title, created_at, updated_at, deleted, source, time_note)
+            VALUES (:id, :title, :created_at, :updated_at, 0, :source, :time_note)
             ON CONFLICT(id) DO UPDATE SET
                 title=excluded.title, updated_at=excluded.updated_at,
-                source=excluded.source
+                source=excluded.source, time_note=excluded.time_note
             WHERE excluded.updated_at >= conversations.updated_at AND conversations.deleted = 0
             """,
             row,
@@ -245,6 +251,7 @@ class ChatStore:
                 result.append({
                     'id': row['id'], 'title': row['title'], 'created_at': row['created_at'],
                     'updated_at': row['updated_at'], 'source': row['source'],
+                    'time_note': row['time_note'] if 'time_note' in row.keys() else '',
                     'message_count': count, 'preview': preview,
                 })
             return result
@@ -294,7 +301,7 @@ class ChatStore:
                 else:
                     stats['conversations_updated'] += 1
                 conn.execute(
-                    'INSERT OR REPLACE INTO conversations(id,title,created_at,updated_at,deleted,source) VALUES (:id,:title,:created_at,:updated_at,:deleted,:source)',
+                    'INSERT OR REPLACE INTO conversations(id,title,created_at,updated_at,deleted,source,time_note) VALUES (:id,:title,:created_at,:updated_at,:deleted,:source,:time_note)',
                     conv,
                 )
             for mid, msg in winner_msgs.items():

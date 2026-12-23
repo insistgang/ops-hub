@@ -45,7 +45,7 @@ GITOPS_FILES = [
     "data/public/knowledge.js",
 ]
 
-_EXAM_COUNTDOWN_PREFIX = re.compile(r"^(?:考前\s*\d+\s*天|今日考试)[·•\s]*")
+_EXAM_COUNTDOWN_PREFIX = re.compile(r"^(?:考前\s*\d+\s*天|今日考试|考期已过(?:（参考与成绩待确认）)?)[·•\s]*")
 COPILOT_APPLICATIONS = BASE_DIR.parent / "Career-Copilot" / "data" / "applications.json"
 
 
@@ -218,7 +218,7 @@ def stamp_exam_next_action(action, days):
     except (TypeError, ValueError):
         days = 0
     stripped = _EXAM_COUNTDOWN_PREFIX.sub("", (action or "").strip()).strip(" ·•")
-    lead = "今日考试" if days <= 0 else f"考前 {days} 天"
+    lead = "考期已过（参考与成绩待确认）" if days < 0 else ("今日考试" if days == 0 else f"考前 {days} 天")
     return f"{lead} · {stripped}" if stripped else lead
 
 
@@ -230,7 +230,12 @@ def apply_exam_state(entry, today=None):
         fallback = "查分已办结，后续按需安排" if entry.get("phase") == "result_recorded" else "等待初试成绩公布"
         entry["next_action"] = (entry.get("next_action") or fallback).strip()
         return entry
-    days = calculate_days_left(entry.get("target_date", "2026-12-31"), today=today)
+    try:
+        target = datetime.strptime(entry.get("target_date", ""), "%Y-%m-%d").date()
+        current = today or date.today()
+        days = (target - current).days
+    except (TypeError, ValueError):
+        days = 0
     entry["days_left"] = days
     entry["next_action"] = stamp_exam_next_action(entry.get("next_action"), days)
     return entry

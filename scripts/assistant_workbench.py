@@ -502,10 +502,10 @@ def overlay_snapshot(
         if not target:
             return target
         out = deepcopy(target)
-        if overrides.get("wips"):
+        if overrides.get("wips") or overrides.get("wip_removals"):
             wip_box = dict(out.get("wip") or {})
             wip_items = list(wip_box.get("items") or [])
-            for patch in overrides["wips"]:
+            for patch in overrides.get("wips") or []:
                 matched = False
                 for idx, existing in enumerate(wip_items):
                     if isinstance(existing, dict) and str(existing.get("position", "")).startswith(str(patch.get("position", ""))[:1]):
@@ -516,8 +516,35 @@ def overlay_snapshot(
                         break
                 if not matched:
                     wip_items.append(dict(patch))
+            for removal in overrides.get("wip_removals") or []:
+                def _remove_match(item):
+                    if not isinstance(item, dict):
+                        return False
+                    pos = str(removal.get("position") or "")
+                    if pos and not str(item.get("position", "")).startswith(pos[:1]):
+                        return False
+                    needle = str(removal.get("match") or "").lower()
+                    return not needle or needle in str(item.get("title", "")).lower()
+                if removal.get("position") or removal.get("match"):
+                    wip_items = [item for item in wip_items if not _remove_match(item)]
             wip_box["items"] = wip_items
             out["wip"] = wip_box
+        if overrides.get("project_status") and out.get("projects"):
+            proj_box = dict(out.get("projects") or {})
+            proj_items = list(proj_box.get("items") or [])
+            for patch in overrides["project_status"]:
+                needle = str(patch.get("match") or "")
+                if not needle:
+                    continue
+                for idx, existing in enumerate(proj_items):
+                    if isinstance(existing, dict) and needle in str(existing.get("name", "")):
+                        merged = dict(existing)
+                        merged["summary"] = f"{patch.get('status', '')}；下一步：{patch.get('next_action', '')}（本人确认 {patch.get('date', '')}）"
+                        merged["date_hint"] = patch.get("date") or merged.get("date_hint")
+                        merged["status_source"] = "user_confirmed"
+                        proj_items[idx] = merged
+            proj_box["items"] = proj_items
+            out["projects"] = proj_box
         if overrides.get("hard_nodes"):
             hn_box = dict(out.get("hard_nodes") or {})
             active = list(hn_box.get("active") or [])
@@ -716,8 +743,9 @@ def build_workbench_context(
     sections.append("\n".join(today_lines))
 
     # Knowledge WIP, Today Plan, Hard Nodes, Project Ledger
-    kn_lines = ["## 核心 WIP、今日必做与硬节点雷达"]
-    wips = ((knowledge.get("wip") or {}).get("items")) or []
+    wip_box = knowledge.get("wip") or {}
+    kn_lines = [f"## 核心 WIP、今日必做与硬节点雷达（来源：{wip_box.get('file', '')}）"]
+    wips = wip_box.get("items") or []
     for w in wips[:5]:
         if isinstance(w, dict):
             kn_lines.append(
@@ -729,48 +757,86 @@ def build_workbench_context(
             f"[{i.get('tag', '')}] {i.get('title', '')}"
             for i in (t_plan.get("items") or [])[:6] if isinstance(i, dict)
         )
-        kn_lines.append(f"- 知识库今日计划（{t_plan.get('date', '')}）：{p_str}")
-    hn = (knowledge.get("hard_nodes") or {}).get("active") or []
+        plan_label = "今日计划" if t_plan.get("is_today") else "非今日回退计划（不得当作今日已安排）"
+        kn_lines.append(f"- 知识库{plan_label}（日期 {t_plan.get('date', '')}｜文件 {t_plan.get('file', '')}）：{p_str}")
+        for warn in (t_plan.get("warnings") or [])[:3]:
+            kn_lines.append(f"  注意：{warn}")
+    hn_box = knowledge.get("hard_nodes") or {}
+    hn = hn_box.get("active") or []
+    overdue_hn = hn_box.get("overdue") or []
+    if overdue_hn:
+        kn_lines.append(f"- 逾期未闭环硬节点共 {len(overdue_hn)} 条（仅表示日期已过，不代表未完成）：")
+        for n in overdue_hn[:10]:
+            if isinstance(n, dict):
+                kn_lines.append(f"  - [逾期 {n.get('date', '')}] {n.get('title', '')}（{str(n.get('decision', ''))[:80]}）")
     for n in hn[:15]:
         if isinstance(n, dict):
             kn_lines.append(
                 f"- 硬节点 [{n.get('date', '')}｜{n.get('type', '')}] {n.get('title', '')}（决策/进度：{n.get('decision', '')}；影响：{str(n.get('impact', ''))[:120]}）"
             )
-    kn_projs = ((knowledge.get("projects") or {}).get("items")) or []
+    proj_box = knowledge.get("projects") or {}
+    kn_projs = proj_box.get("items") or []
+    todo_ledger = proj_box.get("todo_ledger") or {}
+    if todo_ledger:
+        kn_lines.append(
+            f"## TODO 非论文事项状态台账（知识库指定的非论文状态负责入口：{todo_ledger.get('file', '')}｜文件更新 {todo_ledger.get('updated', '')}）"
+        )
+        for item in kn_projs:
+            if isinstance(item, dict) and item.get("kind") == "todo":
+                kn_lines.append(f"- {item.get('name', '')}（状态日期 {item.get('date_hint', '')}）：{str(item.get('summary', ''))[:380]}")
     if kn_projs:
-        kn_lines.append("## 知识库项目状态台账")
+        kn_lines.append("## 知识库项目状态台账（注意：以下为台账原文件日期，不等于工作台快照生成日期）")
         for kp in kn_projs[:16]:
             if isinstance(kp, dict):
-                kn_lines.append(f"- {kp.get('name', '')}：{str(kp.get('summary', ''))[:180]}")
+                kn_lines.append(
+                    f"- {kp.get('name', '')}（条目更新 {kp.get('updated', '未知')}｜来源 {kp.get('relative', '')}）：{str(kp.get('summary', ''))[:220]}"
+                )
     sections.append("\n".join(kn_lines))
 
     # Projects & Exams (`projects_and_exams`)
     pe_list = status.get("projects_and_exams") or []
     if pe_list:
-        pe_lines = ["## 工作台项目与考试卡片（projects_and_exams，支持按 id 更新）"]
+        from datetime import datetime, timezone, timedelta
+        today_iso = str(cs.get("day") or datetime.now(timezone(timedelta(hours=8))).date().isoformat())[:10]
+        pe_lines = ["## 工作台项目与考试卡片（projects_and_exams，支持按 id 更新；考期已过不等于已参考或已完成）"]
         for p in pe_list[:20]:
             if isinstance(p, dict):
                 extra = f"｜目标日 {p.get('target_date')}" if p.get("target_date") else ""
                 phase = f"｜阶段 {p.get('phase')}" if p.get("phase") else ""
+                date_note = ""
+                if p.get("target_date") and not p.get("phase"):
+                    try:
+                        from datetime import date as _date
+                        diff = (_date.fromisoformat(str(p['target_date'])[:10]) - _date.fromisoformat(today_iso)).days
+                        if diff < 0:
+                            date_note = f"｜考期已过 {abs(diff)} 天（是否参考与成绩待本人确认，严禁称今日考试）"
+                    except ValueError:
+                        pass
                 pe_lines.append(
-                    f"- [id={p.get('id', '')}] {p.get('name', '')}（{p.get('category', '')}｜优先级 {p.get('priority', '')}{extra}{phase}）："
+                    f"- [id={p.get('id', '')}] {p.get('name', '')}（{p.get('category', '')}｜优先级 {p.get('priority', '')}{extra}{phase}{date_note}）："
                     f"状态「{p.get('status', '')}」｜下一步「{p.get('next_action', '')}」"
                 )
         sections.append("\n".join(pe_lines))
 
-    # Career pipeline
+    # Career pipeline: provide the complete compact list so models do not confuse truncation with missing records.
     career = status.get("career_summary") or {}
     c_stats = career.get("stats") or {}
-    c_recs = career.get("records") or []
+    c_recs = [r for r in (career.get("records") or []) if isinstance(r, dict)]
     if c_stats or c_recs:
+        from collections import Counter
+        status_counts = Counter(str(r.get("status") or "未标注") for r in c_recs)
+        breakdown = " / ".join(f"{k} {v}" for k, v in status_counts.items())
+        id_count = sum(1 for r in c_recs if r.get("id"))
+        id_note = (f"原始 ID 完整 {id_count}/{len(c_recs)}" if id_count
+                   else "公开脱敏投影按隐私规则不携带原始 id（属预期脱敏，不是数据丢失；更新按公司+岗位匹配）")
         c_lines = [
-            f"## 求职投递看板（共 {c_stats.get('total', len(c_recs))} 条：面试 {c_stats.get('interviewing', 0)} / 笔试 {c_stats.get('tests', 0)} / 初筛 {c_stats.get('screening', 0)} / 已投递 {c_stats.get('applied', 0)} / 录用 {c_stats.get('offer', 0)}）"
+            f"## 求职投递看板（完整下发 {len(c_recs)} 条，状态分布：{breakdown}；{id_note}）"
         ]
-        for r in c_recs[:25]:
-            if isinstance(r, dict):
-                c_lines.append(
-                    f"- [id={r.get('id', '')}] {r.get('company', '')} · {r.get('position', '')}：{r.get('status', '')}（优先级 {r.get('priority', '')}，日期 {r.get('apply_date', '')}）"
-                )
+        for idx, r in enumerate(c_recs[:200], 1):
+            tag = f"id={r['id']}" if r.get("id") else f"序号 {idx}"
+            c_lines.append(
+                f"- [{tag}] {r.get('company', '')} · {r.get('position', '')}：{r.get('status', '')}（优先级 {r.get('priority', '')}，日期 {r.get('apply_date', '')}）"
+            )
         sections.append("\n".join(c_lines))
 
     # Energy, Weight, Topology
@@ -790,12 +856,15 @@ def build_workbench_context(
                 e_bits.append(f"{d.get('date')}: {vals}")
         if e_bits:
             misc_lines.append(f"- 最近日记状态评分：{'；'.join(e_bits)}")
+    unscored = (energy.get("unscored_dates") or []) if isinstance(energy, dict) else []
+    if unscored:
+        misc_lines.append(f"- 已有日记但尚无状态评分的日期（不要误判为没写日记，也不要编造分数）：{'、'.join(unscored[:5])}")
 
     st_weight = status.get("weight") or {}
     w_recs = st_weight.get("records") if isinstance(st_weight, dict) else []
     w_users = st_weight.get("users") if isinstance(st_weight, dict) else []
     if isinstance(w_recs, list) and w_recs:
-        latest_w = w_recs[-1]
+        latest_w = max(w_recs, key=lambda r: str(r.get("date", "")) if isinstance(r, dict) else "")
         goal_w = w_users[0].get("goal") if isinstance(w_users, list) and w_users and isinstance(w_users[0], dict) else None
         misc_lines.append(
             f"- 体重记录：最新 {latest_w.get('date', '')} 为 {latest_w.get('weight', '')} kg（目标 {goal_w or '未设'} kg，共 {len(w_recs)} 条）"
@@ -809,11 +878,33 @@ def build_workbench_context(
         ]
         misc_lines.append(f"- 三端算力设备：{'｜'.join(t_bits)}")
 
+    fin_box = knowledge.get("finance") or {}
+    fin = fin_box.get("summary") or []
+    if fin:
+        f_bits = [
+            f"{item.get('label')}: {item.get('amount_raw')}" + (f"（{item.get('note')}）" if item.get('note') else "")
+            for item in fin[:6] if isinstance(item, dict)
+        ]
+        misc_lines.append(
+            f"- 月度财务复盘概况（月份 {fin_box.get('month', '')}，口径说明：{fin_box.get('as_of', '')}）："
+            + "｜".join(f_bits)
+        )
+
     if scope == "local":
-        fin = (knowledge.get("finance") or {}).get("summary") or []
-        if fin:
-            f_bits = [f"{item.get('label')}: {item.get('amount_raw')}" for item in fin[:6] if isinstance(item, dict)]
-            misc_lines.append(f"- 月度财务复盘概况：{'｜'.join(f_bits)}")
+        diary_items = knowledge.get("recent_diary_activity") or []
+        if diary_items:
+            d_lines = ["## 近期日记原文事实摘录（仅本机私有上下文；来源为真实日记/草稿，不得向公网转述未脱敏人名）"]
+            for d in diary_items[:5]:
+                if not isinstance(d, dict):
+                    continue
+                kind_label = "当日草稿" if d.get("draft") else "日记正文"
+                bits = [f"- {d.get('date', '')}（{kind_label}，{d.get('file', '')}）"]
+                if d.get("overview"):
+                    bits.append(f"  概览：{d['overview']}")
+                if d.get("highlights"):
+                    bits.append("  已完成/事件摘录：" + "；".join(d["highlights"][:6]))
+                d_lines.extend(bits)
+            sections.append("\n".join(d_lines))
 
     sections.append("\n".join(misc_lines))
     return "\n\n".join(sections)

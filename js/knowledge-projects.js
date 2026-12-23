@@ -42,7 +42,7 @@
       details.appendChild(title);
       const facts = [];
       if (item.relative) facts.push(item.relative);
-      facts.push(dayOf(item));
+      facts.push('状态日期 ' + dayOf(item));
       if (typeof item.file_count === 'number') facts.push(item.file_count + ' 个文件');
       if (item.updated_source === 'synced') facts.push('时间戳疑似批量刷新');
       details.appendChild(element('p', 'text-zinc-500 mt-3', facts.join(' · ')));
@@ -57,9 +57,10 @@
     box.hidden = false;
     if (meta) {
       const total = typeof section.total === 'number' ? section.total : items.length;
-      meta.textContent = section.truncated
+      const todoNote = section.todo_ledger ? ` · 含 TODO 非论文状态台账（文件更新 ${(section.todo_ledger.updated || '').slice(0, 10)}）` : '';
+      meta.textContent = (section.truncated
         ? `共 ${total} 项，按最近活动展示 ${items.length} 项`
-        : `共 ${total} 项`;
+        : `共 ${total} 项`) + todoNote;
     }
   }
 

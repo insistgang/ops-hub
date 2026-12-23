@@ -198,6 +198,8 @@ def fetch_bytes(url, timeout=DEFAULT_HTTP_TIMEOUT, retries=None, proxies=None):
             last_error = error
             continue
     for proxy in candidates:
+        if not str(proxy).startswith(("http://", "https://")):
+            continue
         try:
             return _read_once(url, timeout, proxy=proxy)
         except Exception as error:  # noqa: BLE001
@@ -220,6 +222,8 @@ def fetch_with_status(url, timeout=DEFAULT_HTTP_TIMEOUT, retries=None, proxies=N
             last_error = error
             continue
     for proxy in candidates:
+        if not str(proxy).startswith(("http://", "https://")):
+            continue
         try:
             return _read_once_with_status(url, timeout, proxy=proxy)
         except Exception as error:  # noqa: BLE001

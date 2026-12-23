@@ -19,6 +19,24 @@
       "note": "晨起空腹基准",
       "createdAt": "2026-11-09T08:00:00.000Z",
       "updatedAt": "2026-11-09T08:00:00.000Z"
+    },
+    {
+      "id": "record-mwaes1qi-1-dwajgtr",
+      "userId": "usr-leo",
+      "date": "2026-11-10",
+      "weight": 99.1,
+      "note": "",
+      "createdAt": "2026-11-10T08:08:49.866Z",
+      "updatedAt": "2026-11-10T08:08:49.866Z"
+    },
+    {
+      "id": "record-mwbtc79h-1-gltpvwu",
+      "userId": "usr-leo",
+      "date": "2026-11-11",
+      "weight": 98.3,
+      "note": "",
+      "createdAt": "2026-11-11T07:44:10.949Z",
+      "updatedAt": "2026-11-11T07:44:10.949Z"
     }
   ],
   "groups": []

@@ -82,6 +82,63 @@ class AssistantWorkbenchTests(unittest.TestCase):
         ):
             self.assertIn(expected, ctx)
 
+    def test_context_keeps_all_career_records_and_flags_past_exam_and_stale_sources(self):
+        import json
+        status = json.loads((self.pub / "status.json").read_text())
+        status["career_summary"]["records"] = [
+            {"company": f"公司{i}", "position": "岗位", "status": "准备中" if i % 2 else "已投递", "priority": "medium", "apply_date": "2026-11-05"}
+            for i in range(30)
+        ]
+        status["projects_and_exams"] = [{
+            "id": "e-cet6", "name": "CET-6", "category": "考试", "priority": "Medium",
+            "target_date": "2026-12-12", "status": "日常积累", "next_action": "今日考试 · 背单词",
+        }]
+        (self.pub / "status.json").write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
+        ctx = self.wb.build_workbench_context(self.pub, client_state={"day": "2026-12-24"})
+        self.assertIn("公司29", ctx)
+        self.assertIn("状态分布", ctx)
+        self.assertIn("公开脱敏投影按隐私规则不携带原始 id", ctx)
+        self.assertIn("严禁称今日考试", ctx)
+
+    def test_context_includes_authorized_finance_summary_and_notes(self):
+        ctx = self.wb.build_workbench_context(self.pub, scope="public")
+        self.assertNotIn("月度财务复盘概况", ctx, "fixture 没有财务数据时不得伪造")
+        import json
+        kn = json.loads((self.pub / "knowledge.json").read_text())
+        kn["finance"] = {"month": "2026-12", "as_of": "2026-12-22", "summary": [
+            {"label": "确认收入合计", "amount_raw": "0.00", "note": "尚无已确认收入记录，不代表零收入"},
+        ]}
+        (self.pub / "knowledge.json").write_text(json.dumps(kn, ensure_ascii=False), encoding="utf-8")
+        ctx = self.wb.build_workbench_context(self.pub, scope="public")
+        self.assertIn("不代表零收入", ctx)
+
+    def test_confirmed_overrides_archive_wip_and_update_project_status_locally(self):
+        overrides = {
+            "wip_removals": [{"position": "3", "match": "CET-6"}],
+            "project_status": [{"match": "档案 MCP", "status": "本人确认相关问题已解决", "next_action": "无", "date": "2026-12-24"}],
+        }
+        st = {"knowledge": {
+            "wip": {"items": [
+                {"position": "1／首要", "title": "小论文"},
+                {"position": "3／机动", "title": "CET-6 六级备考"},
+            ]},
+            "projects": {"items": [{"name": "档案 MCP 对接", "summary": "旧状态", "date_hint": "2026-12-01"}]},
+        }}
+        _, kn = self.wb.overlay_snapshot(st, st["knowledge"], overrides)
+        self.assertEqual([w["title"] for w in kn["wip"]["items"]], ["小论文"])
+        self.assertIn("本人确认相关问题已解决", kn["projects"]["items"][0]["summary"])
+        self.assertEqual(kn["projects"]["items"][0]["date_hint"], "2026-12-24")
+
+    def test_recent_diary_excerpts_only_in_local_context(self):
+        import json
+        kn = json.loads((self.pub / "knowledge.json").read_text())
+        kn["recent_diary_activity"] = [{"date": "2026-12-23", "file": "日记.md", "draft": True, "overview": "私有草稿概览", "highlights": ["跑通下载"]}]
+        (self.pub / "knowledge.json").write_text(json.dumps(kn, ensure_ascii=False), encoding="utf-8")
+        local_ctx = self.wb.build_workbench_context(self.pub, scope="local")
+        public_ctx = self.wb.build_workbench_context(self.pub, scope="public")
+        self.assertIn("私有草稿概览", local_ctx)
+        self.assertNotIn("私有草稿概览", public_ctx)
+
     def test_validate_actions_enforces_schema_and_public_privacy(self):
         valid = self.wb.validate_actions([
             {"type": "focus_set", "items": [{"text": "写论文", "done": False}]},
