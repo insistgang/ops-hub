@@ -233,8 +233,9 @@ def cmd_chats(args):
     print(f"\n本机助手聊天记录（显示 {len(rows)} 段）：")
     for item in rows:
         stamp = datetime.fromtimestamp(item["updated_at"] / 1000, bj).strftime("%Y-%m-%d %H:%M:%S")
-        extra = "（恢复导入，原时间未记录）" if item.get("source") != "live" else ""
-        print(f"- [{stamp}] {item['title']} ｜ {item['message_count']} 条{extra} ｜ {item['preview'][:50]}")
+        time_label = f"时间：{item['time_note']}" if item.get("time_note") else stamp
+        extra = "（恢复导入）" if item.get("source") != "live" and not item.get("time_note") else ""
+        print(f"- [{time_label}] {item['title']} ｜ {item['message_count']} 条{extra} ｜ {item['preview'][:50]}")
 
 
 def cmd_career(args):
