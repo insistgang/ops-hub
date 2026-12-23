@@ -11,6 +11,9 @@ import publish_aliyun
 
 class AssistantShipTests(unittest.TestCase):
     def test_static_allowlist(self):
+        installer_source = (ROOT / 'assistant-service/install.py').read_text()
+        self.assertIn('assistant_models.py', installer_source)
+        self.assertTrue((ROOT / 'scripts/assistant_models.py').is_file())
         files = publish_aliyun.PUBLIC_PATHS
         self.assertIn('login.html', files)
         for name in ('scripts', 'data', 'data/private', 'assistant-service'):

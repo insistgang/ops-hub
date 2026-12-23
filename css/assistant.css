@@ -57,7 +57,7 @@
 #ops-assistant-controls { font-size: 13px; gap: 4px; }
 #ops-assistant-model {
   background: var(--hub-soft); color: var(--hub-text); border: 1px solid var(--hub-border);
-  border-radius: 10px; padding: 5px 7px; font: inherit; font-size: 12px; cursor: pointer; max-width: 90px;
+  border-radius: 10px; padding: 5px 7px; font: inherit; font-size: 12px; cursor: pointer; max-width: 108px;
 }
 #ops-assistant-mode { background: var(--hub-soft); border-radius: 10px; padding: 3px; gap: 0; }
 #ops-assistant-mode button { padding: 5px 8px; white-space: nowrap; border-radius: 8px; }

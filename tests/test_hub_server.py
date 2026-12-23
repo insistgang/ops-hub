@@ -309,5 +309,33 @@ class AssistantLoopbackTests(unittest.TestCase):
             status, _, body = self.post("/api/assistant/rag", {"query": "你好", "stream": True})
         self.assertEqual(status, 502)
         error = json.loads(body)["error"]
-        self.assertIn("上游 HTTP 401", error)
+        self.assertIn("接口密钥无效或权限不足", error)
         self.assertNotIn("secret provider detail", error)
+
+    def test_non_openai_provider_routing_and_key_isolation(self):
+        response = io.BytesIO(b'{}')
+        with patch.dict(hub.os.environ, {"MINIMAX_API_KEY": "mm-local-key"}, clear=True), \
+                patch("urllib.request.urlopen", return_value=response) as opened:
+            hub.Handler._openai_chat(hub.Handler, [{"role": "user", "content": "hi"}], model="DeepSeek-Flash")
+        request = opened.call_args.args[0]
+        self.assertEqual(request.full_url, "https://api.minimax.cn/v1/chat/completions")
+        self.assertEqual(request.get_header("Authorization"), "Bearer mm-local-key")
+        self.assertEqual(json.loads(request.data)["model"], "DeepSeek-Flash")
+        self.assertNotIn("store", json.loads(request.data))
+
+        with patch.dict(hub.os.environ, {"OPENAI_API_KEY": "gpt-only"}, clear=True):
+            with self.assertRaises(RuntimeError):
+                hub.Handler._openai_chat(hub.Handler, [{"role": "user", "content": "hi"}], model="k3.1-pro")
+            with patch.object(hub.assistant_index, "embed_query", side_effect=AssertionError("must not embed")):
+                status, _, body = self.post("/api/assistant/rag", {"query": "你好", "model": "k3.1-pro"})
+            self.assertEqual(status, 503)
+            self.assertIn("Kimi", json.loads(body)["error"])
+
+        quota = HTTPError("https://api.minimax.cn/v1/chat/completions", 402, "Payment Required", None, None)
+        with patch.dict(hub.os.environ, {"MINIMAX_API_KEY": "mm-key"}, clear=True), \
+                patch.object(hub.assistant_index, "embed_query", return_value=[1.0]), \
+                patch.object(hub.assistant_index, "search", return_value=[]), \
+                patch.object(hub.Handler, "_openai_chat", side_effect=quota):
+            status, _, body = self.post("/api/assistant/rag", {"query": "hi", "model": "MiniMax-M3.1-Flash"})
+        self.assertEqual(status, 402)
+        self.assertIn("套餐额度", json.loads(body)["error"])

@@ -13,6 +13,10 @@
     ['gpt-6.3-astra', '6.3 Astra'],
     ['gpt-6.1-sol', '6.1 Sol'],
     ['gpt-6.1-terra', '6.1 Terra'],
+    ['k3.1-pro', 'Kimi K3.1', 'Kimi K3.1 Pro（k3.1-pro）'],
+    ['k3.2-flash', 'Kimi 3.2 Flash', 'Kimi 3.2 Flash（k3.2-flash）'],
+    ['MiniMax-M3.1-Flash', 'M3.1 Flash', 'MiniMax M3.1 Flash（MiniMax-M3.1-Flash）'],
+    ['DeepSeek-Flash', 'DS 1214 Flash', 'DeepSeek V4.1 1214 Flash（API ID：DeepSeek-Flash）'],
   ];
   const api = (route, body, signal) => fetch('/api/assistant/' + route, {
     method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal,
@@ -466,9 +470,10 @@
     modelSelect = el('select', 'model');
     modelSelect.title = '选择模型';
     modelSelect.setAttribute('aria-label', '选择模型');
-    for (const [id, label] of modelOptions) {
+    for (const [id, label, fullLabel] of modelOptions) {
       const opt = el('option', '', label);
       opt.value = id;
+      opt.title = fullLabel || label;
       modelSelect.appendChild(opt);
     }
     modelSelect.value = modelOptions[0][0];

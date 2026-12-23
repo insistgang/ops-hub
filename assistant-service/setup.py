@@ -18,7 +18,8 @@ ENV = Path('/etc/ops-assistant/env')
 VHOST = Path('/etc/nginx/sites-available/ops.insistgang.top')
 UNIT = 'ops-assistant'
 DEFAULT_BASE_URL = 'https://api.openai.com/v1'
-ENV_KEYS = ('OPENAI_API_KEY', 'OPENAI_BASE_URL', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY',
+ENV_KEYS = ('OPENAI_API_KEY', 'OPENAI_BASE_URL', 'KIMI_API_KEY', 'KIMI_BASE_URL',
+            'MINIMAX_API_KEY', 'MINIMAX_BASE_URL', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY',
             'https_proxy', 'http_proxy', 'no_proxy')
 
 

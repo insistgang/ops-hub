@@ -21,6 +21,7 @@ import urllib.request
 from urllib.error import HTTPError
 from urllib.parse import unquote, urlsplit
 
+import assistant_models
 import finance_publish
 import hub_sources
 import ops_common
@@ -353,30 +354,37 @@ class Handler(BaseHTTPRequestHandler):
             return self._assistant_failure(503, "本机助手暂时不可用，请稍后重试")
         return self.respond(404)
 
-    ASSISTANT_MODELS = ("gpt-6.3-astra", "gpt-6.1-sol", "gpt-6.1-terra")
-    DEFAULT_ASSISTANT_MODEL = ASSISTANT_MODELS[0]
+    ASSISTANT_MODELS = assistant_models.MODELS
+    DEFAULT_ASSISTANT_MODEL = assistant_models.DEFAULT_MODEL
 
     def _assistant_failure(self, status, message):
         return self.respond(status, json.dumps({"error": message}, ensure_ascii=False).encode("utf-8"),
                             "application/json; charset=utf-8")
 
-    def _assistant_upstream_error(self, error):
+    def _assistant_upstream_error(self, error, model):
         code = error.code
+        provider = assistant_models.model_provider(model)
+        label = assistant_models.provider_label(provider)
         try:
             error.close()
         except OSError:
             pass
         if code in (401, 403):
-            return self._assistant_failure(502, f"模型密钥无效或权限不足（上游 HTTP {code}）")
+            return self._assistant_failure(502, f"{label} 接口密钥无效或权限不足")
+        if code == 402:
+            return self._assistant_failure(402, f"{label} 套餐额度或账户余额不足，请切换模型、等待额度重置或补充套餐")
         if code == 429:
-            return self._assistant_failure(429, "模型额度或调用频率受限（上游 HTTP 429），请稍后重试")
-        return self._assistant_failure(502, f"模型服务请求失败（上游 HTTP {code}）")
+            return self._assistant_failure(429, f"{label} 当前调用频率或时段额度已达上限，请稍后重试或切换模型")
+        return self._assistant_failure(502, f"{label} 模型服务请求失败")
 
-    def _assistant_key_missing(self):
-        if os.environ.get("OPENAI_API_KEY", "").strip():
+    def _assistant_key_missing(self, model):
+        key, _ = assistant_models.credentials_for(model, os.environ)
+        if key:
             return False
+        provider = assistant_models.model_provider(model)
+        label = assistant_models.provider_label(provider)
         self._assistant_failure(
-            503, "本机助手尚未加载模型密钥，请检查 ~/.config/ops-hub/assistant.env 并重启 ops serve")
+            503, f"{label} 接口密钥尚未在本机加载，请检查 ~/.config/ops-hub/assistant.env 并重启 ops serve")
         return True
 
     def _relay_assistant_stream(self, response, sources=None):
@@ -411,21 +419,22 @@ class Handler(BaseHTTPRequestHandler):
             return {}
 
     def _openai_chat(self, messages, model=DEFAULT_ASSISTANT_MODEL, stream=False, json_mode=False):
-        api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+        chosen = assistant_models.resolve_model(model)
+        provider = assistant_models.model_provider(chosen)
+        api_key, base_url = assistant_models.credentials_for(chosen, os.environ)
         if not api_key:
-            raise RuntimeError("OPENAI_API_KEY not set")
-        chosen = model if model in self.ASSISTANT_MODELS else self.DEFAULT_ASSISTANT_MODEL
-        base_url = (os.environ.get("OPENAI_BASE_URL", "").strip() or "https://api.openai.com/v1").rstrip("/")
+            raise RuntimeError(f"{provider} API key not set")
         payload = {
             "model": chosen,
             "reasoning_effort": "low",
             "max_completion_tokens": 4096,
             "messages": messages,
             "stream": stream,
-            "store": False,
         }
-        if json_mode:
-            payload["response_format"] = {"type": "json_object"}
+        if provider == "openai":
+            payload["store"] = False
+            if json_mode:
+                payload["response_format"] = {"type": "json_object"}
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         request = urllib.request.Request(
             f"{base_url}/chat/completions",
@@ -440,17 +449,17 @@ class Handler(BaseHTTPRequestHandler):
         return urllib.request.urlopen(request, timeout=120)
 
     def _assistant_chat(self):
-        if self._assistant_key_missing():
-            return None
         body = self._read_json_body()
         if not isinstance(body, dict) or not isinstance(body.get("messages"), list):
-            return self.respond(400, b"Invalid request body")
-        model = body.get("model", self.DEFAULT_ASSISTANT_MODEL)
+            return self._assistant_failure(400, "请求体格式无效")
+        model = assistant_models.resolve_model(body.get("model"))
+        if self._assistant_key_missing(model):
+            return None
         stream = bool(body.get("stream"))
         try:
             response = self._openai_chat(body["messages"], model=model, stream=stream)
         except urllib.error.HTTPError as error:
-            return self._assistant_upstream_error(error)
+            return self._assistant_upstream_error(error, model)
         except Exception:
             return self._assistant_failure(502, "无法连接模型服务，请检查本机网络或代理设置")
 
@@ -465,13 +474,11 @@ class Handler(BaseHTTPRequestHandler):
                             "application/json; charset=utf-8")
 
     def _assistant_rag(self):
-        if self._assistant_key_missing():
-            return None
         if assistant_index is None:
             return self._assistant_failure(503, "本机向量检索模块不可用")
         body = self._read_json_body()
         if not isinstance(body, dict) or not isinstance(body.get("query"), str):
-            return self.respond(400, b"Invalid request body")
+            return self._assistant_failure(400, "请求体格式无效")
         query = body["query"].strip()
         if not query:
             return self.respond(400, b"Query is empty")
@@ -482,7 +489,9 @@ class Handler(BaseHTTPRequestHandler):
                 top_k = 5
         except (ValueError, TypeError):
             top_k = 5
-        model = body.get("model", self.DEFAULT_ASSISTANT_MODEL)
+        model = assistant_models.resolve_model(body.get("model"))
+        if self._assistant_key_missing(model):
+            return None
         stream = bool(body.get("stream"))
 
         try:
@@ -518,7 +527,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             response = self._openai_chat(messages, model=model, stream=stream)
         except urllib.error.HTTPError as error:
-            return self._assistant_upstream_error(error)
+            return self._assistant_upstream_error(error, model)
         except Exception:
             return self._assistant_failure(502, "无法连接模型服务，请检查本机网络或代理设置")
 
@@ -534,13 +543,14 @@ class Handler(BaseHTTPRequestHandler):
                             "application/json; charset=utf-8")
 
     def _assistant_plan(self):
-        if self._assistant_key_missing():
-            return None
         if assistant_workbench is None:
             return self._assistant_failure(503, "工作台更新引擎不可用")
         body = self._read_json_body()
         if not isinstance(body, dict) or not isinstance(body.get("messages"), list) or not body["messages"]:
-            return self.respond(400, b"Invalid request body")
+            return self._assistant_failure(400, "请求体格式无效")
+        selected_model = assistant_models.resolve_model(body.get("model"))
+        if self._assistant_key_missing(selected_model):
+            return None
         data_dir = ROOT / "data"
         target_dir = data_dir if (data_dir / "status.json").is_file() else (data_dir / "public")
         full_ctx = assistant_workbench.build_workbench_context(
@@ -557,11 +567,11 @@ class Handler(BaseHTTPRequestHandler):
             if isinstance(m, dict) and m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str)
         ]
         try:
-            response = self._openai_chat(convo, model=body.get("model", self.DEFAULT_ASSISTANT_MODEL), stream=False, json_mode=True)
+            response = self._openai_chat(convo, model=selected_model, stream=False, json_mode=True)
             raw = json.loads(response.read().decode("utf-8"))["choices"][0]["message"]["content"]
             response.close()
         except urllib.error.HTTPError as error:
-            return self._assistant_upstream_error(error)
+            return self._assistant_upstream_error(error, selected_model)
         except Exception:
             return self._assistant_failure(502, "模型服务暂时不可用，未生成任何数据变更")
         reply, actions = assistant_workbench.parse_plan_response(raw, scope="local")
@@ -655,7 +665,8 @@ def _load_local_assistant_env():
                 continue
             key, value = line.split("=", 1)
             key = key.strip()
-            if key in ("OPENAI_API_KEY", "OPENAI_BASE_URL", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"):
+            if key in ("OPENAI_API_KEY", "OPENAI_BASE_URL", "KIMI_API_KEY", "KIMI_BASE_URL",
+                       "MINIMAX_API_KEY", "MINIMAX_BASE_URL", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"):
                 os.environ.setdefault(key, value.strip())
     except OSError:
         pass

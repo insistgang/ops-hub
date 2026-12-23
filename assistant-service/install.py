@@ -132,7 +132,7 @@ def install(sha):
             folder.mkdir(mode=mode)
             created.append(folder)
         shutil.chown(DATA, USER, USER)
-        for filename in ('assistant_server.py', 'assistant_index.py', 'assistant_workbench.py'):
+        for filename in ('assistant_server.py', 'assistant_models.py', 'assistant_index.py', 'assistant_workbench.py'):
             run('install', '-m', '0644', stage / 'scripts' / filename, APP / filename)
         run('install', '-m', '0755', SOURCE / 'setup.py', APP / 'setup')
         for name, path in ((UNIT.name, UNIT), ('ops-assistant.nginx', ROUTES), (LIMIT.name, LIMIT)):

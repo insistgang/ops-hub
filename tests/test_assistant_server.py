@@ -10,6 +10,7 @@ import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import assistant_server as app
@@ -286,6 +287,59 @@ class ApiTests(unittest.TestCase):
         st, ov = self.req('overrides')
         self.assertEqual(st, 200)
         self.assertEqual(ov['overrides']['projects'][0]['status'], '12/12 已完成笔试，成绩待公布')
+
+    def test_multi_provider_registry_and_key_isolation(self):
+        self.assertEqual(app.MODELS, (
+            'gpt-6.3-astra', 'gpt-6.1-sol', 'gpt-6.1-terra',
+            'k3.1-pro', 'k3.2-flash', 'MiniMax-M3.1-Flash', 'DeepSeek-Flash',
+        ))
+        self.login()
+        session = self.req('session')[1]
+        self.assertEqual(tuple(session['models']), app.MODELS)
+        self.assertEqual(session['defaultModel'], 'gpt-6.3-astra')
+        key, base = app.model_cfg.credentials_for(
+            'k3.1-pro', {'OPENAI_API_KEY': 'gpt-only', 'KIMI_API_KEY': 'kimi-key'})
+        self.assertEqual((key, base), ('kimi-key', 'https://api.kimi.com/coding/v1'))
+        missing_key, _ = app.model_cfg.credentials_for('DeepSeek-Flash', {'OPENAI_API_KEY': 'gpt-only'})
+        self.assertEqual(missing_key, '')
+        self.assertEqual(app.model_cfg.credentials_for('MiniMax-M3.1-Flash', {'MINIMAX_API_KEY': 'mm-key'})[1],
+                         'https://api.minimax.cn/v1')
+        self.assertEqual(app.resolve_model('unlisted-model'), 'gpt-6.3-astra')
+
+    def test_kimi_routing_and_minimax_402_reporting(self):
+        self.login()
+        self.srv.key = 'openai-key-for-embeddings'
+        record = {'source': 'projects', 'text': '公开片段', 'embedding': [1, 0], 'scope': 'public'}
+        self.index.write_text(json.dumps(record) + '\n')
+        event = b'data: {"choices":[{"delta":{"content":"Kimi answer"}}]}\n\ndata: [DONE]\n\n'
+        with patch.dict(app.os.environ, {'KIMI_API_KEY': 'kimi-test-secret', 'KIMI_BASE_URL': ''}, clear=False), \
+                patch.object(app.index, 'embed_query', return_value=[1, 0]), \
+                patch.object(app, 'urlopen', return_value=io.BytesIO(event)) as send:
+            status, raw = self.req('rag', {'query': '你好', 'model': 'k3.2-flash', 'stream': True})
+            self.assertEqual(status, 200)
+            self.assertIn(b'Kimi answer', raw)
+            request = send.call_args.args[0]
+            self.assertEqual(request.full_url, 'https://api.kimi.com/coding/v1/chat/completions')
+            self.assertEqual(request.get_header('Authorization'), 'Bearer kimi-test-secret')
+            payload = json.loads(request.data)
+            self.assertEqual(payload['model'], 'k3.2-flash')
+            self.assertNotIn('store', payload)
+            self.assertNotIn('response_format', payload)
+
+        provider_error = HTTPError('https://api.minimax.cn/v1/chat/completions', 402, 'Payment Required', None,
+                                   io.BytesIO(b'{"error":{"message":"plan exhausted"},"request_id":"req-private"}'))
+        with patch.dict(app.os.environ, {'MINIMAX_API_KEY': 'mm-test-secret'}, clear=False), \
+                patch.object(app.index, 'embed_query', return_value=[1, 0]), \
+                patch.object(app, 'urlopen', side_effect=provider_error) as send:
+            status, data = self.req('rag', {'query': '测试额度', 'model': 'DeepSeek-Flash'})
+            self.assertEqual(status, 402)
+            self.assertIn('MiniMax', data['error'])
+            self.assertIn('套餐额度', data['error'])
+            self.assertNotIn('req-private', json.dumps(data))
+            request = send.call_args.args[0]
+            self.assertEqual(request.full_url, 'https://api.minimax.cn/v1/chat/completions')
+            self.assertEqual(request.get_header('Authorization'), 'Bearer mm-test-secret')
+            self.assertEqual(json.loads(request.data)['model'], 'DeepSeek-Flash')
 
 
 class PublicIndexTests(unittest.TestCase):
