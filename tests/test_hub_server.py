@@ -204,7 +204,7 @@ class HubTests(unittest.TestCase):
 
     def test_http_prevents_cross_origin_reads_and_rejects_writes(self):
         loader=Mock(return_value={"mode":"local","observedAt":hub.now().isoformat()})
-        with hub.server(0,hub.Snapshot(loader)) as srv:
+        with hub.server(0, hub.Snapshot(loader), chat_db=self.root / 'chats.db') as srv:
             thread=threading.Thread(target=srv.serve_forever,daemon=True)
             thread.start()
             def request(path,headers,method="GET"):
@@ -237,8 +237,14 @@ class HubTests(unittest.TestCase):
 
 
 class AssistantLoopbackTests(unittest.TestCase):
+    def srv_db_path(self):
+        if not hasattr(self, '_tmp_db'):
+            self._tmp_db = tempfile.TemporaryDirectory()
+            self.addCleanup(self._tmp_db.cleanup)
+        return Path(self._tmp_db.name) / 'chats.db'
+
     def setUp(self):
-        self.srv = hub.server(0, hub.Snapshot(lambda: {}))
+        self.srv = hub.server(0, hub.Snapshot(lambda: {}), chat_db=self.srv_db_path())
         self.thread = threading.Thread(target=self.srv.serve_forever, daemon=True)
         self.thread.start()
         self.addCleanup(self.thread.join, 2)
@@ -339,3 +345,14 @@ class AssistantLoopbackTests(unittest.TestCase):
             status, _, body = self.post("/api/assistant/rag", {"query": "hi", "model": "MiniMax-M3.1-Flash"})
         self.assertEqual(status, 402)
         self.assertIn("套餐额度", json.loads(body)["error"])
+
+    def test_chat_history_api_works_without_model_key(self):
+        conv = {"id": "chat_localapi1", "title": "本机历史", "created_at": 50000, "updated_at": 50000}
+        msg = {"id": "msg_localapi1", "role": "user", "content": "不调用模型也能保存", "model": "", "created_at": 50000, "updated_at": 50000}
+        with patch.dict(hub.os.environ, {}, clear=True):
+            status, mime, body = self.post("/api/assistant/chats", {"action": "save", "conversation": conv, "message": msg})
+            self.assertEqual((status, json.loads(body)["saved"]), (200, 1))
+            self.assertTrue(mime.startswith("application/json"))
+            status, _, body = self.post("/api/assistant/chats", {"action": "list", "query": "保存"})
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(body)["conversations"][0]["title"], "本机历史")

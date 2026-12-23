@@ -7,7 +7,8 @@
 2. GitOps：提交并推送 GitHub（GitHub Pages 由此刷新）
 3. 阿里云：发布到独立 release 目录并切换 nginx（GitHub 推送不会自动更新它）
 4. 财务：把日记里的个人消费同步进账本并发布
-5. 同步服务：只读核对阿里云 ops-vita-sync 与仓库代码是否一致（不自动部署）
+5. 助手聊天记录：本机与阿里云 SQLite 聊天记录双向合并并保留原始时间戳
+6. 同步服务：只读核对阿里云 ops-vita-sync 与仓库代码是否一致（不自动部署）
 
 失败策略
 --------
@@ -82,19 +83,21 @@ def main():
 
     pull_remote_assistant_overrides()
     ok = True
-    collected = step("1/5 采集 + GitOps 推送", [sys.executable, str(SCRIPTS / "collector.py"), "--push"])
+    collected = step("1/6 采集 + GitOps 推送", [sys.executable, str(SCRIPTS / "collector.py"), "--push"])
     ok &= collected
-    ok &= step("2/5 发布阿里云", [sys.executable, str(SCRIPTS / "publish_aliyun.py")])
-    finance_ok = step("3/5 账本同步与发布", [sys.executable, str(SCRIPTS / "finance_publish.py")])
+    ok &= step("2/6 发布阿里云", [sys.executable, str(SCRIPTS / "publish_aliyun.py")])
+    finance_ok = step("3/6 账本同步与发布", [sys.executable, str(SCRIPTS / "finance_publish.py")])
     ok &= finance_ok
+    chat_ok = step("4/6 助手聊天记录双向同步", [sys.executable, str(SCRIPTS / "sync_assistant_chats.py")])
+    ok &= chat_ok
     try:
         record_result("ops", collected)
         record_result("finance", finance_ok)
     except OSError:
         print("运行记录未能保存在本机，继续核验。")
-    step("4/5 线上核验", [sys.executable, str(SCRIPTS / "publish_aliyun.py"), "--verify"])
+    step("5/6 线上核验", [sys.executable, str(SCRIPTS / "publish_aliyun.py"), "--verify"])
     # 只读核对：服务代码若与仓库分叉只告警，部署必须显式触发。
-    step("5/5 同步服务一致性核对", [sys.executable, str(SCRIPTS / "deploy_vita_sync.py"), "--check"])
+    step("6/6 同步服务一致性核对", [sys.executable, str(SCRIPTS / "deploy_vita_sync.py"), "--check"])
     return 0 if ok else 1
 
 

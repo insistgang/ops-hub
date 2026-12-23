@@ -14,6 +14,7 @@ ops: Ops-Hub 个人数字化运营工作总台 CLI 入口（纯 Python 3 标准�
   ops finance                   同步日记个人实付消费至财务账本并发布
   ops sync-service <status|deploy|nginx-diff|nginx-install>  核对/部署阿里云 VitaFlow 同步服务与 nginx 路由
   ops quota                     查看 AI 额度快照与早停判定
+  ops chats [sync|list]         双向同步本机与阿里云助手 SQLite 聊天记录，或查看本机记录
   ops serve [--port 3000]       启动仅监听 127.0.0.1 的本地 Web 预览
   ops schedule <install|status|uninstall>  管理 macOS launchd 定时同步服务
 """
@@ -40,7 +41,12 @@ def build_parser():
 
     p_sync = sub.add_parser("sync", help="全量探测并刷新状态快照")
     p_sync.add_argument("--push", action="store_true", help="采集后提交并推送到 GitHub")
-    p_sync.add_argument("--all", action="store_true", help="执行完整四步流水线（采集+GitHub+阿里云+账本）")
+    p_sync.add_argument("--all", action="store_true", help="执行完整同步流水线（含聊天记录+GitHub+阿里云+账本）")
+
+    p_chats = sub.add_parser("chats", help="双向同步或查看本机助手聊天记录")
+    p_chats.add_argument("chats_action", nargs="?", choices=["sync", "list"], default="sync")
+    p_chats.add_argument("--query", default="", help="按标题或聊天内容过滤")
+    p_chats.add_argument("--limit", type=int, default=10, help="list 显示条数（默认 10）")
 
     p_career = sub.add_parser("career", help="查看或回退维护求职投递记录")
     p_career.add_argument("career_action", choices=["list", "update", "add"], help="操作类型")
@@ -88,6 +94,7 @@ COMMAND_HANDLERS = {
     "status": cli_commands.cmd_status,
     "dispatch": cli_commands.cmd_dispatch,
     "sync": cli_commands.cmd_sync,
+    "chats": cli_commands.cmd_chats,
     "career": cli_commands.cmd_career,
     "check": cli_commands.cmd_check,
     "weight": cli_commands.cmd_weight,

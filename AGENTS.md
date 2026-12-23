@@ -72,6 +72,8 @@ Desktop/个人工具/ops-hub/
 │   ├── sync_all.py            # 五步定时同步总入口：采集+GitOps → 阿里云发布 → 账本同步 → 线上核验 → 同步服务核对
 │   ├── publish_aliyun.py      # 阿里云独立 release 发布、MD5 复核、nginx 切换与历史滚动清理
 │   ├── deploy_vita_sync.py    # 阿里云 ops-vita-sync 同步服务：只读核对与显式部署（不碰口令与数据目录）
+│   ├── assistant_history.py   # 助手聊天记录 SQLite 存储、全文搜索、软删除与确定性合并
+│   ├── sync_assistant_chats.py # 本机与阿里云助手聊天数据库经 SSH 双向同步（不进公开 Git）
 │   ├── finance_sync.py        # 日记个人实付消费解析与账本合并引擎
 │   ├── finance_publish.py     # 账本远端合并、脱敏发布与历史备份滚动清理
 │   └── vitaflow-local-bridge.mjs # 本机回环免口令安全同步桥接服务
@@ -137,7 +139,8 @@ Desktop/个人工具/ops-hub/
 纯 Python 3 标准库实现，零第三方 pip 依赖：
 * `ops status`：终端彩色打印三端算力、求职置顶摘要、项目与六级倒计时、知识库必做与硬节点、体重及今日四勾。
 * `ops dispatch [关键词]`：展示三端分工矩阵，或按前后端同源规则给出任务归宿与 SSH 指引。
-* `ops sync [--push] [--all]`：采集刷新快照；`--push` 触发 GitOps（带文件锁与脏工作区保护：暂存区含非托管文件时跳过提交并提示整理；仅存在于工作区的未暂存改动不阻断，本次只提交托管产物）；`--all` 执行完整四步流水线（采集+GitHub+阿里云+账本）。
+* `ops sync [--push] [--all]`：采集刷新快照，并双向同步本机与阿里云的助手 SQLite 聊天记录；`--push` 触发 GitOps（带文件锁与脏工作区保护：暂存区含非托管文件时跳过提交并提示整理；仅存在于工作区的未暂存改动不阻断，本次只提交托管产物）；`--all` 执行完整同步流水线（聊天同步+采集+GitHub+阿里云+账本）。聊天原文只存私有 SQLite 与两端私有备份，严禁提交进公开 Git 仓库。
+* `ops chats [sync|list] [--query 关键词]`：`sync`（默认）经 SSH 双向合并本机 `data/private/assistant/chats.db` 与服务器 `/var/lib/ops-assistant/chat_history.db`，保留原始时间戳并各保留最近 5 份数据库备份；`list` 离线列出本机历史记录。
 * `ops career <list|add|update>`：查看求职投影；`add/update` 仅在上游 Career-Copilot 缺失时作为回退维护。
 * `ops check <起了|动了|写了|关了>`：打卡今日四勾（跨天自动归档重置）。
 * `ops weight [数值]` / `ops memory` / `ops quota`：管理个人体重、查看秩序基线、读取 AI 额度快照并判定早停。

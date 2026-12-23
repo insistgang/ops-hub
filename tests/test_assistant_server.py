@@ -101,7 +101,8 @@ class ApiTests(unittest.TestCase):
         }, ensure_ascii=False))
         self.password = secrets.token_urlsafe(18)
         app.set_password(self.auth, self.password)
-        server = app.server(0, self.auth, self.index, key='', overrides_file=self.overrides, public_dir=self.public_dir)
+        server = app.server(0, self.auth, self.index, key='', overrides_file=self.overrides, public_dir=self.public_dir,
+                            chat_db=root / 'chats.db')
         self.srv = server
         thread = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
         thread.start()
@@ -191,7 +192,7 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(self.headers.get_content_type(), 'text/event-stream')
             payload = json.loads(send.call_args.args[0].data)
             self.assertEqual(payload['model'], 'gpt-6.3-astra')
-            self.assertEqual(payload['max_completion_tokens'], 4096)
+            self.assertEqual(payload['max_completion_tokens'], 8192)
             self.assertEqual(payload['reasoning_effort'], 'low')
         for allowed in ('gpt-6.1-sol', 'gpt-6.1-terra'):
             with patch.object(app, 'urlopen', return_value=io.BytesIO(event)) as send:

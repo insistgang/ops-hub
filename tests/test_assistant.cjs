@@ -169,9 +169,19 @@ function page(url, session) {
     const data = uri.endsWith('/logout') ? { authenticated: false } : session;
     return { ok: true, status: 200, json: async () => data };
   };
+  const localData = new Map(), sessionData = new Map();
   const win = { location, document, fetch, URL, URLSearchParams, AbortController, TextDecoder,
-    setTimeout: () => {}, addEventListener(k, fn) { events[k] = fn; },
-    sessionStorage: { getItem() { events.read = true; }, setItem() { events.write = true; } } };
+    setTimeout: () => {}, clearTimeout: () => {}, addEventListener(k, fn) { events[k] = fn; },
+    localStorage: {
+      getItem(k) { return localData.has(k) ? localData.get(k) : null; },
+      setItem(k, v) { localData.set(k, String(v)); },
+      removeItem(k) { localData.delete(k); },
+    },
+    sessionStorage: {
+      getItem(k) { events.read = true; return sessionData.has(k) ? sessionData.get(k) : null; },
+      setItem(k, v) { events.write = true; sessionData.set(k, String(v)); },
+      removeItem(k) { events.write = true; sessionData.delete(k); },
+    } };
   win.window = win;
   const run = name => vm.runInNewContext(script(name), win);
   return { requests, nodes, events, make, run, win };
@@ -505,7 +515,7 @@ describe('Assistant rich markdown, expanded window, and queue', () => {
     assert.ok(userCopy && answerCopy);
 
     await answerCopy.click();
-    assert.equal(answerCopy.textContent, '已复制');
+    assert.equal(answerCopy.textContent, '✓');
     assert.equal(answerCopy.classList.contains('copied'), true);
     await userCopy.click();
     assert.deepEqual(copied, [answer, '问题原文 **不要改**']);
@@ -519,5 +529,148 @@ describe('Assistant rich markdown, expanded window, and queue', () => {
     };
     await answerCopy.click();
     assert.equal(fallbackValue, answer);
+    const css = fs.readFileSync(path.join(root, 'css', 'assistant.css'), 'utf8');
+    assert.ok(!walk(rows[1]).some(n => n.classList.contains('ops-assistant-bubble-actions')));
+    assert.match(css, /\.ops-assistant-bubble:hover \.ops-assistant-copy,/);
+    assert.match(css, /button\.ops-assistant-copy\s*\{[^}]*opacity:\s*0;/s);
+  });
+
+  it('persists messages, retries offline outbox, and lists, searches, loads and deletes history', async () => {
+    const convs = new Map(), messages = new Map();
+    let failFirstSave = true;
+    const summaries = (query = '') => [...convs.values()]
+      .filter(c => !c.deleted)
+      .map(c => {
+        const list = [...messages.values()].filter(m => m.conversation_id === c.id).sort((a, b) => a.created_at - b.created_at);
+        const matched = query ? list.find(m => m.content.includes(query)) : null;
+        return { ...c, message_count: list.length, preview: (matched || list[0])?.content || '' };
+      })
+      .filter(item => !query || item.title.includes(query) || item.preview.includes(query))
+      .sort((a, b) => b.updated_at - a.updated_at);
+
+    const p = page('http://127.0.0.1:3000', (uri, opts = {}) => {
+      if (uri.endsWith('/chats')) {
+        const body = JSON.parse(opts.body);
+        if (body.action === 'save') {
+          if (failFirstSave) {
+            failFirstSave = false;
+            return Promise.resolve({ ok: false, status: 503, json: async () => ({ error: '数据库繁忙' }) });
+          }
+          for (const item of body.items) {
+            const oldC = convs.get(item.conversation.id);
+            if (!oldC || item.conversation.updated_at >= oldC.updated_at) convs.set(item.conversation.id, { ...item.conversation });
+            if (item.message) messages.set(item.message.id, { ...item.message, conversation_id: item.conversation.id });
+          }
+          return Promise.resolve({ ok: true, status: 200, json: async () => ({ ok: true, saved: body.items.length }) });
+        }
+        if (body.action === 'list') {
+          return Promise.resolve({ ok: true, status: 200, json: async () => ({ conversations: summaries(body.query) }) });
+        }
+        if (body.action === 'get') {
+          const conv = convs.get(body.id);
+          if (!conv || conv.deleted) return Promise.resolve({ ok: false, status: 404, json: async () => ({ error: '未找到' }) });
+          return Promise.resolve({ ok: true, status: 200, json: async () => ({
+            conversation: conv,
+            messages: [...messages.values()].filter(m => m.conversation_id === body.id).sort((a, b) => a.created_at - b.created_at),
+          }) });
+        }
+        if (body.action === 'delete') {
+          const conv = convs.get(body.id);
+          if (conv) { conv.deleted = 1; conv.updated_at = body.updated_at; }
+          return Promise.resolve({ ok: true, status: 200, json: async () => ({ ok: true }) });
+        }
+      }
+      if (uri.endsWith('/rag')) {
+        return Promise.resolve({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => ({ answer: '这是一条**有价值**的完整回复', sources: [] }) });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({ overrides: {} }) });
+    });
+    p.run('assistant');
+    await settle();
+    p.nodes.get('ops-assistant-fab').click();
+    p.nodes.get('ops-assistant-input').value = '值得保存的问题';
+    p.nodes.get('ops-assistant-send').click();
+    await settle();
+
+    assert.equal((await p.win.OpsAssistant.flushHistory()), false, '首次 503 应进入本地待同步箱');
+    assert.ok(Object.keys(JSON.parse(p.win.localStorage.getItem('ops_assistant_outbox_v1'))).length >= 1);
+    assert.equal((await p.win.OpsAssistant.flushHistory()), true, '网络恢复后重试应写入 SQLite');
+    assert.equal(messages.size, 2);
+    assert.equal(convs.size, 1);
+    assert.equal(p.nodes.get('ops-assistant-save-state').textContent, '已自动保存');
+    assert.equal(JSON.parse(p.win.localStorage.getItem('ops_assistant_outbox_v1') || '{}') && Object.keys(JSON.parse(p.win.localStorage.getItem('ops_assistant_outbox_v1'))).length, 0);
+    const firstConvId = [...convs.keys()][0];
+
+    p.nodes.get('ops-assistant-new-chat-btn').click();
+    assert.equal(walk(p.nodes.get('ops-assistant-messages')).filter(n => n.classList.contains('ops-assistant-message')).length, 0);
+    p.nodes.get('ops-assistant-history-btn').click();
+    await settle();
+    const panel = p.nodes.get('ops-assistant-history-panel');
+    assert.equal(panel.hidden, false);
+    let openBtn = walk(panel).find(n => n.classList.contains('ops-assistant-history-open'));
+    assert.ok(openBtn);
+    await openBtn.click();
+    await settle();
+    assert.equal(panel.hidden, true);
+    assert.equal(walk(p.nodes.get('ops-assistant-messages')).filter(n => n.classList.contains('ops-assistant-message')).length, 2,
+      JSON.stringify({ historyStatus: p.nodes.get('ops-assistant-history-status').textContent, convs: convs.size, kids: p.nodes.get('ops-assistant-messages').children.map(n => [n.className, n.textContent]) }));
+
+    p.nodes.get('ops-assistant-history-btn').click();
+    await settle();
+    const search = p.nodes.get('ops-assistant-history-search');
+    search.value = '不存在的词';
+    await search.keydown({ key: 'Enter', preventDefault() {} });
+    await settle();
+    assert.match(p.nodes.get('ops-assistant-history-status').textContent, /没有匹配/);
+    search.value = '有价值';
+    await search.keydown({ key: 'Enter', preventDefault() {} });
+    await settle();
+    openBtn = walk(panel).find(n => n.classList.contains('ops-assistant-history-open'));
+    assert.ok(openBtn, '全文搜索应命中助手回答内容');
+
+    search.value = '';
+    await search.keydown({ key: 'Enter', preventDefault() {} });
+    await settle();
+    const delBtn = walk(panel).find(n => n.classList.contains('ops-assistant-history-delete'));
+    await delBtn.click();
+    assert.equal(delBtn.textContent, '确认');
+    await delBtn.click();
+    await settle();
+    assert.equal(convs.get(firstConvId).deleted, 1);
+  });
+
+  it('marks SSE length truncation and saves the notice with the answer', async () => {
+    let savedAssistant = null;
+    const sse = 'data: {"choices":[{"delta":{"content":"前半段"}}]}\n\n'
+      + 'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\n'
+      + 'data: [DONE]\n\n';
+    const bytes = new TextEncoder().encode(sse);
+    const p = page('http://127.0.0.1:3000', (uri, opts = {}) => {
+      if (uri.endsWith('/chats')) {
+        const body = JSON.parse(opts.body);
+        for (const item of body.items) if (item.message?.role === 'assistant') savedAssistant = item.message.content;
+        return Promise.resolve({ ok: true, status: 200, json: async () => ({ ok: true }) });
+      }
+      if (uri.endsWith('/rag')) {
+        let sent = false;
+        return Promise.resolve({
+          ok: true, status: 200, headers: { get: () => 'text/event-stream' },
+          body: { getReader: () => ({
+            read: async () => { if (sent) return { done: true }; sent = true; return { done: false, value: bytes }; },
+            cancel: async () => {},
+          }) },
+        });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({ overrides: {} }) });
+    });
+    p.run('assistant');
+    await settle();
+    p.nodes.get('ops-assistant-fab').click();
+    p.nodes.get('ops-assistant-input').value = '输出一段长文';
+    p.nodes.get('ops-assistant-send').click();
+    await settle();
+    assert.ok(savedAssistant === null);
+    await p.win.OpsAssistant.flushHistory();
+    assert.match(savedAssistant, /前半段.*达到单次输出长度上限/s);
   });
 });

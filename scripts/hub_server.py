@@ -21,6 +21,7 @@ import urllib.request
 from urllib.error import HTTPError
 from urllib.parse import unquote, urlsplit
 
+import assistant_history
 import assistant_models
 import finance_publish
 import hub_sources
@@ -344,6 +345,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(501, b"Not Implemented")
             if path == "/api/assistant/chat":
                 return self._assistant_chat()
+            if path == "/api/assistant/chats":
+                length = self.headers.get("Content-Length", "0")
+                if not length.isdigit() or int(length) > 65536:
+                    return self._assistant_failure(413, "聊天记录请求体过大")
+                return self._assistant_chats()
             if path == "/api/assistant/rag":
                 return self._assistant_rag()
             if path == "/api/assistant/plan":
@@ -376,6 +382,12 @@ class Handler(BaseHTTPRequestHandler):
         if code == 429:
             return self._assistant_failure(429, f"{label} 当前调用频率或时段额度已达上限，请稍后重试或切换模型")
         return self._assistant_failure(502, f"{label} 模型服务请求失败")
+
+    def _assistant_chats(self):
+        body = self._read_json_body()
+        status, payload = self.server.chat_store.handle_action(body or {})
+        return self.respond(status, json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                            "application/json; charset=utf-8")
 
     def _assistant_key_missing(self, model):
         key, _ = assistant_models.credentials_for(model, os.environ)
@@ -427,7 +439,7 @@ class Handler(BaseHTTPRequestHandler):
         payload = {
             "model": chosen,
             "reasoning_effort": "low",
-            "max_completion_tokens": 4096,
+            "max_completion_tokens": 8192,
             "messages": messages,
             "stream": stream,
         }
@@ -538,7 +550,10 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(response.read().decode("utf-8"))
         finally:
             response.close()
-        answer = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+        choice = data.get("choices", [{}])[0]
+        answer = choice.get("message", {}).get("content", "")
+        if choice.get("finish_reason") == "length":
+            answer += "\n\n> 提示：本次回复达到单次输出长度上限，可能未完整结束。可以让我“接着上文继续”。"
         return self.respond(200, json.dumps({"answer": answer, "sources": sources}, ensure_ascii=False).encode(),
                             "application/json; charset=utf-8")
 
@@ -648,9 +663,10 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(503, b"Unavailable")
 
 
-def server(port, snapshot=None):
+def server(port, snapshot=None, chat_db=None):
     instance = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     instance.snapshot = snapshot or Snapshot()
+    instance.chat_store = assistant_history.ChatStore(chat_db or (ROOT / "data" / "private" / "assistant" / "chats.db"))
     return instance
 
 

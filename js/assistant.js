@@ -355,9 +355,12 @@
   }
 
   let root, login, panel, input, sendBtn, rag, updater, modelSelect, messagesEl, fab, empty;
-  let maximizeBtn, queueBar, queueStatus, clearQueueBtn;
+  let maximizeBtn, queueBar, queueStatus, clearQueueBtn, chatBar, chatMeta, saveState, historyPanel, historyList, historySearch, historyStatus;
   let messages = [], controller, mode = 'rag', revision = 0, overridesLoaded = false;
   let expanded = false, pendingQueue = [];
+  let activeChatId = null, chatCreatedAt = 0, chatTitle = '', chatSource = 'live', lastTimestamp = 0;
+  let outbox = {}, outboxTimer = null, outboxRetryTimer = null, outboxFlushPromise = null, outboxRetryDelay = 2000, outboxFailure = '';
+  let historyTimer = null, historyRequest = 0, historyQuery = '';
 
   async function pullOverrides() {
     if (overridesLoaded) return;
@@ -377,7 +380,12 @@
     controller?.abort();
     controller = null;
     pendingQueue = [];
+    if (outboxTimer !== null) window.clearTimeout?.(outboxTimer);
+    if (outboxRetryTimer !== null) window.clearTimeout?.(outboxRetryTimer);
+    outboxTimer = outboxRetryTimer = null;
+    outbox = {};
     expanded = false;
+    activeChatId = null;
     messages = [];
     overridesLoaded = false;
     if (input) input.value = '';
@@ -450,7 +458,9 @@
 
   function mount(state) {
     if (root) return;
-    messages = restore();
+    activeChatId = null; chatCreatedAt = 0; chatTitle = ''; chatSource = 'live';
+    messages = []; lastTimestamp = 0;
+    outbox = readOutbox();
     root = el('div', 'root');
     fab = button('fab', '打开 OPS 助手', '问', () => toggle(panel.inert));
     fab.setAttribute('aria-controls', 'ops-assistant-panel');
@@ -462,7 +472,8 @@
     panel.setAttribute('aria-hidden', 'true');
     panel.addEventListener('keydown', event => {
       if (event.key !== 'Escape') return;
-      if (expanded) toggleExpand(false);
+      if (historyPanel && !historyPanel.hidden) toggleHistory(false);
+      else if (expanded) toggleExpand(false);
       else toggle(false);
     });
     const header = el('div', 'header');
@@ -489,14 +500,18 @@
     if (hosted) controls.appendChild(button('logout', '退出助手登录', '退出', logout));
     controls.appendChild(button('close', '收起助手', '×', () => toggle(false)));
     header.append(el('strong', 'title', 'OPS 助手'), controls);
+    chatMeta = el('span', 'chat-meta', '新对话 · 自动保存到数据库', 'ops-assistant-chat-meta');
+    saveState = el('span', 'save-state', '已自动保存', 'ops-assistant-save-state');
+    const historyBtn = button('history-btn', '查看与搜索历史聊天记录', '聊天记录', () => toggleHistory(historyPanel.hidden), 'ops-assistant-chat-tool');
+    const newChatBtn = button('new-chat-btn', '开始新对话（旧记录保留）', '新对话', startNewChat, 'ops-assistant-chat-tool');
+    chatBar = el('div', 'chat-bar', null, 'ops-assistant-chat-bar');
+    const chatTools = el('div', '', null, 'ops-assistant-chat-tools');
+    chatTools.append(saveState, historyBtn, newChatBtn);
+    chatBar.append(chatMeta, chatTools);
     messagesEl = el('div', 'messages');
     messagesEl.setAttribute('role', 'log');
-    const hint = hosted && state.keyReady === false
-      ? '模型服务尚未配置。'
-      : '「检索」可查询整个工作台全部模块；切到「更新」可通过对话补齐或修改页面数据（确认后生效）。';
-    empty = el('div', '', hint, 'ops-assistant-empty');
-    if (!messages.length) messagesEl.appendChild(empty);
-    else for (const m of messages) bubble(m.role, m.content);
+    empty = el('div', '', defaultEmptyHint(state), 'ops-assistant-empty');
+    messagesEl.appendChild(empty);
     input = el('textarea', 'input');
     input.rows = 1;
     input.setAttribute('aria-label', '输入问题');
@@ -519,17 +534,383 @@
     queueBar.append(queueStatus, clearQueueBtn);
     const area = el('div', 'input-area');
     area.append(input, sendBtn);
-    panel.append(header, messagesEl, queueBar, area);
+    buildHistoryPanel();
+    panel.append(header, chatBar, messagesEl, queueBar, area, historyPanel);
     root.append(fab, panel);
     document.body.appendChild(root);
     setMode('rag');
+    updatePersistenceStatus();
+    initializeChatPersistence();
+    if (Object.keys(outbox).length) scheduleOutboxFlush(300);
+    if (!window.__opsAssistantOnlineHook) {
+      window.__opsAssistantOnlineHook = true;
+      window.addEventListener?.('online', () => flushOutbox());
+    }
   }
 
   const bubbleText = new WeakMap();
+  const outboxStorageKey = 'ops_assistant_outbox_v1';
+  const activeChatStorageKey = 'ops_assistant_active_chat';
+  const lengthNotice = '\n\n> 提示：本次回复达到单次输出长度上限，可能未完整结束。可以让我“接着上文继续”。';
 
   function setBubbleText(body, text) {
     bubbleText.set(body, String(text ?? ''));
     renderRichText(body, text);
+  }
+
+  function nextTimestamp() {
+    lastTimestamp = Math.max(Date.now(), lastTimestamp + 1);
+    return lastTimestamp;
+  }
+
+  function newId(prefix) {
+    const uuid = window.crypto?.randomUUID?.() || (Date.now().toString(36) + Math.random().toString(36).slice(2, 14)).padEnd(28, '0');
+    return `${prefix}_${uuid}`;
+  }
+
+  function deriveTitle(text) {
+    return String(text || '').replace(/\s+/g, ' ').trim().slice(0, 40) || '未命名对话';
+  }
+
+  function formatChatTime(ms) {
+    if (!Number.isFinite(Number(ms)) || !ms) return '';
+    return new Date(Number(ms) + 8 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
+  }
+
+  function sessionGet(key) {
+    try { return window.sessionStorage?.getItem(key) || null; } catch { return null; }
+  }
+
+  function sessionSet(key, value) {
+    try {
+      if (value === null) window.sessionStorage?.removeItem?.(key);
+      else window.sessionStorage?.setItem?.(key, value);
+    } catch { /* memory only */ }
+  }
+
+  function defaultEmptyHint(state) {
+    if (hosted && state?.keyReady === false) return '模型服务尚未配置。';
+    return '消息会自动保存到 SQLite 数据库；点上方「聊天记录」可搜索和查看以前的对话。';
+  }
+
+  function readOutbox() {
+    try {
+      const parsed = JSON.parse(window.localStorage?.getItem(outboxStorageKey) || '{}');
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+      const valid = {};
+      for (const [key, item] of Object.entries(parsed)) {
+        if (item?.conversation?.id && item?.message?.id && typeof item.message.content === 'string') valid[key] = item;
+      }
+      return valid;
+    } catch {
+      return {};
+    }
+  }
+
+  function writeOutbox() {
+    try {
+      window.localStorage?.setItem(outboxStorageKey, JSON.stringify(outbox));
+      return true;
+    } catch {
+      outboxFailure = '浏览器待同步空间不足，请勿关闭当前页面';
+      return false;
+    }
+  }
+
+  function conversationSnapshot(updatedAt) {
+    return {
+      id: activeChatId, title: chatTitle || '未命名对话', created_at: chatCreatedAt,
+      updated_at: updatedAt, deleted: 0, source: chatSource,
+    };
+  }
+
+  function queuePersist(conversation, message) {
+    const item = { conversation: { ...conversation }, message: { ...message } };
+    outbox[item.message.id] = item;
+    writeOutbox();
+    updatePersistenceStatus();
+    scheduleOutboxFlush(300);
+    return item;
+  }
+
+  function utf8Bytes(text) {
+    let bytes = 0;
+    for (const ch of String(text)) {
+      const code = ch.codePointAt(0);
+      bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+    }
+    return bytes;
+  }
+
+  function scheduleOutboxFlush(delay = 300) {
+    if (!root) return;
+    if (outboxTimer !== null) window.clearTimeout?.(outboxTimer);
+    outboxTimer = window.setTimeout?.(() => {
+      outboxTimer = null;
+      flushOutbox();
+    }, delay) ?? null;
+  }
+
+  function updatePersistenceStatus() {
+    if (!chatMeta || !saveState) return;
+    const count = Object.keys(outbox).length;
+    chatMeta.textContent = activeChatId ? (chatTitle || '未命名对话') : '新对话';
+    chatMeta.title = activeChatId ? `${chatTitle}\n创建：${formatChatTime(chatCreatedAt)}` : '发送第一条消息后自动建立数据库记录';
+    const blocked = Object.values(outbox).filter(item => item.blocked).length;
+    saveState.textContent = count
+      ? (blocked ? `${count - blocked} 待同步 · ${blocked} 待核对` : outboxFailure ? `待补传 ${count}` : `待保存 ${count}`)
+      : '已自动保存';
+    saveState.title = outboxFailure || '聊天记录自动保存到 SQLite；运行 ops chats 可与服务器双向同步';
+  }
+
+  async function flushOutbox() {
+    if (outboxFlushPromise) return outboxFlushPromise;
+    if (!Object.keys(outbox).length) return true;
+    outboxFlushPromise = (async () => {
+      while (root && Object.keys(outbox).length) {
+        const batch = [];
+        let bytes = 0;
+        for (const [key, item] of Object.entries(outbox)) {
+          if (item.blocked) continue;
+          const size = utf8Bytes(item.message.content) + 700;
+          if (batch.length >= 10 || bytes + size > 48000) break;
+          batch.push([key, item]);
+          bytes += size;
+        }
+        if (!batch.length) break;
+        try {
+          const res = await api('chats', { action: 'save', items: batch.map(([, item]) => item) });
+          if (hosted && res.status === 401) { lock(); return false; }
+          if (!res.ok) {
+            if (res.status === 400 || res.status === 413) {
+              for (const [key, item] of batch) if (outbox[key] === item) item.blocked = true;
+              outboxFailure = '部分记录超出接口限制，已保留在本机缓存，未做删除';
+              writeOutbox();
+              updatePersistenceStatus();
+              return false;
+            }
+            throw new Error('save failed');
+          }
+          for (const [key, item] of batch) if (outbox[key] === item) delete outbox[key];
+          outboxFailure = '';
+          outboxRetryDelay = 2000;
+          writeOutbox();
+          updatePersistenceStatus();
+        } catch {
+          outboxFailure = '服务器暂时不可达，记录已保存在本机待同步缓存';
+          updatePersistenceStatus();
+          if (outboxRetryTimer === null) {
+            outboxRetryTimer = window.setTimeout?.(() => {
+              outboxRetryTimer = null;
+              flushOutbox();
+            }, outboxRetryDelay) ?? null;
+            outboxRetryDelay = Math.min(outboxRetryDelay * 2, 30000);
+          }
+          return false;
+        }
+      }
+      return Object.keys(outbox).length === 0;
+    })().finally(() => { outboxFlushPromise = null; });
+    return outboxFlushPromise;
+  }
+
+  async function ensureServerSaved(conversationId) {
+    if (!conversationId || Object.keys(outbox).some(key => outbox[key].conversation.id === conversationId)) await flushOutbox();
+    return true;
+  }
+
+  function renderConversation(data) {
+    const conv = data.conversation;
+    activeChatId = conv.id;
+    chatCreatedAt = conv.created_at;
+    chatTitle = conv.title;
+    chatSource = conv.source || 'live';
+    if (!hosted) sessionSet(activeChatStorageKey, activeChatId);
+    messagesEl.replaceChildren();
+    empty = null;
+    messages = [];
+    lastTimestamp = Math.max(lastTimestamp, conv.updated_at || 0);
+    for (const m of Array.isArray(data.messages) ? data.messages : []) {
+      bubble(m.role, m.content);
+      messages.push({ role: m.role, content: m.content });
+      lastTimestamp = Math.max(lastTimestamp, m.updated_at || m.created_at || 0);
+    }
+    messages = messages.slice(-maxHistory);
+    if (!messages.length) {
+      empty = el('div', '', '这段对话还没有保存消息。', 'ops-assistant-empty');
+      messagesEl.appendChild(empty);
+    }
+    updatePersistenceStatus();
+  }
+
+  async function loadConversation(id, initial = false) {
+    if (!id || !root) return false;
+    if (controller || pendingQueue.length) {
+      if (historyStatus) historyStatus.textContent = '当前有回复或排队任务，完成后再切换历史会话。';
+      return false;
+    }
+    await flushOutbox();
+    try {
+      const res = await api('chats', { action: 'get', id });
+      if (hosted && res.status === 401) { lock(); return false; }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.conversation) {
+        if (!initial && historyStatus) historyStatus.textContent = data?.error || '这段历史记录暂时无法读取。';
+        return false;
+      }
+      renderConversation(data);
+      if (historyPanel) toggleHistory(false);
+      return true;
+    } catch {
+      if (!initial && historyStatus) historyStatus.textContent = '网络异常，暂时无法读取历史记录。';
+      return false;
+    }
+  }
+
+  function startNewChat() {
+    if (!root) return;
+    if (controller || pendingQueue.length) {
+      notice('当前回复或排队任务完成后即可开始新对话，避免上下文混在一起。');
+      return;
+    }
+    flushOutbox();
+    activeChatId = null; chatCreatedAt = 0; chatTitle = ''; chatSource = 'live';
+    messages = []; lastTimestamp = 0;
+    if (!hosted) sessionSet(activeChatStorageKey, null);
+    messagesEl.replaceChildren();
+    empty = el('div', '', defaultEmptyHint({ keyReady: true }), 'ops-assistant-empty');
+    messagesEl.appendChild(empty);
+    updatePersistenceStatus();
+    if (historyPanel && !historyPanel.hidden) toggleHistory(false);
+    if (!panel.inert) input.focus();
+  }
+
+  async function initializeChatPersistence() {
+    try {
+      const legacy = restore();
+      if (legacy.length) {
+        const base = Date.now() - legacy.length * 1000;
+        activeChatId = newId('chat');
+        chatCreatedAt = base;
+        chatSource = 'legacy_cache';
+        chatTitle = '旧缓存恢复 · ' + deriveTitle(legacy.find(m => m.role === 'user')?.content || legacy[0].content);
+        if (!hosted) sessionSet(activeChatStorageKey, activeChatId);
+        legacy.forEach((m, index) => {
+          const ts = base + index * 1000;
+          queuePersist(conversationSnapshot(ts), {
+            id: newId('msg'), role: m.role, content: m.content, model: '',
+            created_at: ts, updated_at: ts,
+          });
+        });
+        sessionSet(historyKey, null);
+        lastTimestamp = base + (legacy.length - 1) * 1000;
+        empty?.remove(); empty = null;
+        messages = [];
+        for (const m of legacy) { bubble(m.role, m.content); messages.push({ role: m.role, content: m.content }); }
+        updatePersistenceStatus();
+        await flushOutbox();
+        return;
+      }
+      const savedId = hosted ? null : sessionGet(activeChatStorageKey);
+      if (savedId) await loadConversation(savedId, true);
+    } catch { /* history failure must not block the chat UI */ }
+  }
+
+  function buildHistoryPanel() {
+    historyPanel = el('div', 'history-panel', null, 'ops-assistant-history');
+    historyPanel.hidden = true;
+    const head = el('div', '', null, 'ops-assistant-history-head');
+    head.append(
+      el('strong', '', '聊天记录'),
+      button('history-close', '返回当前对话', '返回', () => toggleHistory(false), 'ops-assistant-history-close'),
+    );
+    const searchBar = el('div', '', null, 'ops-assistant-history-search');
+    historySearch = el('input', 'history-search');
+    historySearch.type = 'search';
+    historySearch.placeholder = '搜索标题或聊天内容…';
+    historySearch.setAttribute('aria-label', '搜索历史聊天');
+    historySearch.addEventListener('input', () => {
+      if (historyTimer !== null) window.clearTimeout?.(historyTimer);
+      historyTimer = window.setTimeout?.(() => { historyTimer = null; loadHistoryList(historySearch.value); }, 200) ?? null;
+    });
+    historySearch.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); loadHistoryList(historySearch.value); }
+    });
+    searchBar.append(historySearch, button('history-search-btn', '搜索聊天记录', '搜索', () => loadHistoryList(historySearch.value)));
+    const bar = el('div', '', null, 'ops-assistant-history-actions');
+    bar.append(
+      button('history-new', '新建一段对话，旧记录保留在数据库', '+ 新对话', startNewChat, 'ops-assistant-history-new'),
+      el('span', '', '时间与内容随 SQLite 同步', 'ops-assistant-history-hint'),
+    );
+    historyStatus = el('div', 'history-status', '', 'ops-assistant-history-status');
+    historyStatus.setAttribute('aria-live', 'polite');
+    historyList = el('div', 'history-list', null, 'ops-assistant-history-list');
+    historyPanel.append(head, searchBar, bar, historyStatus, historyList);
+  }
+
+  function toggleHistory(open) {
+    if (!historyPanel || !root) return;
+    historyPanel.hidden = !open;
+    if (open) {
+      historySearch.value = historyQuery;
+      loadHistoryList(historyQuery);
+      if (!panel.inert) historySearch.focus();
+    } else if (!panel.inert) {
+      input.focus();
+    }
+  }
+
+  async function loadHistoryList(query = '') {
+    if (!historyList || !root) return;
+    historyQuery = String(query || '').trim();
+    const request = ++historyRequest;
+    if (historyStatus) historyStatus.textContent = '正在读取历史记录…';
+    try {
+      await ensureServerSaved('');
+      const res = await api('chats', { action: 'list', query: historyQuery, limit: 100 });
+      const data = await res.json().catch(() => ({}));
+      if (request !== historyRequest || !root) return;
+      if (!res.ok || !Array.isArray(data.conversations)) {
+        if (historyStatus) historyStatus.textContent = data?.error || '历史记录暂时无法读取。';
+        return;
+      }
+      historyList.replaceChildren();
+      if (historyStatus) historyStatus.textContent = data.conversations.length
+        ? `共找到 ${data.conversations.length} 段（最多显示最近 100 段）` : (historyQuery ? '没有匹配的历史记录' : '还没有保存过聊天记录');
+      for (const item of data.conversations) {
+        const row = el('div', '', null, 'ops-assistant-history-item');
+        const openBtn = button('', '打开这段历史记录', '', () => loadConversation(item.id), 'ops-assistant-history-open');
+        if (item.id === activeChatId) openBtn.classList.add('active');
+        openBtn.append(
+          el('div', '', item.title, 'ops-assistant-history-title'),
+          el('div', '', item.preview || '', 'ops-assistant-history-preview'),
+          el('div', '', `${formatChatTime(item.updated_at)} · ${item.message_count} 条` + (item.source !== 'live' ? ' · 恢复导入（原时间未记录）' : ''), 'ops-assistant-history-time'),
+        );
+        let armed = false;
+        const delBtn = button('', '删除这段历史记录（数据库同步软删除）', '删除', async () => {
+          if (!armed) {
+            armed = true;
+            delBtn.textContent = '确认';
+            window.setTimeout?.(() => { armed = false; if (delBtn.isConnected !== false) delBtn.textContent = '删除'; }, 3000);
+            return;
+          }
+          delBtn.disabled = true;
+          try {
+            const res = await api('chats', { action: 'delete', id: item.id, updated_at: Math.max(Date.now(), item.updated_at + 1) });
+            if (!res.ok) throw new Error();
+            if (item.id === activeChatId) startNewChat();
+            await loadHistoryList(historyQuery);
+          } catch {
+            delBtn.disabled = false;
+            delBtn.textContent = '重试';
+          }
+        }, 'ops-assistant-history-delete');
+        row.append(openBtn, delBtn);
+        historyList.appendChild(row);
+      }
+    } catch {
+      if (request === historyRequest && historyStatus) historyStatus.textContent = '网络异常，暂时无法读取历史记录。';
+    }
   }
 
   async function writeClipboard(text) {
@@ -563,22 +944,24 @@
     const box = el('div', '', null, 'ops-assistant-bubble');
     const body = el('div', '', null, 'ops-assistant-text');
     setBubbleText(body, text);
-    const actionBar = el('div', '', null, 'ops-assistant-bubble-actions');
     let resetTimer = null;
-    const copyBtn = button('', '复制这条消息（保留 Markdown 格式原文）', '复制', async () => {
+    const copyLabel = '复制这条消息（保留 Markdown 格式原文）';
+    const copyBtn = button('', copyLabel, '⧉', async () => {
       const ok = await writeClipboard(bubbleText.get(body) || '');
-      copyBtn.textContent = ok ? '已复制' : '复制失败';
+      copyBtn.textContent = ok ? '✓' : '!';
+      copyBtn.title = ok ? '已复制' : '复制失败，请重试';
+      copyBtn.setAttribute('aria-label', copyBtn.title);
       copyBtn.classList.toggle('copied', ok);
       if (resetTimer !== null) window.clearTimeout?.(resetTimer);
       resetTimer = window.setTimeout?.(() => {
-        copyBtn.textContent = '复制';
+        copyBtn.textContent = '⧉';
+        copyBtn.title = copyLabel;
+        copyBtn.setAttribute('aria-label', copyLabel);
         copyBtn.classList.remove('copied');
         resetTimer = null;
       }, 1600) ?? null;
     }, 'ops-assistant-copy');
-    copyBtn.setAttribute('aria-live', 'polite');
-    actionBar.appendChild(copyBtn);
-    box.append(body, actionBar);
+    box.append(body, copyBtn);
     row.appendChild(box);
     messagesEl.appendChild(row);
     messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -652,7 +1035,7 @@
   async function readStream(response, bodyEl, box) {
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
-    let buffer = '', answer = '', sources = null;
+    let buffer = '', answer = '', sources = null, lengthStopped = false;
     try {
       while (true) {
         const { done, value } = await reader.read();
@@ -672,9 +1055,14 @@
             sources = parsed.sources;
             continue;
           }
-          const chunk = parsed.choices?.[0]?.delta?.content || '';
-          if (chunk) {
+          const choice = parsed.choices?.[0] || {};
+          const chunk = choice.delta?.content || '';
+          if (chunk || (choice.finish_reason === 'length' && !lengthStopped)) {
             answer += chunk;
+            if (choice.finish_reason === 'length' && !lengthStopped) {
+              lengthStopped = true;
+              answer += lengthNotice;
+            }
             setBubbleText(bodyEl, answer);
             messagesEl.scrollTop = messagesEl.scrollHeight;
           }
@@ -740,13 +1128,32 @@
     const jobMode = mode;
     const selectedModel = modelOptions.some(([id]) => id === modelSelect?.value)
       ? modelSelect.value : modelOptions[0][0];
+    const userTs = nextTimestamp();
+    if (!activeChatId) {
+      activeChatId = newId('chat');
+      chatCreatedAt = userTs;
+      chatSource = 'live';
+      chatTitle = deriveTitle(text);
+      if (!hosted) sessionSet(activeChatStorageKey, activeChatId);
+    } else if (chatTitle === '未命名对话') {
+      chatTitle = deriveTitle(text);
+    }
     input.value = '';
     input.style.height = 'auto';
     const userBubble = bubble('user', text);
+    const assistantTs = nextTimestamp();
+    queuePersist(conversationSnapshot(userTs), {
+      id: newId('msg'), role: 'user', content: text, model: '', created_at: userTs, updated_at: userTs,
+    });
+    const assistantMessage = {
+      id: newId('msg'), role: 'assistant', content: '', model: selectedModel,
+      created_at: assistantTs, updated_at: assistantTs,
+    };
     const pendingBubble = bubble('assistant', controller ? '排队中…' : workingText(jobMode));
     pendingQueue.push({
       text, mode: jobMode, model: selectedModel,
       userRow: userBubble.row, row: pendingBubble.row, box: pendingBubble.box, body: pendingBubble.body,
+      persistConversation: conversationSnapshot(assistantTs), persistMessage: assistantMessage,
     });
     pumpQueue();
     if (!panel.inert) input.focus();
@@ -791,10 +1198,12 @@
       }
       if (req.signal.aborted) return;
       if (!answer) throw new Error('未获得有效回复，请重试。');
+      const savedAt = nextTimestamp();
+      queuePersist(
+        { ...job.persistConversation, updated_at: savedAt },
+        { ...job.persistMessage, content: answer, updated_at: savedAt },
+      );
       messages = [...messages, question, { role: 'assistant', content: answer }].slice(-maxHistory);
-      if (!hosted) {
-        try { window.sessionStorage.setItem(historyKey, JSON.stringify(messages)); } catch { /* memory only */ }
-      }
     } catch (error) {
       if (!req.signal.aborted) {
         box.classList.add('ops-assistant-error');
@@ -809,7 +1218,7 @@
     }
   }
 
-  window.OpsAssistant = { init: sync, renderMarkdown: renderRichText };
+  window.OpsAssistant = { init: sync, renderMarkdown: renderRichText, flushHistory: flushOutbox };
   if (hosted) {
     window.addEventListener('hashchange', () => { if (login) login.href = '/login.html' + location.hash; });
     window.addEventListener('pageshow', e => { if (e.persisted) sync(); });

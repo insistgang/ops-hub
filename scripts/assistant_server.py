@@ -21,6 +21,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+import assistant_history as history_mod
 import assistant_index as index
 import assistant_models as model_cfg
 import assistant_workbench as wb
@@ -219,7 +220,7 @@ def request_answer(messages, stream, key, model=DEFAULT_MODEL, base_url=DEFAULT_
     payload = {
         'model': chosen,
         'reasoning_effort': 'low',
-        'max_completion_tokens': 4096,
+        'max_completion_tokens': 8192,
         'messages': messages,
         'stream': stream,
     }
@@ -259,10 +260,11 @@ def read_overrides(path):
         return {}
 
 
-def server(port, auth_file, index_file, key, base_url=DEFAULT_BASE_URL, overrides_file=None, public_dir=None):
+def server(port, auth_file, index_file, key, base_url=DEFAULT_BASE_URL, overrides_file=None, public_dir=None, chat_db=None):
     httpd = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     httpd.auth_file = auth_file
     httpd.index_file = index_file
+    httpd.chat_store = history_mod.ChatStore(chat_db or (STATE / 'chat_history.db'))
     httpd.overrides_file = overrides_file if overrides_file is not None else (STATE / 'overrides.json')
     httpd.public_dir = public_dir
     httpd.overrides_lock = threading.Lock()
@@ -346,7 +348,7 @@ class Handler(BaseHTTPRequestHandler):
             if not valid:
                 return self.reply(401, '请先登录助手')
             return self.reply(200, {'overrides': read_overrides(self.server.overrides_file)})
-        if is_get or route not in ('login', 'logout', 'chat', 'rag', 'plan', 'apply'):
+        if is_get or route not in ('login', 'logout', 'chat', 'rag', 'plan', 'apply', 'chats'):
             return self.reply(404, '接口不存在')
         if route == 'logout':
             access.revoke(token)
@@ -359,7 +361,7 @@ class Handler(BaseHTTPRequestHandler):
         if (self.headers.get('Transfer-Encoding') or len(self.headers.get_all('Content-Length', [])) != 1
                 or not re.fullmatch('[0-9]{1,9}', length)):
             return self.reply(400, '请求长度无效')
-        if int(length) > {'login': 4096, 'chat': 65536, 'rag': 32768, 'plan': 65536, 'apply': 32768}[route]:
+        if int(length) > {'login': 4096, 'chat': 65536, 'rag': 32768, 'plan': 65536, 'apply': 32768, 'chats': 65536}[route]:
             return self.reply(413, '请求过长')
         try:
             body = json.loads(self.rfile.read(int(length)).decode())
@@ -387,6 +389,9 @@ class Handler(BaseHTTPRequestHandler):
             access.login_ok(ip)
             access.revoke(token)
             return self.reply(200, {'authenticated': True}, token=access.issue(auth['salt'], now))
+        if route == 'chats':
+            status, payload = self.server.chat_store.handle_action(body)
+            return self.reply(status, payload)
         if route == 'apply':
             return self.apply_updates(body)
         if route == 'plan':
@@ -505,9 +510,12 @@ class Handler(BaseHTTPRequestHandler):
             with request_answer(messages, stream, provider_key, model=selected_model, base_url=provider_base) as response:
                 if stream:
                     return self.stream_answer(response, sources=sources if not is_chat else None)
-                answer = json.loads(response.read(1024 * 1024))['choices'][0]['message']['content']
+                choice = json.loads(response.read(1024 * 1024))['choices'][0]
+                answer = choice['message']['content']
                 if not isinstance(answer, str) or not answer:
                     raise ValueError
+                if choice.get('finish_reason') == 'length':
+                    answer += '\n\n> 提示：本次回复达到单次输出长度上限，可能未完整结束。可以让我“接着上文继续”。'
                 return self.reply(200, {'answer': answer, 'sources': sources})
         except HTTPError as error:
             return self.upstream_error(error, provider)
@@ -539,9 +547,16 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 if not event.get('choices'):
                     continue
-                text = event['choices'][0]['delta'].get('content')
-                if isinstance(text, str) and text:
-                    clean = {'choices': [{'delta': {'content': text}}]}
+                choice = event['choices'][0]
+                text = (choice.get('delta') or {}).get('content')
+                finish = choice.get('finish_reason')
+                if (isinstance(text, str) and text) or finish:
+                    clean_choice = {'delta': {}}
+                    if isinstance(text, str) and text:
+                        clean_choice['delta']['content'] = text
+                    if finish:
+                        clean_choice['finish_reason'] = finish
+                    clean = {'choices': [clean_choice]}
                     self.wfile.write(b'data: ' + json.dumps(clean).encode() + b'\n\n')
                     self.wfile.flush()
         except (OSError, ValueError, TypeError, KeyError, AttributeError, IndexError):

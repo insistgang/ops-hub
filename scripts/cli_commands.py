@@ -210,11 +210,31 @@ def cmd_sync(args):
         return
 
     print("🔄 正在执行全量探测与状态刷新...")
-    if collector.run_pipeline(push=args.push):
-        print("✅ 状态快照已更新至 data/status.json")
-    else:
+    if not collector.run_pipeline(push=args.push):
         print(f"{Colors.FAIL}❌ 同步流程未完全成功，请检查上方日志。{Colors.ENDC}")
         sys.exit(1)
+    print("✅ 状态快照已更新至 data/status.json")
+    res = subprocess.run([sys.executable, str(BASE_DIR / "scripts" / "sync_assistant_chats.py")])
+    if res.returncode != 0:
+        print(f"{Colors.FAIL}❌ 快照已刷新，但助手聊天记录双向同步未完成。{Colors.ENDC}")
+        sys.exit(res.returncode)
+
+
+def cmd_chats(args):
+    if args.chats_action == "sync":
+        res = subprocess.run([sys.executable, str(BASE_DIR / "scripts" / "sync_assistant_chats.py")])
+        if res.returncode != 0:
+            sys.exit(res.returncode)
+    from assistant_history import ChatStore
+    from datetime import datetime, timezone, timedelta
+    store = ChatStore(BASE_DIR / "data" / "private" / "assistant" / "chats.db")
+    rows = store.list(getattr(args, "query", "") or "", max(1, min(100, getattr(args, "limit", 10))))
+    bj = timezone(timedelta(hours=8))
+    print(f"\n本机助手聊天记录（显示 {len(rows)} 段）：")
+    for item in rows:
+        stamp = datetime.fromtimestamp(item["updated_at"] / 1000, bj).strftime("%Y-%m-%d %H:%M:%S")
+        extra = "（恢复导入，原时间未记录）" if item.get("source") != "live" else ""
+        print(f"- [{stamp}] {item['title']} ｜ {item['message_count']} 条{extra} ｜ {item['preview'][:50]}")
 
 
 def cmd_career(args):
