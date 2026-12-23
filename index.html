@@ -7,10 +7,21 @@
   <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32" />
   <link rel="icon" href="favicon-192.png" type="image/png" sizes="192x192" />
   <link rel="apple-touch-icon" href="favicon-192.png" />
+  <!-- 启动画面：在脚本就绪前只显示中性加载态，避免旧版外壳与占位文案闪现 -->
+  <style>
+    #ops-boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: #09090b; color: #e4e4e7; font: 15px/1.6 -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; text-align: center; }
+    #ops-boot .ops-boot-card { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 28rem; }
+    #ops-boot img { width: 44px; height: 44px; border-radius: 12px; }
+    #ops-boot strong { font-size: 16px; letter-spacing: .04em; }
+    #ops-boot span { color: #a1a1aa; font-size: 13px; }
+    body.hub-on #ops-boot { display: none !important; }
+    body:not(.hub-on) #ops-classic-header,
+    body:not(.hub-on) #ops-workspaces { display: none !important; }
+  </style>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons (version pinned) -->
-  <script src="https://cdn.jsdelivr.net/npm/lucide@1.37.0/dist/umd/lucide.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.37.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="css/custom.css?v=1.9.5">
   <link rel="stylesheet" href="vitaflow/native-workspace.css?v=1.1.0">
   <link rel="stylesheet" href="weight-tracker/native-workspace.css?v=1.1.1">
@@ -80,6 +91,14 @@
 </head>
 <body class="min-h-screen antialiased selection:bg-indigo-500 selection:text-white pb-16">
 
+  <div id="ops-boot" role="status" aria-live="polite">
+    <div class="ops-boot-card">
+      <img src="favicon.svg" alt="">
+      <strong>OPS 总台</strong>
+      <span id="ops-boot-text">正在加载工作台…</span>
+    </div>
+  </div>
+
   <div id="hub-shell" hidden>
     <button type="button" id="hub-shade" aria-label="关闭导航" tabindex="-1"></button>
     <aside id="hub-sidebar" aria-label="个人工作台">
@@ -117,7 +136,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base font-extrabold tracking-tight text-white whitespace-nowrap">OPS-HUB</h1>
-            <span class="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-400 border border-indigo-800/50">v3.1.0</span>
+            <span class="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-400 border border-indigo-800/50">v3.4</span>
           </div>
           <p class="text-[11px] text-zinc-400 hidden sm:block">Leo 的数字化运营工作总台 // 设备分工与算力中枢</p>
         </div>
@@ -701,36 +720,43 @@
     已复制到剪贴板
   </div>
 
-  <script src="js/core.js?v=1.0.2"></script>
-  <script src="js/site-style.js?v=1.2.0"></script>
-  <script src="js/hub-motion.js?v=3.4.0"></script>
-  <script src="js/hub-day.js?v=3.4.0"></script>
-  <script src="vitaflow/native-workspace.js?v=3.3.0"></script>
-  <script src="js/vitaflow.js?v=2.2.3"></script>
-  <script src="js/vitaflow-public.js?v=1.2.0"></script>
-  <script src="weight-tracker/native-workspace.js?v=1.0.2"></script>
-  <script src="finance/native-workspace.js?v=3.3.0"></script>
-  <script src="js/compute.js?v=3.1.0"></script>
-  <script src="js/app.js?v=3.5.0"></script>
-  <script src="js/today.js?v=3.3.0"></script>
-  <script src="js/vitaflow-today.js?v=1.0.1"></script>
-  <script src="js/life-today.js?v=1.0.2"></script>
-  <script src="js/knowledge-today.js?v=1.3.0"></script>
-  <script src="js/knowledge-projects.js?v=3.1.0"></script>
-  <script src="js/knowledge-finance.js?v=1.1.0"></script>
-  <script src="data/public/energy.js?v=1.0.0"></script>
-  <script src="js/knowledge-energy.js?v=1.4.0"></script>
-  <script src="data/public/diary-todos.js?v=1.0.0"></script>
-  <script src="js/diary-todos.js?v=1.1.0"></script>
-  <script src="js/hub-data.js?v=3.3.0"></script>
-  <script src="js/hub-reader.js?v=3.4.0"></script>
-  <script src="js/hub-runtime.js?v=3.1.0"></script>
-  <script src="js/hub-overview.js?v=3.3.1"></script>
-  <script src="js/hub-tools.js?v=3.3.1"></script>
-  <script src="js/workbench.js?v=3.4.3"></script>
-  <script src="js/assistant.js?v=1.3.0"></script>
-  <script src="js/hub-sections.js?v=3.2.0"></script>
-  <script src="js/hub-native.js?v=3.1.0"></script>
+  <script defer src="js/core.js?v=1.0.2"></script>
+  <script defer src="js/site-style.js?v=1.2.0"></script>
+  <script defer src="js/hub-motion.js?v=3.4.0"></script>
+  <script defer src="js/hub-day.js?v=3.4.0"></script>
+  <script defer src="vitaflow/native-workspace.js?v=3.3.0"></script>
+  <script defer src="js/vitaflow.js?v=2.2.3"></script>
+  <script defer src="js/vitaflow-public.js?v=1.2.0"></script>
+  <script defer src="weight-tracker/native-workspace.js?v=1.0.2"></script>
+  <script defer src="finance/native-workspace.js?v=3.3.0"></script>
+  <script defer src="js/compute.js?v=3.1.0"></script>
+  <script defer src="js/app.js?v=3.5.0"></script>
+  <script defer src="js/today.js?v=3.3.0"></script>
+  <script defer src="js/vitaflow-today.js?v=1.0.1"></script>
+  <script defer src="js/life-today.js?v=1.0.2"></script>
+  <script defer src="js/knowledge-today.js?v=1.3.0"></script>
+  <script defer src="js/knowledge-projects.js?v=3.1.0"></script>
+  <script defer src="js/knowledge-finance.js?v=1.1.0"></script>
+  <script defer src="data/public/energy.js?v=1.0.0"></script>
+  <script defer src="js/knowledge-energy.js?v=1.4.0"></script>
+  <script defer src="data/public/diary-todos.js?v=1.0.0"></script>
+  <script defer src="js/diary-todos.js?v=1.1.0"></script>
+  <script defer src="js/hub-data.js?v=3.3.0"></script>
+  <script defer src="js/hub-reader.js?v=3.4.0"></script>
+  <script defer src="js/hub-runtime.js?v=3.1.0"></script>
+  <script defer src="js/hub-overview.js?v=3.3.1"></script>
+  <script defer src="js/hub-tools.js?v=3.3.1"></script>
+  <script defer src="js/workbench.js?v=3.4.4"></script>
+  <script defer src="js/assistant.js?v=1.3.0"></script>
+  <script defer src="js/hub-sections.js?v=3.2.0"></script>
+  <script defer src="js/hub-native.js?v=3.1.0"></script>
   <!-- app.js self-boots via its own readyState check; no manual boot() call here -->
+  <script>
+    setTimeout(function () {
+      if (document.body.classList.contains('hub-on')) return;
+      var note = document.getElementById('ops-boot-text');
+      if (note) note.textContent = '加载时间较长，请刷新页面重试（⌘⇧R 强制刷新）。';
+    }, 8000);
+  </script>
 </body>
 </html>

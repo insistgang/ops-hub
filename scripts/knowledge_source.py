@@ -92,11 +92,32 @@ def _parse_frontmatter(text: str) -> tuple[dict, str]:
     return meta, text[match.end():]
 
 
+PLAN_FILENAME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:-\d{4})?\.md$")
+
+
+def _plan_sort_key(path: Path) -> tuple[str, str]:
+    stem = path.stem
+    # YYYY-MM-DD.md 视为 0000 档，同日的 YYYY-MM-DD-HHMM.md 取较晚一份
+    suffix = stem[11:] if len(stem) > 11 and stem[10] == "-" else ""
+    return (stem[:10], suffix)
+
+
+def _plan_files_for_day(plan_dir: Path, day: date) -> list[Path]:
+    if not plan_dir.is_dir():
+        return []
+    matches = [
+        p for p in plan_dir.glob("*.md")
+        if PLAN_FILENAME_RE.fullmatch(p.name) and p.name[:10] == day.isoformat()
+    ]
+    return sorted(matches, key=_plan_sort_key, reverse=True)
+
+
 def _latest_plan_file(plan_dir: Path) -> Path | None:
     if not plan_dir.is_dir():
         return None
     candidates = sorted(
-        (p for p in plan_dir.glob("*.md") if re.fullmatch(r"\d{4}-\d{2}-\d{2}\.md", p.name)),
+        (p for p in plan_dir.glob("*.md") if PLAN_FILENAME_RE.fullmatch(p.name)),
+        key=_plan_sort_key,
         reverse=True,
     )
     return candidates[0] if candidates else None
@@ -109,13 +130,13 @@ def parse_today_plan(knowledge_dir: Path = KNOWLEDGE_DIR, day: date | None = Non
     wanted = plan_dir / f"{day.isoformat()}.md"
     warnings: list[str] = []
 
-    path = wanted
-    is_today = True
-    if not path.is_file():
+    candidates = _plan_files_for_day(plan_dir, day)
+    path = candidates[0] if candidates else wanted
+    is_today = bool(candidates)
+    if not is_today:
         fallback = _latest_plan_file(plan_dir)
-        is_today = False
         if fallback is None:
-            raise KnowledgeSourceError(f"今日计划目录无任何 YYYY-MM-DD.md：{plan_dir}")
+            raise KnowledgeSourceError(f"今日计划目录无任何 YYYY-MM-DD[-HHMM].md：{plan_dir}")
         path = fallback
         warnings.append(f"缺少 {day.isoformat()} 的今日计划，已回退到 {path.stem}")
 

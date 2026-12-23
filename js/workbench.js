@@ -940,7 +940,11 @@
     more.append(...children);
   }
   function init() {
-    if (!kit || !$('hub-shell') || !window.OpsReader || !window.OpsRuntime) return;
+    if (!kit || !$('hub-shell') || !window.OpsReader || !window.OpsRuntime) {
+      const note = $('ops-boot-text');
+      if (note) note.textContent = '页面脚本未完整加载，请刷新重试（⌘⇧R 强制刷新）。';
+      return;
+    }
     dayView = window.OpsDay.create({
       go, getData: () => data, getRoute: () => route, getSection: () => readerSection,
       now: () => kit.shanghai(new Date()).slice(0, 10), icons, esc, showDiff,

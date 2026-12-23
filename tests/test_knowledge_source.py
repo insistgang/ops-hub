@@ -125,6 +125,29 @@ class KnowledgeSourceTests(unittest.TestCase):
         self.assertEqual(plan["file"], "2026-11-07.md")
         self.assertTrue(any("已回退" in w for w in plan["warnings"]))
 
+    def test_today_plan_accepts_timestamped_same_day_file(self):
+        plan_dir = self.root / "01-Daily" / "今日计划"
+        (plan_dir / "2026-11-08.md").write_text(PLAN.replace("2026-11-07", "2026-11-08"), encoding="utf-8")
+        (plan_dir / "2026-11-08-0915.md").write_text(
+            PLAN.replace("2026-11-07", "2026-11-08").replace("2026年11月7日", "2026年11月8日"), encoding="utf-8")
+        (plan_dir / "2026-11-08-0915-今日总览-v3.md").write_text("# 总览\n", encoding="utf-8")
+        plan = knowledge_source.parse_today_plan(self.root, date(2026, 11, 8))
+        self.assertTrue(plan["is_today"])
+        self.assertEqual(plan["file"], "2026-11-08-0915.md")
+        self.assertEqual(plan["date"], "2026-11-08")
+        self.assertEqual(len(plan["items"]), 2)
+        self.assertEqual(plan["warnings"], [])
+
+    def test_latest_plan_fallback_prefers_newest_timestamped_file(self):
+        plan_dir = self.root / "01-Daily" / "今日计划"
+        (plan_dir / "2026-11-08-0915.md").write_text(PLAN.replace("2026-11-07", "2026-11-08"), encoding="utf-8")
+        (plan_dir / "2026-11-08-1830.md").write_text(PLAN.replace("2026-11-07", "2026-11-08"), encoding="utf-8")
+        (plan_dir / "2026-11-09-1200-今日总览-v3.md").write_text("# 总览\n", encoding="utf-8")
+        plan = knowledge_source.parse_today_plan(self.root, date(2026, 12, 1))
+        self.assertFalse(plan["is_today"])
+        self.assertEqual(plan["file"], "2026-11-08-1830.md")
+        self.assertTrue(any("2026-11-08-1830" in w for w in plan["warnings"]))
+
     def test_hard_nodes_classification(self):
         nodes = knowledge_source.parse_hard_nodes(self.root, self.today)
         titles = {row["title"] for row in nodes["active"]}
