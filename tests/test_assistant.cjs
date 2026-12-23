@@ -420,7 +420,7 @@ describe('Assistant rich markdown, expanded window, and queue', () => {
     assert.equal(calls[1].body.query, '第二问');
     assert.equal(walk(messages).filter(n => n.tag === 'table').length, 1);
 
-    calls[1].resolve({ ok: false, status: 503, json: async () => ({ error: '服务繁忙' }) });
+    calls[1].resolve({ ok: false, status: 503, json: async () => ({ error: { message: '上游繁忙\n请稍后' } }) });
     await settle();
     assert.equal(calls.length, 3, '前一条失败不应卡住后续排队消息');
     assert.equal(calls[2].body.query, '第三问');
@@ -429,7 +429,7 @@ describe('Assistant rich markdown, expanded window, and queue', () => {
     await settle();
     assert.deepEqual(calls.map(c => c.body.query), ['第一问', '第二问', '第三问']);
     assert.match(textOf(messages), /第三问答复/);
-    assert.match(textOf(messages), /请求失败：服务繁忙/);
+    assert.match(textOf(messages), /请求失败：上游繁忙 请稍后（HTTP 503）/);
     assert.equal(queueBar.hidden, true);
   });
 

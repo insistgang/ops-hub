@@ -717,9 +717,11 @@
       if (req.signal.aborted) return;
       if (hosted && response.status === 401) return lock();
       if (!response.ok) {
-        const fallback = response.status === 429 ? '请求次数已达上限，请稍后重试。' : '助手暂不可用，请稍后重试。';
-        const info = await response.json().catch(() => ({}));
-        throw new Error(info.error || fallback);
+        const fallback = response.status === 429 ? '请求次数已达上限，请稍后重试' : '助手暂不可用，请稍后重试';
+        const info = await response.json().catch(() => null);
+        const raw = typeof info?.error === 'string' ? info.error : info?.error?.message;
+        const detail = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim().slice(0, 160) : '';
+        throw new Error((detail || fallback) + `（HTTP ${response.status}）`);
       }
       let answer;
       if (isRag && (response.headers?.get?.('content-type') || '').includes('text/event-stream')) {

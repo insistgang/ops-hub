@@ -1,5 +1,6 @@
 """The loopback workbench consumes synthetic fixtures in these tests."""
 import http.client
+import io
 import json
 import os
 from pathlib import Path
@@ -233,3 +234,80 @@ class HubTests(unittest.TestCase):
             finally:
                 srv.shutdown()
                 thread.join(timeout=2)
+
+
+class AssistantLoopbackTests(unittest.TestCase):
+    def setUp(self):
+        self.srv = hub.server(0, hub.Snapshot(lambda: {}))
+        self.thread = threading.Thread(target=self.srv.serve_forever, daemon=True)
+        self.thread.start()
+        self.addCleanup(self.thread.join, 2)
+        self.addCleanup(self.srv.server_close)
+        self.addCleanup(self.srv.shutdown)
+
+    def post(self, path, payload):
+        con = http.client.HTTPConnection("127.0.0.1", self.srv.server_port, timeout=4)
+        try:
+            con.request("POST", path, json.dumps(payload).encode(), {
+                "X-Ops-Workbench": "1", "Content-Type": "application/json",
+            })
+            reply = con.getresponse()
+            return reply.status, reply.getheader("Content-Type", ""), reply.read()
+        finally:
+            con.close()
+
+    def test_rag_errors_are_actionable_json_and_do_not_leak_exception_text(self):
+        with patch.dict(hub.os.environ, {}, clear=True):
+            status, mime, body = self.post("/api/assistant/rag", {"query": "你好啊"})
+        self.assertEqual(status, 503)
+        self.assertTrue(mime.startswith("application/json"))
+        self.assertIn("assistant.env", json.loads(body)["error"])
+
+        with patch.dict(hub.os.environ, {"OPENAI_API_KEY": "test-key"}), \
+                patch.object(hub.assistant_index, "embed_query", side_effect=RuntimeError("private-secret-detail")):
+            status, _, body = self.post("/api/assistant/rag", {"query": "你好啊"})
+        self.assertEqual(status, 502)
+        data = json.loads(body)
+        self.assertIn("向量检索失败", data["error"])
+        self.assertNotIn("private-secret-detail", body.decode())
+
+    def test_openai_chat_uses_urllib_request_and_configured_model(self):
+        fake_response = io.BytesIO(b'{}')
+        with patch.dict(hub.os.environ, {"OPENAI_API_KEY": "test-key", "OPENAI_BASE_URL": "https://api.example.test/v1/"}), \
+                patch("urllib.request.urlopen", return_value=fake_response) as opened:
+            result = hub.Handler._openai_chat(hub.Handler, [{"role": "user", "content": "hi"}], model="gpt-6.1-sol")
+        self.assertIs(result, fake_response)
+        request = opened.call_args.args[0]
+        self.assertEqual(request.full_url, "https://api.example.test/v1/chat/completions")
+        self.assertEqual(json.loads(request.data)["model"], "gpt-6.1-sol")
+
+    def test_rag_stream_relays_sse_and_reports_upstream_http_errors_safely(self):
+        event = 'data: {"choices":[{"delta":{"content":"你好"}}]}\n\ndata: [DONE]\n\n'.encode('utf-8')
+        with patch.dict(hub.os.environ, {"OPENAI_API_KEY": "test-key"}), \
+                patch.object(hub.assistant_index, "embed_query", return_value=[1.0, 0.0]), \
+                patch.object(hub.assistant_index, "search", return_value=[
+                    {"source": "fixture", "score": 0.9, "text": "公开片段"}]), \
+                patch.object(hub.assistant_workbench, "build_workbench_context", return_value="工作台快照"), \
+                patch.object(hub.Handler, "_openai_chat", return_value=io.BytesIO(event)) as chat:
+            status, mime, body = self.post("/api/assistant/rag", {"query": "你好啊", "stream": True})
+        self.assertEqual(status, 200)
+        self.assertTrue(mime.startswith("text/event-stream"))
+        text = body.decode()
+        self.assertIn('"sources"', text)
+        self.assertIn("你好", text)
+        self.assertIn("data: [DONE]", text)
+        messages = chat.call_args.args[0]
+        self.assertIn("工作台快照", messages[1]["content"])
+        self.assertIn("标准 Markdown 表格", messages[0]["content"])
+
+        upstream = HTTPError("https://example.invalid/v1/chat/completions", 401, "Unauthorized", None,
+                             io.BytesIO(b'{"error":{"message":"secret provider detail"}}'))
+        with patch.dict(hub.os.environ, {"OPENAI_API_KEY": "test-key"}), \
+                patch.object(hub.assistant_index, "embed_query", return_value=[1.0, 0.0]), \
+                patch.object(hub.assistant_index, "search", return_value=[]), \
+                patch.object(hub.Handler, "_openai_chat", side_effect=upstream):
+            status, _, body = self.post("/api/assistant/rag", {"query": "你好", "stream": True})
+        self.assertEqual(status, 502)
+        error = json.loads(body)["error"]
+        self.assertIn("上游 HTTP 401", error)
+        self.assertNotIn("secret provider detail", error)

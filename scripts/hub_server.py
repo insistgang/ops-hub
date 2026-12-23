@@ -16,6 +16,8 @@ from contextlib import closing
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import urllib.error
+import urllib.request
 from urllib.error import HTTPError
 from urllib.parse import unquote, urlsplit
 
@@ -348,11 +350,55 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/assistant/apply":
                 return self._assistant_apply()
         except Exception:
-            return self.respond(503, b"Unavailable")
+            return self._assistant_failure(503, "本机助手暂时不可用，请稍后重试")
         return self.respond(404)
 
     ASSISTANT_MODELS = ("gpt-6.3-astra", "gpt-6.1-sol", "gpt-6.1-terra")
     DEFAULT_ASSISTANT_MODEL = ASSISTANT_MODELS[0]
+
+    def _assistant_failure(self, status, message):
+        return self.respond(status, json.dumps({"error": message}, ensure_ascii=False).encode("utf-8"),
+                            "application/json; charset=utf-8")
+
+    def _assistant_upstream_error(self, error):
+        code = error.code
+        try:
+            error.close()
+        except OSError:
+            pass
+        if code in (401, 403):
+            return self._assistant_failure(502, f"模型密钥无效或权限不足（上游 HTTP {code}）")
+        if code == 429:
+            return self._assistant_failure(429, "模型额度或调用频率受限（上游 HTTP 429），请稍后重试")
+        return self._assistant_failure(502, f"模型服务请求失败（上游 HTTP {code}）")
+
+    def _assistant_key_missing(self):
+        if os.environ.get("OPENAI_API_KEY", "").strip():
+            return False
+        self._assistant_failure(
+            503, "本机助手尚未加载模型密钥，请检查 ~/.config/ops-hub/assistant.env 并重启 ops serve")
+        return True
+
+    def _relay_assistant_stream(self, response, sources=None):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "private, no-cache, no-store")
+        self.send_header("X-Accel-Buffering", "no")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.close_connection = True
+        try:
+            if sources is not None:
+                meta = json.dumps({"sources": sources}, ensure_ascii=False).encode("utf-8")
+                self.wfile.write(b"data: " + meta + b"\n\n")
+                self.wfile.flush()
+            for line in response:
+                self.wfile.write(line if line.endswith(b"\n") else line + b"\n")
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        finally:
+            response.close()
 
     def _local_overrides_path(self):
         return ROOT / "data" / "private" / "assistant_overrides.json"
@@ -394,6 +440,8 @@ class Handler(BaseHTTPRequestHandler):
         return urllib.request.urlopen(request, timeout=120)
 
     def _assistant_chat(self):
+        if self._assistant_key_missing():
+            return None
         body = self._read_json_body()
         if not isinstance(body, dict) or not isinstance(body.get("messages"), list):
             return self.respond(400, b"Invalid request body")
@@ -402,33 +450,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             response = self._openai_chat(body["messages"], model=model, stream=stream)
         except urllib.error.HTTPError as error:
-            try:
-                detail = error.read()
-            except OSError:
-                detail = b""
-            return self.respond(error.code, detail, "application/json; charset=utf-8")
+            return self._assistant_upstream_error(error)
         except Exception:
-            return self.respond(502, b"OpenAI request failed")
+            return self._assistant_failure(502, "无法连接模型服务，请检查本机网络或代理设置")
 
         if stream:
-            self.send_response(200)
-            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-            self.send_header("Cache-Control", "no-cache, no-store")
-            self.send_header("X-Accel-Buffering", "no")
-            self.send_header("Connection", "keep-alive")
-            self.end_headers()
-            try:
-                while True:
-                    chunk = response.read(4096)
-                    if not chunk:
-                        break
-                    self.wfile.write(chunk)
-                    self.wfile.flush()
-            except (BrokenPipeError, ConnectionResetError):
-                pass
-            finally:
-                response.close()
-            return
+            return self._relay_assistant_stream(response)
 
         try:
             data = json.loads(response.read().decode("utf-8"))
@@ -438,8 +465,10 @@ class Handler(BaseHTTPRequestHandler):
                             "application/json; charset=utf-8")
 
     def _assistant_rag(self):
+        if self._assistant_key_missing():
+            return None
         if assistant_index is None:
-            return self.respond(503, b"Assistant index unavailable")
+            return self._assistant_failure(503, "本机向量检索模块不可用")
         body = self._read_json_body()
         if not isinstance(body, dict) or not isinstance(body.get("query"), str):
             return self.respond(400, b"Invalid request body")
@@ -460,7 +489,7 @@ class Handler(BaseHTTPRequestHandler):
             query_embedding = assistant_index.embed_query(query)
             results = assistant_index.search(query_embedding, top_k=top_k)
         except Exception:
-            return self.respond(502, b"Embedding or search failed")
+            return self._assistant_failure(502, "向量检索失败，请检查本机 embedding 接口、密钥权限或网络代理")
 
         sources = [{"source": r.get("source"), "score": r.get("score", 0.0), "text": r.get("text", "")} for r in results]
         context_lines = [f"[{idx}] ({s['source']}) {s['text']}" for idx, s in enumerate(sources, 1) if s["text"]]
@@ -489,37 +518,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             response = self._openai_chat(messages, model=model, stream=stream)
         except urllib.error.HTTPError as error:
-            try:
-                detail = error.read()
-            except OSError:
-                detail = b""
-            return self.respond(error.code, detail, "application/json; charset=utf-8")
+            return self._assistant_upstream_error(error)
         except Exception:
-            return self.respond(502, b"OpenAI request failed")
+            return self._assistant_failure(502, "无法连接模型服务，请检查本机网络或代理设置")
 
         if stream:
-            self.send_response(200)
-            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-            self.send_header("Cache-Control", "no-cache, no-store")
-            self.send_header("X-Accel-Buffering", "no")
-            self.send_header("Connection", "close")
-            self.end_headers()
-            self.close_connection = True
-            try:
-                meta = json.dumps({"sources": sources}, ensure_ascii=False).encode("utf-8")
-                self.wfile.write(b"data: " + meta + b"\n\n")
-                self.wfile.flush()
-                while True:
-                    chunk = response.read(4096)
-                    if not chunk:
-                        break
-                    self.wfile.write(chunk)
-                    self.wfile.flush()
-            except (BrokenPipeError, ConnectionResetError):
-                pass
-            finally:
-                response.close()
-            return
+            return self._relay_assistant_stream(response, sources=sources)
 
         try:
             data = json.loads(response.read().decode("utf-8"))
@@ -530,8 +534,10 @@ class Handler(BaseHTTPRequestHandler):
                             "application/json; charset=utf-8")
 
     def _assistant_plan(self):
+        if self._assistant_key_missing():
+            return None
         if assistant_workbench is None:
-            return self.respond(503, b"Workbench engine unavailable")
+            return self._assistant_failure(503, "工作台更新引擎不可用")
         body = self._read_json_body()
         if not isinstance(body, dict) or not isinstance(body.get("messages"), list) or not body["messages"]:
             return self.respond(400, b"Invalid request body")
@@ -554,8 +560,10 @@ class Handler(BaseHTTPRequestHandler):
             response = self._openai_chat(convo, model=body.get("model", self.DEFAULT_ASSISTANT_MODEL), stream=False, json_mode=True)
             raw = json.loads(response.read().decode("utf-8"))["choices"][0]["message"]["content"]
             response.close()
+        except urllib.error.HTTPError as error:
+            return self._assistant_upstream_error(error)
         except Exception:
-            return self.respond(502, b'{"error": "\xe6\xa8\xa1\xe5\x9e\x8b\xe6\x9c\x8d\xe5\x8a\xa1\xe6\x9a\x82\xe6\x97\xb6\xe4\xb8\x8d\xe5\x8f\xaf\xe7\x94\xa8"}', "application/json; charset=utf-8")
+            return self._assistant_failure(502, "模型服务暂时不可用，未生成任何数据变更")
         reply, actions = assistant_workbench.parse_plan_response(raw, scope="local")
         return self.respond(200, json.dumps({"reply": reply, "actions": actions}, ensure_ascii=False).encode(),
                             "application/json; charset=utf-8")
