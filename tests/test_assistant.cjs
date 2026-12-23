@@ -124,13 +124,36 @@ const script = (name) => fs.readFileSync(path.join(root, 'js', name + '.js'), 'u
 
 function page(url, session) {
   const requests = [], nodes = new Map(), events = {};
+  const classSet = node => new Set(String(node.className || '').split(/\s+/).filter(Boolean));
+  const saveClasses = (node, set) => { node.className = [...set].join(' '); };
   const make = (tag) => ({
-    tag, children: [], dataset: {}, style: {}, classList: { toggle() {}, add() {}, remove() {} },
-    appendChild(n) { this.children.push(n); return n; },
-    append(...items) { this.children.push(...items); },
-    setAttribute(k, v) { this[k] = v; if (k === 'id') nodes.set(v, this); },
+    tag, children: [], dataset: {}, style: {}, className: '',
+    classList: {
+      toggle(name, force) {
+        const set = classSet(this);
+        const next = force === undefined ? !set.has(name) : Boolean(force);
+        if (next) set.add(name); else set.delete(name);
+        saveClasses(this, set);
+        return next;
+      },
+      add(...names) { const set = classSet(this); names.forEach(n => set.add(n)); saveClasses(this, set); },
+      remove(...names) { const set = classSet(this); names.forEach(n => set.delete(n)); saveClasses(this, set); },
+      contains(name) { return classSet(this).has(name); },
+    },
+    appendChild(n) { n.parentNode = this; this.children.push(n); return n; },
+    append(...items) { items.forEach(n => this.appendChild(n)); },
+    setAttribute(k, v) { this[k] = String(v); if (k === 'id') nodes.set(this[k], this); },
     addEventListener(k, fn) { this[k] = fn; }, focus() {}, querySelector() { return null; },
-    remove() { nodes.delete(this.id); }, replaceChildren() { this.children = []; },
+    remove() {
+      nodes.delete(this.id);
+      if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(n => n !== this);
+      this.parentNode = null;
+    },
+    replaceChildren(...items) {
+      for (const child of this.children) child.parentNode = null;
+      this.children = [];
+      this.append(...items);
+    },
   });
   const document = { readyState: 'complete', body: make('body'), createElement: make,
     getElementById: id => nodes.get(id), querySelector: () => null, addEventListener() {} };
@@ -267,5 +290,183 @@ describe('Public assistant boundary', () => {
     assert.equal(p.requests[0].uri, '/api/assistant/session');
     assert.equal(p.nodes.get('login-password').disabled, true);
     assert.match(p.nodes.get('login-status').textContent, /尚未启用/);
+  });
+});
+
+
+function walk(node) {
+  return [node, ...node.children.flatMap(walk)];
+}
+
+function textOf(node) {
+  return (node.textContent || '') + node.children.map(textOf).join('');
+}
+
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
+}
+
+describe('Assistant rich markdown, expanded window, and queue', () => {
+  it('renders GFM-style tables and common markdown safely without innerHTML', async () => {
+    const p = page('http://127.0.0.1:3000');
+    p.run('assistant');
+    await settle();
+    const target = p.make('div');
+    p.win.OpsAssistant.renderMarkdown(target, [
+      '### 近期节点', '',
+      '| 截止时间 | 事项 | 紧急程度 |',
+      '|:---|:---:|---:|',
+      '| **12/23 09:30** | 元旦离校情况收集表 | 🔴 已过截止 |',
+      '| 12/23 | 档案 MCP `A\\|B` 核实 | 🟠 **今日** |', '',
+      '- 第一项 *重点*',
+      '- [x] 已完成事项', '',
+      '> 引用 [安全链接](https://example.com) 与 [危险链接](javascript:alert(1))', '',
+      '```js',
+      'const x = "<script>alert(1)</script>";',
+      '```', '',
+      '<img src=x onerror=alert(1)>',
+    ].join('\n'));
+
+    const tags = tag => walk(target).filter(n => n.tag === tag);
+    assert.equal(tags('table').length, 1);
+    assert.equal(tags('thead').length, 1);
+    assert.equal(tags('th').length, 3);
+    assert.equal(tags('td').length, 6);
+    assert.deepEqual(tags('th').map(n => n.style.textAlign), ['left', 'center', 'right']);
+    assert.match(textOf(tags('table')[0]), /12\/23 09:30.*🔴 已过截止.*档案 MCP A\|B 核实.*今日/s);
+    assert.doesNotMatch(textOf(target), /\|:---\|/);
+    assert.equal(tags('ul').length, 1);
+    assert.equal(tags('input').filter(n => n.type === 'checkbox').length, 1);
+    assert.equal(tags('blockquote').length, 1);
+    assert.equal(tags('pre').length, 1);
+    assert.match(textOf(tags('pre')[0]), /<script>alert\(1\)<\/script>/);
+    assert.equal(tags('script').length, 0);
+    assert.equal(tags('img').length, 0);
+    const links = tags('a');
+    assert.equal(links.length, 1);
+    assert.equal(links[0].href, 'https://example.com');
+    assert.equal(links[0].rel, 'noopener noreferrer');
+    assert.match(textOf(target), /\[危险链接\]\(javascript:alert\(1\)\)/);
+  });
+
+  it('supports a large window mode that leaves surrounding page space and restores on first Escape', async () => {
+    const p = page('http://127.0.0.1:3000');
+    p.run('assistant');
+    await settle();
+    const fab = p.nodes.get('ops-assistant-fab');
+    const panel = p.nodes.get('ops-assistant-panel');
+    const rootNode = p.nodes.get('ops-assistant-root');
+    const maximize = p.nodes.get('ops-assistant-maximize');
+    fab.click();
+    assert.equal(panel.inert, false);
+
+    maximize.click();
+    assert.equal(maximize['aria-pressed'], 'true');
+    assert.ok(panel.classList.contains('expanded'));
+    assert.ok(rootNode.classList.contains('expanded'));
+
+    panel.keydown({ key: 'Escape' });
+    assert.equal(maximize['aria-pressed'], 'false');
+    assert.ok(!panel.classList.contains('expanded'));
+    assert.equal(panel.inert, false);
+
+    panel.keydown({ key: 'Escape' });
+    assert.equal(panel.inert, true);
+    const css = fs.readFileSync(path.join(root, 'css', 'assistant.css'), 'utf8');
+    assert.match(css, /#ops-assistant-panel\.expanded\s*\{[^}]*right:\s*32px;[^}]*left:\s*32px;/s);
+  });
+
+  it('keeps input enabled during retrieval and drains queued messages in FIFO order even after an error', async () => {
+    const calls = [];
+    const p = page('http://127.0.0.1:3000', (uri, opts = {}) => {
+      if (uri.endsWith('/rag')) {
+        const d = deferred();
+        calls.push({ body: JSON.parse(opts.body), ...d });
+        return d.promise;
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({ overrides: {} }) });
+    });
+    p.run('assistant');
+    await settle();
+    p.nodes.get('ops-assistant-fab').click();
+    const input = p.nodes.get('ops-assistant-input');
+    const sendBtn = p.nodes.get('ops-assistant-send');
+    const queueBar = p.nodes.get('ops-assistant-queue-bar');
+    const queueStatus = p.nodes.get('ops-assistant-queue-status');
+    const messages = p.nodes.get('ops-assistant-messages');
+
+    input.value = '第一问';
+    sendBtn.click();
+    input.value = '第二问';
+    sendBtn.click();
+    input.value = '第三问';
+    input.keydown({ key: 'Enter', shiftKey: false, isComposing: false, preventDefault() {} });
+
+    assert.equal(calls.length, 1);
+    assert.equal(input.value, '');
+    assert.notEqual(input.disabled, true);
+    assert.notEqual(sendBtn.disabled, true);
+    assert.equal(queueBar.hidden, false);
+    assert.match(queueStatus.textContent, /2 条消息排队等待/);
+    assert.equal(messages.children.length, 6);
+    assert.match(textOf(messages.children[3]), /第 1 位/);
+    assert.match(textOf(messages.children[5]), /第 2 位/);
+
+    calls[0].resolve({ ok: true, status: 200, json: async () => ({ answer: '| A | B |\n|---|---|\n| 1 | 2 |' }) });
+    await settle();
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].body.query, '第二问');
+    assert.equal(walk(messages).filter(n => n.tag === 'table').length, 1);
+
+    calls[1].resolve({ ok: false, status: 503, json: async () => ({ error: '服务繁忙' }) });
+    await settle();
+    assert.equal(calls.length, 3, '前一条失败不应卡住后续排队消息');
+    assert.equal(calls[2].body.query, '第三问');
+
+    calls[2].resolve({ ok: true, status: 200, json: async () => ({ answer: '第三问答复' }) });
+    await settle();
+    assert.deepEqual(calls.map(c => c.body.query), ['第一问', '第二问', '第三问']);
+    assert.match(textOf(messages), /第三问答复/);
+    assert.match(textOf(messages), /请求失败：服务繁忙/);
+    assert.equal(queueBar.hidden, true);
+  });
+
+  it('can clear queued messages without cancelling the active request', async () => {
+    const calls = [];
+    const p = page('http://127.0.0.1:3000', (uri, opts = {}) => {
+      if (uri.endsWith('/rag')) {
+        const d = deferred();
+        calls.push({ body: JSON.parse(opts.body), ...d });
+        return d.promise;
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({ overrides: {} }) });
+    });
+    p.run('assistant');
+    await settle();
+    p.nodes.get('ops-assistant-fab').click();
+    const input = p.nodes.get('ops-assistant-input');
+    const sendBtn = p.nodes.get('ops-assistant-send');
+    const messages = p.nodes.get('ops-assistant-messages');
+
+    input.value = '正在处理';
+    sendBtn.click();
+    input.value = '待取消 A';
+    sendBtn.click();
+    input.value = '待取消 B';
+    sendBtn.click();
+    assert.equal(messages.children.length, 6);
+
+    p.nodes.get('ops-assistant-clear-queue').click();
+    assert.equal(messages.children.length, 2);
+    assert.doesNotMatch(textOf(messages), /待取消/);
+    assert.equal(p.nodes.get('ops-assistant-queue-bar').hidden, false);
+
+    calls[0].resolve({ ok: true, status: 200, json: async () => ({ answer: '当前答复完成' }) });
+    await settle();
+    assert.equal(calls.length, 1);
+    assert.match(textOf(messages), /当前答复完成/);
+    assert.equal(p.nodes.get('ops-assistant-queue-bar').hidden, true);
   });
 });

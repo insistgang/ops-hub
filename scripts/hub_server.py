@@ -479,6 +479,7 @@ class Handler(BaseHTTPRequestHandler):
         system_prompt = (
             "你是 OPS 助手，拥有用户整个 OPS Hub 工作台的全量快照与检索片段。"
             "请直接、清晰、结构化地回答用户关于工作台任意页面的问题；引用检索片段时可标编号如 [1]。"
+            "多项信息对比优先使用标准 Markdown 表格（含表头与 |---| 分隔行），代码使用反引号。"
         )
         user_blob = (f"# 工作台全量实时快照\n{full_ctx}\n\n" if full_ctx else "") + f"# 检索片段\n{context}\n\n问题：{query}"
         messages = [

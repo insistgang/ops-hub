@@ -37,21 +37,227 @@
     return node;
   }
 
+  const inlinePattern = /(`[^`\n]+`|\*\*[\s\S]+?\*\*|__[\s\S]+?__|~~[\s\S]+?~~|\[[^\]\n]+\]\([^\n)]+\)|\*[^*\n]+\*)/g;
+
+  function appendInline(target, text) {
+    const value = String(text || '');
+    let last = 0;
+    for (const match of value.matchAll(inlinePattern)) {
+      const token = match[0], at = match.index;
+      if (at > last) target.appendChild(el('span', '', value.slice(last, at)));
+      if (token.startsWith('`')) {
+        target.appendChild(el('code', '', token.slice(1, -1), 'ops-assistant-inline-code'));
+      } else if (token.startsWith('**') || token.startsWith('__')) {
+        const strong = el('strong');
+        appendInline(strong, token.slice(2, -2));
+        target.appendChild(strong);
+      } else if (token.startsWith('~~')) {
+        const del = el('del');
+        appendInline(del, token.slice(2, -2));
+        target.appendChild(del);
+      } else if (token.startsWith('[')) {
+        const close = token.indexOf(']');
+        const label = token.slice(1, close);
+        const href = token.slice(close + 2, -1).trim();
+        if (/^https?:\/\/|^mailto:/i.test(href)) {
+          const link = el('a', '', null, 'ops-assistant-link');
+          appendInline(link, label);
+          link.setAttribute('href', href);
+          if (/^https?:/i.test(href)) {
+            link.setAttribute('target', '_blank');
+            link.setAttribute('rel', 'noopener noreferrer');
+          }
+          target.appendChild(link);
+        } else {
+          target.appendChild(el('span', '', token));
+        }
+      } else {
+        const em = el('em');
+        appendInline(em, token.slice(1, -1));
+        target.appendChild(em);
+      }
+      last = at + token.length;
+    }
+    if (last < value.length) target.appendChild(el('span', '', value.slice(last)));
+  }
+
+  function splitTableRow(line) {
+    let row = String(line || '').trim();
+    if (!row.includes('|')) return null;
+    if (row.startsWith('|')) row = row.slice(1);
+    if (row.endsWith('|') && !row.endsWith('\\|')) row = row.slice(0, -1);
+    const cells = [];
+    let current = '';
+    for (let i = 0; i < row.length; i++) {
+      if (row[i] === '\\' && row[i + 1] === '|') {
+        current += '|';
+        i++;
+      } else if (row[i] === '|') {
+        cells.push(current.trim());
+        current = '';
+      } else {
+        current += row[i];
+      }
+    }
+    cells.push(current.trim());
+    return cells;
+  }
+
+  function tableAlignments(line, columns) {
+    const cells = splitTableRow(line);
+    if (!cells || cells.length !== columns || !columns) return null;
+    const alignments = [];
+    for (const cell of cells) {
+      if (!/^:?-{2,}:?$/.test(cell)) return null;
+      alignments.push(cell.startsWith(':') && cell.endsWith(':') ? 'center' : cell.endsWith(':') ? 'right' : 'left');
+    }
+    return alignments;
+  }
+
+  function appendTable(parent, header, alignments, rows) {
+    const wrap = el('div', '', null, 'ops-assistant-table-wrap');
+    const table = el('table', '', null, 'ops-assistant-table');
+    const thead = el('thead'), headRow = el('tr');
+    header.forEach((cellText, index) => {
+      const th = el('th');
+      th.setAttribute('scope', 'col');
+      th.style.textAlign = alignments[index];
+      appendInline(th, cellText);
+      headRow.appendChild(th);
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+    if (rows.length) {
+      const tbody = el('tbody');
+      for (const row of rows) {
+        const tr = el('tr');
+        header.forEach((_, index) => {
+          const td = el('td');
+          td.style.textAlign = alignments[index];
+          appendInline(td, row[index] || '');
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+    }
+    wrap.appendChild(table);
+    parent.appendChild(wrap);
+  }
+
+  function isBlockStart(lines, index) {
+    const line = lines[index] || '';
+    if (/^\s*```/.test(line) || /^\s*#{1,6}\s+/.test(line) || /^\s*>/.test(line)) return true;
+    if (/^\s*(?:[-+*]|\d+[.)])\s+/.test(line)) return true;
+    if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) return true;
+    return Boolean(splitTableRow(line)?.length && index + 1 < lines.length && tableAlignments(lines[index + 1], splitTableRow(line).length));
+  }
+
+  function renderBlocks(target, lines) {
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      if (!line.trim()) { i++; continue; }
+      const fence = line.match(/^\s*```([\w+-]*)\s*$/);
+      if (fence) {
+        const codeLines = [];
+        i++;
+        while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) codeLines.push(lines[i++]);
+        if (i < lines.length) i++;
+        const box = el('div', '', null, 'ops-assistant-code-block');
+        if (fence[1]) box.appendChild(el('div', '', fence[1], 'ops-assistant-code-lang'));
+        const pre = el('pre'), code = el('code', '', codeLines.join('\n'));
+        pre.appendChild(code);
+        box.appendChild(pre);
+        target.appendChild(box);
+        continue;
+      }
+      const heading = line.match(/^\s*(#{1,6})\s+(.+?)\s*#*$/);
+      if (heading) {
+        const h = el('h' + Math.min(6, Math.max(2, heading[1].length + 1)));
+        appendInline(h, heading[2]);
+        target.appendChild(h);
+        i++;
+        continue;
+      }
+      if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+        target.appendChild(el('hr'));
+        i++;
+        continue;
+      }
+      const headerCells = splitTableRow(line);
+      const alignments = headerCells && i + 1 < lines.length ? tableAlignments(lines[i + 1], headerCells.length) : null;
+      if (alignments) {
+        const rows = [];
+        i += 2;
+        while (i < lines.length && lines[i].trim()) {
+          const cells = splitTableRow(lines[i]);
+          if (!cells || /^\s*(?:```|#{1,6}\s|>)/.test(lines[i])) break;
+          rows.push(cells);
+          i++;
+        }
+        appendTable(target, headerCells, alignments, rows);
+        continue;
+      }
+      if (/^\s*>/.test(line)) {
+        const quoteLines = [];
+        while (i < lines.length && /^\s*>/.test(lines[i])) {
+          quoteLines.push(lines[i].replace(/^\s*>\s?/, ''));
+          i++;
+        }
+        const quote = el('blockquote');
+        renderBlocks(quote, quoteLines);
+        target.appendChild(quote);
+        continue;
+      }
+      const listMatch = line.match(/^\s*(?:([-+*])|(\d+)[.)])\s+(.+)$/);
+      if (listMatch) {
+        const ordered = Boolean(listMatch[2]);
+        const list = el(ordered ? 'ol' : 'ul');
+        while (i < lines.length) {
+          const item = lines[i].match(ordered ? /^\s*\d+[.)]\s+(.+)$/ : /^\s*[-+*]\s+(.+)$/);
+          if (!item) break;
+          const li = el('li');
+          const task = item[1].match(/^\[([ xX])\]\s+([\s\S]*)$/);
+          if (task) {
+            const checkbox = el('input');
+            checkbox.setAttribute('type', 'checkbox');
+            checkbox.disabled = true;
+            checkbox.checked = task[1].toLowerCase() === 'x';
+            li.className = 'ops-assistant-task-item';
+            li.appendChild(checkbox);
+            appendInline(li, task[2]);
+          } else {
+            appendInline(li, item[1]);
+          }
+          list.appendChild(li);
+          i++;
+        }
+        target.appendChild(list);
+        continue;
+      }
+      const paragraphLines = [];
+      while (i < lines.length && lines[i].trim()) {
+        if (paragraphLines.length && isBlockStart(lines, i)) break;
+        paragraphLines.push(lines[i].trim());
+        i++;
+      }
+      if (paragraphLines.length) {
+        const p = el('p');
+        paragraphLines.forEach((textLine, index) => {
+          if (index) p.appendChild(el('br'));
+          appendInline(p, textLine);
+        });
+        target.appendChild(p);
+      } else {
+        i++;
+      }
+    }
+  }
+
   function renderRichText(target, text) {
     target.replaceChildren();
-    const lines = String(text || '').split('\n');
-    for (const line of lines) {
-      const p = el('p');
-      const parts = line.split(/(\*\*[^*]+\*\*)/g);
-      for (const part of parts) {
-        if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-          p.appendChild(el('strong', '', part.slice(2, -2)));
-        } else if (part) {
-          p.appendChild(el('span', '', part));
-        }
-      }
-      target.appendChild(p);
-    }
+    renderBlocks(target, String(text || '').replace(/\r\n?/g, '\n').split('\n'));
   }
 
   function restore() {
@@ -145,7 +351,9 @@
   }
 
   let root, login, panel, input, sendBtn, rag, updater, modelSelect, messagesEl, fab, empty;
+  let maximizeBtn, queueBar, queueStatus, clearQueueBtn;
   let messages = [], controller, mode = 'rag', revision = 0, overridesLoaded = false;
+  let expanded = false, pendingQueue = [];
 
   async function pullOverrides() {
     if (overridesLoaded) return;
@@ -164,6 +372,8 @@
     revision++;
     controller?.abort();
     controller = null;
+    pendingQueue = [];
+    expanded = false;
     messages = [];
     overridesLoaded = false;
     if (input) input.value = '';
@@ -179,6 +389,7 @@
   }
 
   async function logout() {
+    clearQueue();
     controller?.abort();
     try {
       const res = await api('logout', {});
@@ -245,7 +456,11 @@
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'OPS 助手');
     panel.setAttribute('aria-hidden', 'true');
-    panel.addEventListener('keydown', event => { if (event.key === 'Escape') toggle(false); });
+    panel.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (expanded) toggleExpand(false);
+      else toggle(false);
+    });
     const header = el('div', 'header');
     const controls = el('div', 'controls');
     modelSelect = el('select', 'model');
@@ -263,6 +478,9 @@
     updater = button('mode-update', '更新工作台数据', '更新', () => setMode('update'));
     modes.append(rag, updater);
     controls.appendChild(modes);
+    maximizeBtn = button('maximize', '放大助手窗口（保留周边页面可见）', '放大', () => toggleExpand(!expanded));
+    maximizeBtn.setAttribute('aria-pressed', 'false');
+    controls.appendChild(maximizeBtn);
     if (hosted) controls.appendChild(button('logout', '退出助手登录', '退出', logout));
     controls.appendChild(button('close', '收起助手', '×', () => toggle(false)));
     header.append(el('strong', 'title', 'OPS 助手'), controls);
@@ -287,10 +505,16 @@
       input.style.height = 'auto';
       input.style.height = Math.min(input.scrollHeight, 128) + 'px';
     });
-    sendBtn = button('send', '发送', '↑', send);
+    sendBtn = button('send', '发送（回复中也可继续发送并自动排队）', '↑', send);
+    queueStatus = el('span', 'queue-status', '', 'ops-assistant-queue-status');
+    clearQueueBtn = button('clear-queue', '取消尚未发送的排队消息', '清空排队', clearQueue, 'ops-assistant-clear-queue');
+    queueBar = el('div', 'queue-bar', null, 'ops-assistant-queue');
+    queueBar.hidden = true;
+    queueBar.setAttribute('aria-live', 'polite');
+    queueBar.append(queueStatus, clearQueueBtn);
     const area = el('div', 'input-area');
     area.append(input, sendBtn);
-    panel.append(header, messagesEl, area);
+    panel.append(header, messagesEl, queueBar, area);
     root.append(fab, panel);
     document.body.appendChild(root);
     setMode('rag');
@@ -306,7 +530,7 @@
     row.appendChild(box);
     messagesEl.appendChild(row);
     messagesEl.scrollTop = messagesEl.scrollHeight;
-    return { box, body };
+    return { row, box, body };
   }
 
   function notice(text) {
@@ -407,21 +631,83 @@
     } finally { reader.cancel().catch(() => {}); }
   }
 
-  async function send() {
+  function workingText(jobMode) {
+    return jobMode === 'rag' ? '正在检索全站并梳理…' : '正在核对工作台数据并生成变更预览…';
+  }
+
+  function toggleExpand(next) {
+    expanded = Boolean(next);
+    panel?.classList.toggle('expanded', expanded);
+    root?.classList.toggle('expanded', expanded);
+    maximizeBtn?.setAttribute('aria-pressed', String(expanded));
+    if (maximizeBtn) {
+      maximizeBtn.textContent = expanded ? '还原' : '放大';
+      const label = expanded ? '还原助手默认窗口大小' : '放大助手窗口（保留周边页面可见）';
+      maximizeBtn.title = label;
+      maximizeBtn.setAttribute('aria-label', label);
+    }
+  }
+
+  function updateQueueStatus() {
+    if (!queueBar || !root) return;
+    queueBar.hidden = !controller && !pendingQueue.length;
+    if (queueStatus) {
+      queueStatus.textContent = pendingQueue.length
+        ? `正在回复 · ${pendingQueue.length} 条消息排队等待，完成后自动发送`
+        : controller ? '正在回复 · 可继续在下方输入并发送排队' : '';
+    }
+    if (clearQueueBtn) clearQueueBtn.hidden = !pendingQueue.length;
+    pendingQueue.forEach((job, index) => {
+      renderRichText(job.body, `排队中（第 ${index + 1} 位）· 前序回复完成后自动发送`);
+    });
+  }
+
+  function clearQueue() {
+    for (const job of pendingQueue) {
+      job.userRow.remove();
+      job.row.remove();
+    }
+    pendingQueue = [];
+    updateQueueStatus();
+    if (input && !panel.inert) input.focus();
+  }
+
+  function pumpQueue() {
+    updateQueueStatus();
+    if (controller || !pendingQueue.length || !root) return;
+    const job = pendingQueue.shift();
+    updateQueueStatus();
+    runJob(job);
+  }
+
+  function send() {
+    if (!input || !root) return;
     const text = input.value.trim();
-    if (!text || controller || !root) return;
+    if (!text) return;
     if (text.length > input.maxLength) return notice('输入内容太长，请精简后再试。');
-    const req = new AbortController();
-    controller = req;
-    sendBtn.disabled = input.disabled = true;
-    input.value = '';
-    input.style.height = 'auto';
-    bubble('user', text);
-    const question = { role: 'user', content: text };
-    const { box, body } = bubble('assistant', mode === 'rag' ? '正在检索全站并梳理…' : '正在核对工作台数据并生成变更预览…');
-    const isRag = mode === 'rag';
+    const jobMode = mode;
     const selectedModel = modelOptions.some(([id]) => id === modelSelect?.value)
       ? modelSelect.value : modelOptions[0][0];
+    input.value = '';
+    input.style.height = 'auto';
+    const userBubble = bubble('user', text);
+    const pendingBubble = bubble('assistant', controller ? '排队中…' : workingText(jobMode));
+    pendingQueue.push({
+      text, mode: jobMode, model: selectedModel,
+      userRow: userBubble.row, row: pendingBubble.row, box: pendingBubble.box, body: pendingBubble.body,
+    });
+    pumpQueue();
+    if (!panel.inert) input.focus();
+  }
+
+  async function runJob(job) {
+    const req = new AbortController();
+    controller = req;
+    updateQueueStatus();
+    const { text, mode: jobMode, model: selectedModel, box, body } = job;
+    const isRag = jobMode === 'rag';
+    renderRichText(body, workingText(jobMode));
+    const question = { role: 'user', content: text };
     const clientState = collectClientState();
     try {
       const recent = messages.slice(-14);
@@ -463,13 +749,13 @@
     } finally {
       if (controller === req) {
         controller = null;
-        sendBtn.disabled = input.disabled = false;
-        if (!panel.inert) input.focus();
+        pumpQueue();
+        if (root && !panel.inert) input.focus();
       }
     }
   }
 
-  window.OpsAssistant = { init: sync };
+  window.OpsAssistant = { init: sync, renderMarkdown: renderRichText };
   if (hosted) {
     window.addEventListener('hashchange', () => { if (login) login.href = '/login.html' + location.hash; });
     window.addEventListener('pageshow', e => { if (e.persisted) sync(); });
