@@ -79,8 +79,8 @@
   font-size: 15px; line-height: 1; box-shadow: 0 3px 12px #07172e26; opacity: 0; pointer-events: none;
   transition: opacity .15s ease;
 }
-.ops-assistant-bubble:hover .ops-assistant-copy,
-.ops-assistant-bubble:focus-within .ops-assistant-copy,
+#ops-assistant-root .ops-assistant-bubble:hover .ops-assistant-copy,
+#ops-assistant-root .ops-assistant-bubble:focus-within .ops-assistant-copy,
 #ops-assistant-root button.ops-assistant-copy.copied { opacity: 1; pointer-events: auto; }
 #ops-assistant-root button.ops-assistant-copy.copied { color: var(--hub-accent); border-color: var(--hub-accent); }
 @media (hover: none) {
