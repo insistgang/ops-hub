@@ -126,35 +126,38 @@ function page(url, session) {
   const requests = [], nodes = new Map(), events = {};
   const classSet = node => new Set(String(node.className || '').split(/\s+/).filter(Boolean));
   const saveClasses = (node, set) => { node.className = [...set].join(' '); };
-  const make = (tag) => ({
-    tag, children: [], dataset: {}, style: {}, className: '',
-    classList: {
+  const make = (tag) => {
+    const node = {
+      tag, children: [], dataset: {}, style: {}, className: '',
+      appendChild(n) { n.parentNode = node; node.children.push(n); return n; },
+      append(...items) { items.forEach(n => node.appendChild(n)); },
+      setAttribute(k, v) { node[k] = String(v); if (k === 'id') nodes.set(node[k], node); },
+      addEventListener(k, fn) { node[k] = fn; }, focus() {}, select() {}, querySelector() { return null; },
+      remove() {
+        nodes.delete(node.id);
+        if (node.parentNode) node.parentNode.children = node.parentNode.children.filter(n => n !== node);
+        node.parentNode = null;
+      },
+      replaceChildren(...items) {
+        for (const child of node.children) child.parentNode = null;
+        node.children = [];
+        node.append(...items);
+      },
+    };
+    node.classList = {
       toggle(name, force) {
-        const set = classSet(this);
+        const set = classSet(node);
         const next = force === undefined ? !set.has(name) : Boolean(force);
         if (next) set.add(name); else set.delete(name);
-        saveClasses(this, set);
+        saveClasses(node, set);
         return next;
       },
-      add(...names) { const set = classSet(this); names.forEach(n => set.add(n)); saveClasses(this, set); },
-      remove(...names) { const set = classSet(this); names.forEach(n => set.delete(n)); saveClasses(this, set); },
-      contains(name) { return classSet(this).has(name); },
-    },
-    appendChild(n) { n.parentNode = this; this.children.push(n); return n; },
-    append(...items) { items.forEach(n => this.appendChild(n)); },
-    setAttribute(k, v) { this[k] = String(v); if (k === 'id') nodes.set(this[k], this); },
-    addEventListener(k, fn) { this[k] = fn; }, focus() {}, querySelector() { return null; },
-    remove() {
-      nodes.delete(this.id);
-      if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(n => n !== this);
-      this.parentNode = null;
-    },
-    replaceChildren(...items) {
-      for (const child of this.children) child.parentNode = null;
-      this.children = [];
-      this.append(...items);
-    },
-  });
+      add(...names) { const set = classSet(node); names.forEach(n => set.add(n)); saveClasses(node, set); },
+      remove(...names) { const set = classSet(node); names.forEach(n => set.delete(n)); saveClasses(node, set); },
+      contains(name) { return classSet(node).has(name); },
+    };
+    return node;
+  };
   const document = { readyState: 'complete', body: make('body'), createElement: make,
     getElementById: id => nodes.get(id), querySelector: () => null, addEventListener() {} };
   const location = new URL(url);
@@ -468,5 +471,50 @@ describe('Assistant rich markdown, expanded window, and queue', () => {
     assert.equal(calls.length, 1);
     assert.match(textOf(messages), /当前答复完成/);
     assert.equal(p.nodes.get('ops-assistant-queue-bar').hidden, true);
+  });
+
+  it('copies complete latest text from both user and assistant bubbles with clipboard fallback', async () => {
+    const answer = '汇总如下：\n\n| 时间 | 事项 |\n|---|---|\n| 12/23 | **确认提交** `表格` |';
+    const copied = [];
+    const p = page('http://127.0.0.1:3000', (uri) => {
+      if (uri.endsWith('/rag')) {
+        return Promise.resolve({
+          ok: true, status: 200, headers: { get: () => 'application/json' },
+          json: async () => ({ answer, sources: [{ text: '片段' }] }),
+        });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({ overrides: {} }) });
+    });
+    p.win.navigator = { clipboard: { writeText: async text => { copied.push(text); } } };
+    p.run('assistant');
+    await settle();
+    p.nodes.get('ops-assistant-fab').click();
+    const input = p.nodes.get('ops-assistant-input');
+    input.value = '问题原文 **不要改**';
+    p.nodes.get('ops-assistant-send').click();
+    await settle();
+
+    const rows = walk(p.nodes.get('ops-assistant-messages'))
+      .filter(n => n.classList.contains('ops-assistant-message'));
+    assert.equal(rows.length, 2);
+    const userCopy = walk(rows[0]).find(n => n.tag === 'button' && n.classList.contains('ops-assistant-copy'));
+    const answerCopy = walk(rows[1]).find(n => n.tag === 'button' && n.classList.contains('ops-assistant-copy'));
+    assert.ok(userCopy && answerCopy);
+
+    await answerCopy.click();
+    assert.equal(answerCopy.textContent, '已复制');
+    assert.equal(answerCopy.classList.contains('copied'), true);
+    await userCopy.click();
+    assert.deepEqual(copied, [answer, '问题原文 **不要改**']);
+
+    let fallbackValue = '';
+    p.win.navigator.clipboard = undefined;
+    p.win.document.execCommand = cmd => {
+      const field = p.win.document.body.children.at(-1);
+      fallbackValue = cmd === 'copy' && field?.tag === 'textarea' ? field.value : '';
+      return true;
+    };
+    await answerCopy.click();
+    assert.equal(fallbackValue, answer);
   });
 });

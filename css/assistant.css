@@ -72,7 +72,14 @@
 #ops-assistant-panel.expanded .ops-assistant-message { max-width: min(100%, 1180px); }
 .ops-assistant-message.user { align-self: flex-end; max-width: 85%; }
 .ops-assistant-bubble { max-width: 100%; min-width: 0; padding: 10px 13px; border-radius: 16px 16px 16px 4px; background: var(--hub-soft); }
-.ops-assistant-text { min-width: 0; }
+.ops-assistant-text { min-width: 0; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
+.ops-assistant-bubble-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
+#ops-assistant-root button.ops-assistant-copy {
+  min-height: 26px; padding: 3px 9px; border: 1px solid var(--hub-border); border-radius: 8px;
+  background: var(--hub-surface); color: var(--hub-muted); font-size: 11px; line-height: 1.3;
+}
+#ops-assistant-root button.ops-assistant-copy.copied,
+.ops-assistant-message.user .ops-assistant-copy { color: var(--hub-accent); }
 .ops-assistant-text p { margin: 0; overflow-wrap: anywhere; }
 .ops-assistant-text > * + * { margin-top: 8px; }
 .ops-assistant-text h2, .ops-assistant-text h3, .ops-assistant-text h4,

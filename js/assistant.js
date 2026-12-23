@@ -520,13 +520,60 @@
     setMode('rag');
   }
 
+  const bubbleText = new WeakMap();
+
+  function setBubbleText(body, text) {
+    bubbleText.set(body, String(text ?? ''));
+    renderRichText(body, text);
+  }
+
+  async function writeClipboard(text) {
+    try {
+      if (window.navigator?.clipboard?.writeText) {
+        await window.navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch { /* use the selection fallback below */ }
+    const area = el('textarea');
+    try {
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.left = '-9999px';
+      area.style.top = '0';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      return Boolean(document.execCommand?.('copy'));
+    } catch {
+      return false;
+    } finally {
+      area.remove();
+    }
+  }
+
   function bubble(role, text) {
     empty?.remove();
     const row = el('div', '', null, 'ops-assistant-message ' + role);
     const box = el('div', '', null, 'ops-assistant-bubble');
     const body = el('div', '', null, 'ops-assistant-text');
-    renderRichText(body, text);
-    box.appendChild(body);
+    setBubbleText(body, text);
+    const actionBar = el('div', '', null, 'ops-assistant-bubble-actions');
+    let resetTimer = null;
+    const copyBtn = button('', '复制这条消息（保留 Markdown 格式原文）', '复制', async () => {
+      const ok = await writeClipboard(bubbleText.get(body) || '');
+      copyBtn.textContent = ok ? '已复制' : '复制失败';
+      copyBtn.classList.toggle('copied', ok);
+      if (resetTimer !== null) window.clearTimeout?.(resetTimer);
+      resetTimer = window.setTimeout?.(() => {
+        copyBtn.textContent = '复制';
+        copyBtn.classList.remove('copied');
+        resetTimer = null;
+      }, 1600) ?? null;
+    }, 'ops-assistant-copy');
+    copyBtn.setAttribute('aria-live', 'polite');
+    actionBar.appendChild(copyBtn);
+    box.append(body, actionBar);
     row.appendChild(box);
     messagesEl.appendChild(row);
     messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -623,7 +670,7 @@
           const chunk = parsed.choices?.[0]?.delta?.content || '';
           if (chunk) {
             answer += chunk;
-            renderRichText(bodyEl, answer);
+            setBubbleText(bodyEl, answer);
             messagesEl.scrollTop = messagesEl.scrollHeight;
           }
         }
@@ -658,7 +705,7 @@
     }
     if (clearQueueBtn) clearQueueBtn.hidden = !pendingQueue.length;
     pendingQueue.forEach((job, index) => {
-      renderRichText(job.body, `排队中（第 ${index + 1} 位）· 前序回复完成后自动发送`);
+      setBubbleText(job.body, `排队中（第 ${index + 1} 位）· 前序回复完成后自动发送`);
     });
   }
 
@@ -706,7 +753,7 @@
     updateQueueStatus();
     const { text, mode: jobMode, model: selectedModel, box, body } = job;
     const isRag = jobMode === 'rag';
-    renderRichText(body, workingText(jobMode));
+    setBubbleText(body, workingText(jobMode));
     const question = { role: 'user', content: text };
     const clientState = collectClientState();
     try {
@@ -729,12 +776,12 @@
       } else if (isRag) {
         const data = await response.json();
         answer = data.answer;
-        renderRichText(body, answer);
+        setBubbleText(body, answer);
         showSources(box, data.sources);
       } else {
         const data = await response.json();
         answer = data.reply;
-        renderRichText(body, answer);
+        setBubbleText(body, answer);
         showProposal(box, data.actions);
       }
       if (req.signal.aborted) return;
@@ -746,7 +793,7 @@
     } catch (error) {
       if (!req.signal.aborted) {
         box.classList.add('ops-assistant-error');
-        renderRichText(body, '请求失败：' + error.message);
+        setBubbleText(body, '请求失败：' + error.message);
       }
     } finally {
       if (controller === req) {
