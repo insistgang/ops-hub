@@ -247,6 +247,9 @@ class ApiTests(unittest.TestCase):
             sent_prompt = send.call_args.args[0].data.decode()
             self.assertIn('大学英语六级', sent_prompt)
             self.assertIn('写论文', sent_prompt)
+            system_text = json.loads(send.call_args.args[0].data)['messages'][0]['content']
+            self.assertIn('【七、输出风格】', system_text)
+            self.assertNotIn('{{', system_text)
 
     def test_plan_apply_and_authenticated_overrides_lifecycle(self):
         self.assertEqual(self.req('overrides')[0], 401)

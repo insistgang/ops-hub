@@ -100,6 +100,15 @@ class AssistantWorkbenchTests(unittest.TestCase):
         self.assertIn("公开脱敏投影按隐私规则不携带原始 id", ctx)
         self.assertIn("严禁称今日考试", ctx)
 
+    def test_rag_system_prompt_template_resolves_placeholders_and_rules(self):
+        p = self.wb.build_rag_system_prompt("2026-12-24", "2026-12-24 01:05:00")
+        self.assertTrue(p.startswith("你是 OPS 助手，北京时间今天是 2026-12-24，快照最近同步时间为 2026-12-24 01:05:00。"))
+        self.assertNotIn("{{", p)
+        for section in ("【一、总原则】", "【二、页面地图与职责】", "【三、统一数据口径与红线】", "【四、回答前自检", "【五、页面专项规则】", "【六、禁止事项】", "【七、输出风格】"):
+            self.assertIn(section, p)
+        self.assertIn("回退计划（非今日已安排）", p)
+
+
     def test_context_includes_authorized_finance_summary_and_notes(self):
         ctx = self.wb.build_workbench_context(self.pub, scope="public")
         self.assertNotIn("月度财务复盘概况", ctx, "fixture 没有财务数据时不得伪造")

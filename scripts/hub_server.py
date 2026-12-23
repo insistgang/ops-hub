@@ -518,21 +518,22 @@ class Handler(BaseHTTPRequestHandler):
         context_lines = [f"[{idx}] ({s['source']}) {s['text']}" for idx, s in enumerate(sources, 1) if s["text"]]
         context = "\n".join(context_lines)
         full_ctx = ""
+        data_dir = ROOT / "data"
+        target_dir = data_dir if (data_dir / "status.json").is_file() else (data_dir / "public")
+        snapshot_time = "快照未提供"
         if assistant_workbench is not None:
-            data_dir = ROOT / "data"
-            target_dir = data_dir if (data_dir / "status.json").is_file() else (data_dir / "public")
             full_ctx = assistant_workbench.build_workbench_context(
                 target_dir,
                 overrides=self._read_local_overrides(),
                 client_state=body.get("clientState"),
                 scope="local",
             )
-
-        system_prompt = (
-            "你是 OPS 助手，拥有用户整个 OPS Hub 工作台的全量快照与检索片段。"
-            "请直接、清晰、结构化地回答用户关于工作台任意页面的问题；引用检索片段时可标编号如 [1]。"
-            "多项信息对比优先使用标准 Markdown 表格（含表头与 |---| 分隔行），代码使用反引号。"
-        )
+            snapshot_time = assistant_workbench.snapshot_sync_time(target_dir)
+            today = datetime.now(TZ).date().isoformat()
+            system_prompt = assistant_workbench.build_rag_system_prompt(today, snapshot_time)
+        else:
+            today = datetime.now(TZ).date().isoformat()
+            system_prompt = f"你是 OPS 助手，北京时间今天是 {today}，快照最近同步时间为 {snapshot_time}。仅依据资料回答。"
         user_blob = (f"# 工作台全量实时快照\n{full_ctx}\n\n" if full_ctx else "") + f"# 检索片段\n{context}\n\n问题：{query}"
         messages = [
             {"role": "system", "content": system_prompt},
@@ -576,7 +577,7 @@ class Handler(BaseHTTPRequestHandler):
             client_state=body.get("clientState"),
             scope="local",
         )
-        today = datetime.now(BEIJING).date().isoformat()
+        today = datetime.now(TZ).date().isoformat()
         sys_prompt = f"{assistant_workbench.PLAN_SYSTEM_GUIDE}\n\n北京时间今天是 {today}。\n\n# 工作台全量实时快照\n{full_ctx}"
         convo = [{"role": "system", "content": sys_prompt}] + [
             {"role": m["role"], "content": m["content"]}
@@ -605,7 +606,7 @@ class Handler(BaseHTTPRequestHandler):
         if not actions:
             return self.respond(400, json.dumps({"error": "没有可应用的有效变更"}, ensure_ascii=False).encode(),
                                 "application/json; charset=utf-8")
-        today = datetime.now(BEIJING).date().isoformat()
+        today = datetime.now(TZ).date().isoformat()
         ov_path = self._local_overrides_path()
         ov_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         updated = assistant_workbench.apply_actions_to_overrides(self._read_local_overrides(), actions, today)

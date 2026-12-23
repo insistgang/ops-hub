@@ -305,6 +305,9 @@ class AssistantLoopbackTests(unittest.TestCase):
         messages = chat.call_args.args[0]
         self.assertIn("工作台快照", messages[1]["content"])
         self.assertIn("标准 Markdown 表格", messages[0]["content"])
+        self.assertIn("【七、输出风格】", messages[0]["content"])
+        self.assertIn("快照最近同步时间", messages[0]["content"])
+        self.assertNotIn("{{", messages[0]["content"])
 
         upstream = HTTPError("https://example.invalid/v1/chat/completions", 401, "Unauthorized", None,
                              io.BytesIO(b'{"error":{"message":"secret provider detail"}}'))
