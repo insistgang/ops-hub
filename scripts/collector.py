@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.request
 from contextlib import contextmanager
 from datetime import date, datetime
 from pathlib import Path
@@ -44,6 +45,12 @@ GITOPS_FILES = [
     "data/public/knowledge.json",
     "data/public/knowledge.js",
 ]
+
+GIT_PUSH_TIMEOUT = 45
+
+_PROXY_URL_SCHEMES = ("http://", "https://", "socks5://", "socks5h://")
+_HTTPS_PROXY_ENV_KEYS = ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy")
+_HTTP_PROXY_ENV_KEYS = ("HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy")
 
 _EXAM_COUNTDOWN_PREFIX = re.compile(r"^(?:考前\s*\d+\s*天|今日考试|考期已过(?:（参考与成绩待确认）)?)[·•\s]*")
 COPILOT_APPLICATIONS = BASE_DIR.parent / "Career-Copilot" / "data" / "applications.json"
@@ -372,6 +379,63 @@ def collect_all():
     return status_snapshot
 
 
+def _proxy_url_with_valid_scheme(value):
+    if not isinstance(value, str):
+        return None
+    candidate = value.strip()
+    lowered = candidate.lower()
+    for scheme in _PROXY_URL_SCHEMES:
+        if lowered.startswith(scheme) and candidate[len(scheme):].strip():
+            return candidate
+    return None
+
+
+def _split_no_proxy_entries(value):
+    if not isinstance(value, str):
+        return []
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def build_git_push_env(base_env=None, system_proxies=None):
+    """为 git push 构造环境：继承系统代理且不覆盖显式代理配置。"""
+    env = dict(os.environ if base_env is None else base_env)
+    if system_proxies is None:
+        try:
+            system_proxies = urllib.request.getproxies()
+        except Exception:
+            system_proxies = {}
+    if not isinstance(system_proxies, dict):
+        system_proxies = {}
+
+    https_proxy = _proxy_url_with_valid_scheme(system_proxies.get("https"))
+    if https_proxy and not any(key in env for key in _HTTPS_PROXY_ENV_KEYS):
+        env["HTTPS_PROXY"] = https_proxy
+
+    http_proxy = _proxy_url_with_valid_scheme(system_proxies.get("http"))
+    if http_proxy and not any(key in env for key in _HTTP_PROXY_ENV_KEYS):
+        env["HTTP_PROXY"] = http_proxy
+
+    no_proxy_items = _split_no_proxy_entries(system_proxies.get("no"))
+    if no_proxy_items:
+        merged = []
+        seen = set()
+        for item in (
+            _split_no_proxy_entries(env.get("NO_PROXY"))
+            + _split_no_proxy_entries(env.get("no_proxy"))
+            + no_proxy_items
+        ):
+            if item not in seen:
+                seen.add(item)
+                merged.append(item)
+        if merged:
+            joined = ",".join(merged)
+            env["NO_PROXY"] = joined
+            if "no_proxy" in env:
+                env["no_proxy"] = joined
+
+    return env
+
+
 def gitops_push():
     """提交托管的公开脱敏产物并推送到 origin/main。
 
@@ -447,7 +511,8 @@ def gitops_push():
         print("📡 正在推送到 GitHub 远端...")
         push_res = subprocess.run(
             ["git", "-C", str(BASE_DIR), "push", "origin", "main"],
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=15,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            env=build_git_push_env(), timeout=GIT_PUSH_TIMEOUT,
         )
         if push_res.returncode == 0:
             print("🎉 成功推送到 GitHub 远端！GitHub Pages 即将刷新。")
@@ -455,7 +520,7 @@ def gitops_push():
         print(f"⚠️ Git 推送失败（本地已提交，网络恢复后可再次同步）: {push_res.stderr.strip()}")
         return False
     except subprocess.TimeoutExpired:
-        print("⚠️ Git 推送超时（15s），本地已提交，网络恢复后可再次同步。")
+        print(f"⚠️ Git 推送超时（{GIT_PUSH_TIMEOUT}s），本地已提交，网络恢复后可再次同步。")
         return False
     except Exception as exc:
         print(f"❌ GitOps 流水线失败: {exc}")
