@@ -57,8 +57,11 @@ echo "LINK $LIVE_TARGET"
 ls -1t /root/financial_data.json.before-*.bak 2>/dev/null | tail -n +6 | xargs -r rm -f
 if [ -d "$ROOT" ]; then
   LIVE_REL_DIR=$(dirname "$(dirname "$LIVE_TARGET")")
+  SITE_ROOT=$(dirname "$(dirname "$LIVE")")
+  SITE_REL_DIR=$(readlink -f "$SITE_ROOT" 2>/dev/null || true)
   ls -1dt "$ROOT"/release-* 2>/dev/null | tail -n +11 | while read -r old; do
     [ "$old" = "$LIVE_REL_DIR" ] && continue
+    [ "$old" = "$SITE_REL_DIR" ] && continue
     [ "$old" = "$DIR" ] && continue
     rm -rf "$old"
     echo "PRUNED_FINANCE $(basename "$old")"
