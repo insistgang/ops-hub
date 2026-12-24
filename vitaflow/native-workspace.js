@@ -36,8 +36,8 @@ var define = undefined;
   if (realWindow.OpsVitaFlowNative) return;
   const nativeRoot = realDocument.getElementById('vitaflow-native');
   if (!nativeRoot) return;
-  const nativeBody = "<div class=\"container\" id=\"mainPage\">\n        <a class=\"skip-link\" href=\"#dailyPlan\">跳到日程与待办</a>\n        <header class=\"app-header\">\n            <div>\n                <p class=\"app-kicker\">YOUR PERSONAL ENERGY SPACE</p>\n                <h1>VitaFlow <span>维拓流</span></h1>\n                <p class=\"app-description\">照顾好自己的精力，把时间留给重要的事。</p>\n            </div>\n            <nav class=\"section-nav\" aria-label=\"主页快捷导航\">\n                <a href=\"#energyOverview\">精力概览</a>\n                <a href=\"#dailyPlan\">日程待办</a>\n                <a href=\"#energyTrends\">状态趋势</a>\n                <a href=\"#creativeSpace\">创作与学习</a>\n            </nav>\n        </header>\n        <div class=\"user-profile\">\n            <details class=\"profile-details\">\n                <summary>使用说明 <span>查看记录方式</span></summary>\n            <div class=\"user-name\">VitaFlow · 精力记录</div>\n            <p class=\"user-intro\">用于记录体能、情感、思维与意志账户的每日状态。首次使用从空白记录开始；评分、趋势和分析只基于已保存的记录。</p>\n            <div class=\"tags\">\n                <span class=\"tag\">🏃 体能记录</span>\n                <span class=\"tag\">❤️ 情感回顾</span>\n                <span class=\"tag\">🧠 思维状态</span>\n                <span class=\"tag\">🌟 意志复盘</span>\n                <span class=\"tag\">📊 按记录汇总</span>\n            </div>\n\n            </details>\n        </div>\n\n        <div class=\"section-heading\" id=\"energyOverview\"><h2>四账户精力</h2><p>点击账户，记录与回看自己的状态。</p></div>\n        <div class=\"accounts-grid\">\n            <button type=\"button\" class=\"account-card\" onclick=\"openDetail('physical')\">\n                <span class=\"account-icon\">🏃</span>\n                <span class=\"account-title\">体能账户</span>\n                <span class=\"account-score\" id=\"physicalScore\">—</span>\n                <span class=\"trend-badge\">按记录计算</span>\n            </button>\n            <button type=\"button\" class=\"account-card\" onclick=\"openDetail('emotional')\">\n                <span class=\"account-icon\">❤️</span>\n                <span class=\"account-title\">情感账户</span>\n                <span class=\"account-score\" id=\"emotionalScore\">—</span>\n                <span class=\"trend-badge\">按记录计算</span>\n            </button>\n            <button type=\"button\" class=\"account-card\" onclick=\"openDetail('focus')\">\n                <span class=\"account-icon\">🎯</span>\n                <span class=\"account-title\">思维账户</span>\n                <span class=\"account-score\" id=\"focusScore\">—</span>\n                <span class=\"trend-badge\">按记录计算</span>\n            </button>\n            <button type=\"button\" class=\"account-card\" onclick=\"openDetail('meaning')\">\n                <span class=\"account-icon\">🌟</span>\n                <span class=\"account-title\">意志账户</span>\n                <span class=\"account-score\" id=\"meaningScore\">—</span>\n                <span class=\"trend-badge\">按记录计算</span>\n            </button>\n        </div>\n\n        <div class=\"section-heading\" id=\"dailyPlan\" tabindex=\"-1\"><h2>日程与待办</h2><p>选一个日期，安排当天的行动。</p></div>\n        <div class=\"row-split\">\n            <div class=\"calendar-panel\">\n                <div class=\"month-nav\">\n                    <button class=\"month-btn\" onclick=\"changeMonth(-1)\"><i class=\"fas fa-chevron-left\"></i> 上月</button>\n                    <span class=\"current-month\" id=\"currentMonth\">2026年4月</span>\n                    <button class=\"month-btn\" onclick=\"changeMonth(1)\">下月 <i class=\"fas fa-chevron-right\"></i></button>\n                </div>\n                <div class=\"weekdays\"><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>\n                <div class=\"calendar-grid\" id=\"calendar\"></div>\n            </div>\n\n            <div class=\"todo-panel\">\n                <h3 class=\"panel-title\"><i class=\"fas fa-tasks\"></i> 今日待办</h3>\n                <div class=\"todo-input-area\">\n                    <div class=\"account-add-btns\">\n                        <button class=\"account-add-btn active\" data-account=\"physical\" onclick=\"selectAddAccount('physical')\">🏃 体能</button>\n                        <button class=\"account-add-btn\" data-account=\"emotional\" onclick=\"selectAddAccount('emotional')\">❤️ 情感</button>\n                        <button class=\"account-add-btn\" data-account=\"focus\" onclick=\"selectAddAccount('focus')\">🧠 思维</button>\n                        <button class=\"account-add-btn\" data-account=\"meaning\" onclick=\"selectAddAccount('meaning')\">🔥 意志</button>\n                    </div>\n                    <div class=\"todo-input-group\">\n                        <input type=\"text\" id=\"todoInput\" aria-label=\"待办内容\" placeholder=\"输入今日待办...\">\n                        <select class=\"happy-select\" id=\"happySelect\" aria-label=\"这项待办的幸福感评分\">\n                            <option value=\"1\">😣</option><option value=\"3\">😕</option><option value=\"5\">😐</option>\n                            <option value=\"7\" selected>😊</option><option value=\"9\">😄</option><option value=\"10\">🤩</option>\n                        </select>\n                        <button class=\"add-btn\" onclick=\"addTodo()\">添加</button>\n                    </div>\n                </div>\n                <div class=\"todo-list\" id=\"todoList\"></div>\n            </div>\n        </div>\n\n        <div class=\"stats-grid\">\n            <button type=\"button\" class=\"stat-card\" onclick=\"openDetail('streak')\">\n                <span class=\"stat-value\" id=\"streakDays\">0</span>\n                <span class=\"stat-label\">🔥 连续打卡</span>\n            </button>\n            <button type=\"button\" class=\"stat-card\" onclick=\"openDetail('tasks')\">\n                <span class=\"stat-value\" id=\"completedTasks\">0</span>\n                <span class=\"stat-label\">✅ 累计完成</span>\n            </button>\n            <button type=\"button\" class=\"stat-card\" onclick=\"openDetail('avg')\">\n                <span class=\"stat-value\" id=\"avgScore\">—</span>\n                <span class=\"stat-label\">📊 平均得分</span>\n            </button>\n        </div>\n\n        <div style=\"margin-top: 28px;\">\n            <h3 class=\"panel-title\"><i class=\"fas fa-list-check\"></i> 📋 待办事项看板</h3>\n            <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: 1fr 1fr; gap: 20px;\">\n                <div style=\"background: rgba(255, 250, 252, 0.9); border-radius: 24px; padding: 20px; border: 1px solid #ffe2f0; max-height: 350px;\">\n                    <div style=\"display: flex; align-items: center; gap: 10px; margin-bottom: 16px;\">\n                        <span style=\"font-size: 1.3rem;\">📝</span>\n                        <h4 style=\"font-size: 1.1rem; font-weight: 700; color: #6a4a7a;\">未完成</h4>\n                        <span style=\"margin-left: auto; background: rgba(232, 138, 76, 0.2); padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; color: #e88a4c;\" id=\"todoPendingCount\">0</span>\n                    </div>\n                    <div id=\"todoKanbanPending\" style=\"max-height: 260px; overflow-y: auto; padding-right: 8px;\"></div>\n                </div>\n                <div style=\"background: rgba(250, 255, 252, 0.9); border-radius: 24px; padding: 20px; border: 1px solid #d4f5e8; max-height: 350px;\">\n                    <div style=\"display: flex; align-items: center; gap: 10px; margin-bottom: 16px;\">\n                        <span style=\"font-size: 1.3rem;\">✅</span>\n                        <h4 style=\"font-size: 1.1rem; font-weight: 700; color: #4a8a5a;\">已完成</h4>\n                        <span style=\"margin-left: auto; background: rgba(74, 222, 128, 0.2); padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; color: #22c55e;\" id=\"todoCompletedCount\">0</span>\n                    </div>\n                    <div id=\"todoKanbanCompleted\" style=\"max-height: 260px; overflow-y: auto; padding-right: 8px;\"></div>\n                </div>\n            </div>\n        </div>\n\n        <div class=\"dashboard-section\" id=\"energyTrends\" style=\"margin-top: 28px;\">\n            <h3 class=\"panel-title\"><i class=\"fas fa-chart-line\"></i> 精力趋势分析</h3>\n            <div style=\"display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;\">\n                <span style=\"font-size: 0.9rem; color: #8b7a7a;\">选择时间区间：</span>\n                <input type=\"date\" id=\"trendStartDate\" aria-label=\"趋势开始日期\" min=\"2026-01-01\" max=\"2030-12-31\">\n                <span style=\"color: #8b5e9e;\">至</span>\n                <input type=\"date\" id=\"trendEndDate\" aria-label=\"趋势结束日期\" min=\"2026-01-01\" max=\"2030-12-31\">\n                <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #8b5e9e, #6a4a7a);\" onclick=\"renderAllTrendCharts()\">📊 更新所有图表</button>\n            </div>\n            <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;\">\n                <div style=\"background: rgba(255, 250, 252, 0.9); border-radius: 20px; padding: 16px; border: 1px solid #ffe2f0;\">\n                    <h4 style=\"color: #e88a4c; font-size: 0.9rem; margin-bottom: 8px;\">🏃 体能得分趋势</h4>\n                    <div style=\"height: 140px; position: relative;\"><canvas id=\"physicalTrendChart\"></canvas><div id=\"physicalTrendChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: #8b7a7a;\">待记录评分后展示趋势</div></div>\n                </div>\n                <div style=\"background: rgba(255, 250, 252, 0.9); border-radius: 20px; padding: 16px; border: 1px solid #ffe2f0;\">\n                    <h4 style=\"color: #c4679c; font-size: 0.9rem; margin-bottom: 8px;\">❤️ 情感得分趋势</h4>\n                    <div style=\"height: 140px; position: relative;\"><canvas id=\"emotionalTrendChart\"></canvas><div id=\"emotionalTrendChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: #8b7a7a;\">待记录评分后展示趋势</div></div>\n                </div>\n                <div style=\"background: rgba(255, 250, 252, 0.9); border-radius: 20px; padding: 16px; border: 1px solid #ffe2f0;\">\n                    <h4 style=\"color: #8b5e9e; font-size: 0.9rem; margin-bottom: 8px;\">🧠 思维得分趋势</h4>\n                    <div style=\"height: 140px; position: relative;\"><canvas id=\"focusTrendChart\"></canvas><div id=\"focusTrendChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: #8b7a7a;\">待记录评分后展示趋势</div></div>\n                </div>\n                <div style=\"background: rgba(255, 250, 252, 0.9); border-radius: 20px; padding: 16px; border: 1px solid #ffe2f0;\">\n                    <h4 style=\"color: #a78bfa; font-size: 0.9rem; margin-bottom: 8px;\">🔥 意志得分趋势</h4>\n                    <div style=\"height: 140px; position: relative;\"><canvas id=\"meaningTrendChart\"></canvas><div id=\"meaningTrendChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: #8b7a7a;\">待记录评分后展示趋势</div></div>\n                </div>\n            </div>\n        </div>\n\n        <div style=\"margin-top: 28px;\">\n            <h3 class=\"panel-title\"><i class=\"fas fa-smile\"></i> 情感标记看板</h3>\n            <div class=\"emotion-layout\">\n                <div style=\"flex: 1; background: rgba(255, 250, 252, 0.9); border-radius: 24px; padding: 20px; border: 1px solid #ffe2f0;\">\n                    <div style=\"display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;\">\n                        <select id=\"emotionYear\" aria-label=\"情感看板年份\" onchange=\"renderEmotionBoard()\">\n                            <option value=\"2026\">2026年</option>\n                            <option value=\"2027\">2027年</option>\n                            <option value=\"2028\">2028年</option>\n                            <option value=\"2029\">2029年</option>\n                            <option value=\"2030\">2030年</option>\n                        </select>\n                        <select id=\"emotionMonth\" aria-label=\"情感看板月份\" onchange=\"renderEmotionBoard()\">\n                            <option value=\"0\">1月</option><option value=\"1\">2月</option><option value=\"2\">3月</option><option value=\"3\">4月</option>\n                            <option value=\"4\">5月</option><option value=\"5\">6月</option><option value=\"6\">7月</option><option value=\"7\">8月</option>\n                            <option value=\"8\">9月</option><option value=\"9\">10月</option><option value=\"10\">11月</option><option value=\"11\">12月</option>\n                        </select>\n                    </div>\n                    <div style=\"display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;\" id=\"emotionBoard\"></div>\n                </div>\n                <div style=\"flex: 1; background: rgba(255, 250, 252, 0.9); border-radius: 24px; padding: 20px; border: 1px solid #ffe2f0;\">\n                    <h4 style=\"color: #c4679c; font-size: 1rem; margin-bottom: 16px;\">📝 情绪波动记录</h4>\n                    <div style=\"margin-bottom: 16px;\">\n                        <label style=\"font-size: 0.9rem; color: #6a4a5a; margin-bottom: 8px; display: block;\">关联时间（可选）</label>\n                        <div style=\"display: flex; gap: 12px; flex-wrap: wrap;\">\n                            <input type=\"date\" id=\"emotionStartDate\" aria-label=\"情绪记录开始日期\" min=\"2026-01-01\" max=\"2030-12-31\" style=\"flex: 1; min-width: 120px;\">\n                            <span style=\"color: #8b5e9e; align-self: center;\">至</span>\n                            <input type=\"date\" id=\"emotionEndDate\" aria-label=\"情绪记录结束日期\" min=\"2026-01-01\" max=\"2030-12-31\" style=\"flex: 1; min-width: 120px;\">\n                        </div>\n                    </div>\n                    <div style=\"margin-bottom: 16px;\">\n                        <label style=\"font-size: 0.9rem; color: #6a4a5a; margin-bottom: 8px; display: block;\">记录情绪波动原因</label>\n                        <textarea id=\"emotionNotes\" aria-label=\"情绪波动原因\" style=\"width: 100%; background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(200, 160, 200, 0.3); border-radius: 16px; padding: 14px; color: #3a2a47; font-size: 0.95rem; min-height: 200px; resize: vertical; outline: none;\" placeholder=\"记录情绪波动的原因...&#10;&#10;例如：&#10;- 本周工作压力较大，周三情绪低落&#10;- 周五和朋友聚会，心情很好&#10;- 周末休息充足，精力充沛&#10;- 学习了新技能，感觉很有成就感&#10;- 和家人通话，感受到温暖与支持\"></textarea>\n                    </div>\n                    <div style=\"display: flex; justify-content: flex-end; margin-bottom: 20px;\">\n                        <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #c4679c, #9c5a8e);\" onclick=\"saveEmotionNotes()\">💾 保存记录</button>\n                    </div>\n                    <div style=\"border-top: 1px solid rgba(200, 160, 200, 0.3); padding-top: 16px;\">\n                        <h5 style=\"color: #8b7a7a; font-size: 0.9rem; margin-bottom: 12px;\">📋 历史记录</h5>\n                        <div id=\"emotionNotesList\" style=\"max-height: 200px; overflow-y: auto;\"></div>\n                    </div>\n                </div>\n            </div>\n        </div>\n\n        <div class=\"goal-section\">\n            <div class=\"calendar-panel\">\n                <h3 class=\"panel-title\"><i class=\"fas fa-rocket\"></i> 目标拆解</h3>\n                <div class=\"goal-input-area\">\n                    <input type=\"text\" id=\"goalInput\" aria-label=\"中长期目标\" placeholder=\"输入希望推进的目标（例如：完成一个项目）...\">\n                    <button class=\"add-btn\" onclick=\"generateGoalSuggestions()\">🎯 AI拆解</button>\n                </div>\n                <div id=\"goalSuggestions\" class=\"goal-suggestions\" style=\"display: none;\"></div>\n            </div>\n        </div>\n\n        <div class=\"media-section\" id=\"creativeSpace\">\n            <h3 class=\"panel-title\"><i class=\"fas fa-pen-fancy\"></i> 自媒体运营中心</h3>\n            <div class=\"media-grid\">\n                <button type=\"button\" class=\"media-card\" onclick=\"openMediaDetail('writing')\">\n                    <span class=\"media-icon\">✍️</span>\n                    <span class=\"media-title\">小小号写作中</span>\n                    <span class=\"media-count\" id=\"writingCount\">0 个文档</span>\n                </button>\n                <button type=\"button\" class=\"media-card\" onclick=\"openMediaDetail('lazyy')\">\n                    <span class=\"media-icon\">😴</span>\n                    <span class=\"media-title\">OMG摆烂运营中</span>\n                    <span class=\"media-count\" id=\"lazyyCount\">0 个想法</span>\n                </button>\n                <button type=\"button\" class=\"media-card\" onclick=\"openMediaDetail('ads')\">\n                    <span class=\"media-icon\">💰</span>\n                    <span class=\"media-title\">接广告赚钱钱钱</span>\n                    <span class=\"media-count\" id=\"adsCount\">0 个记录</span>\n                </button>\n                <button type=\"button\" class=\"media-card\" onclick=\"openMediaDetail('ideas')\">\n                    <span class=\"media-icon\">💡</span>\n                    <span class=\"media-title\">新的想法和探索</span>\n                    <span class=\"media-count\" id=\"ideasCount\">0 个灵感</span>\n                </button>\n            </div>\n        </div>\n\n        <!-- 自媒体运营日历模块 -->\n        <div class=\"media-section\" style=\"margin-top: 28px;\">\n            <h3 class=\"panel-title\"><i class=\"fas fa-calendar-alt\"></i> 📅 自媒体运营日历</h3>\n            <div style=\"display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center;\">\n                <span style=\"font-size: 0.9rem; color: #8b7a7a;\">选择时间区间：</span>\n                <input type=\"date\" id=\"mediaCalendarStartDate\" aria-label=\"运营日历开始日期\" onchange=\"renderMediaCalendar()\">\n                <span style=\"color: #8b5e9e;\">至</span>\n                <input type=\"date\" id=\"mediaCalendarEndDate\" aria-label=\"运营日历结束日期\" onchange=\"renderMediaCalendar()\">\n                <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #c4679c, #8b5e9e);\" onclick=\"renderMediaCalendar()\">📊 更新日历</button>\n                <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #667eea, #764ba2);\" onclick=\"renderMediaCalendarStats()\">📈 查看统计</button>\n            </div>\n            <div id=\"mediaCalendarContainer\" style=\"background: rgba(255, 250, 252, 0.9); border-radius: 24px; padding: 20px; border: 1px solid rgba(200, 160, 200, 0.3); overflow-x: auto;\">\n                <div id=\"mediaCalendarTable\"></div>\n            </div>\n            <div id=\"mediaCalendarStatsContainer\" style=\"margin-top: 20px; display: none;\">\n                <div style=\"background: rgba(255, 250, 252, 0.9); border-radius: 24px; padding: 20px; border: 1px solid rgba(200, 160, 200, 0.3);\">\n                    <h4 style=\"color: #6a4a5a; font-size: 1rem; margin-bottom: 16px;\">📊 更新数量统计</h4>\n                    <div style=\"height: 200px;\"><canvas id=\"mediaCalendarStatsChart\"></canvas></div>\n                    <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 16px;\">\n                        <div style=\"text-align: center; padding: 12px; background: rgba(255, 179, 71, 0.1); border-radius: 12px;\">\n                            <div style=\"font-size: 0.8rem; color: #8b7a7a;\">抖音</div>\n                            <div style=\"font-size: 1.5rem; font-weight: 700; color: #ffb347;\" id=\"mediaStatsDouyin\">0</div>\n                        </div>\n                        <div style=\"text-align: center; padding: 12px; background: rgba(196, 103, 156, 0.1); border-radius: 12px;\">\n                            <div style=\"font-size: 0.8rem; color: #8b7a7a;\">网易</div>\n                            <div style=\"font-size: 1.5rem; font-weight: 700; color: #c4679c;\" id=\"mediaStatsWangyi\">0</div>\n                        </div>\n                        <div style=\"text-align: center; padding: 12px; background: rgba(139, 94, 158, 0.1); border-radius: 12px;\">\n                            <div style=\"font-size: 0.8rem; color: #8b7a7a;\">大号</div>\n                            <div style=\"font-size: 1.5rem; font-weight: 700; color: #8b5e9e;\" id=\"mediaStatsDahao\">0</div>\n                        </div>\n                        <div style=\"text-align: center; padding: 12px; background: rgba(167, 139, 250, 0.1); border-radius: 12px;\">\n                            <div style=\"font-size: 0.8rem; color: #8b7a7a;\">小号</div>\n                            <div style=\"font-size: 1.5rem; font-weight: 700; color: #a78bfa;\" id=\"mediaStatsXiaohao\">0</div>\n                        </div>\n                        <div style=\"text-align: center; padding: 12px; background: rgba(232, 138, 76, 0.1); border-radius: 12px;\">\n                            <div style=\"font-size: 0.8rem; color: #8b7a7a;\">小小号</div>\n                            <div style=\"font-size: 1.5rem; font-weight: 700; color: #e88a4c;\" id=\"mediaStatsXiaoxiaohao\">0</div>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </div>\n\n        <div class=\"media-section\">\n            <h3 class=\"panel-title\"><i class=\"fas fa-graduation-cap\"></i> 我学学学</h3>\n            <div class=\"media-grid\">\n                <button type=\"button\" class=\"media-card\" onclick=\"openIdeasTab('analysis')\">\n                    <span class=\"media-icon\">🎯</span>\n                    <span class=\"media-title\">对标分析</span>\n                    <span class=\"media-count\" id=\"benchmarkCount\">0 个笔记</span>\n                </button>\n                <button type=\"button\" class=\"media-card\" onclick=\"openIdeasTab('ip')\">\n                    <span class=\"media-icon\">💼</span>\n                    <span class=\"media-title\">IP商业分析</span>\n                    <span class=\"media-count\" id=\"businessCount\">0 个笔记</span>\n                </button>\n                <button type=\"button\" class=\"media-card\" onclick=\"openIdeasTab('skills')\">\n                    <span class=\"media-icon\">🎨</span>\n                    <span class=\"media-title\">新技能学习</span>\n                    <span class=\"media-count\" id=\"skillsCount\">0 个笔记</span>\n                </button>\n                <button type=\"button\" class=\"media-card\" onclick=\"openDeepSeekDetail()\">\n                    <span class=\"media-icon\">🤖</span>\n                    <span class=\"media-title\">聊点什么呢</span>\n                    <span class=\"media-count\" id=\"deepseekCount\">0 个文档</span>\n                </button>\n            </div>\n        </div>\n\n        <div class=\"media-section\">\n            <h3 class=\"panel-title\"><i class=\"fas fa-book-open\"></i> 文学创作类中心</h3>\n            <div class=\"media-grid\">\n                <button type=\"button\" class=\"media-card\" onclick=\"openLiteratureDetail()\">\n                    <span class=\"media-icon\">📚</span>\n                    <span class=\"media-title\">创作灵感库</span>\n                    <span class=\"media-count\" id=\"literatureCount\">0 个文档</span>\n                </button>\n                <button type=\"button\" class=\"media-card\" onclick=\"openNovelOutlineDetail()\">\n                    <span class=\"media-icon\">🗺️</span>\n                    <span class=\"media-title\">小说大纲</span>\n                    <span class=\"media-count\" id=\"novelOutlineCount\">0 个大纲</span>\n                </button>\n                <button type=\"button\" class=\"media-card\" onclick=\"openReadingNoteDetail()\">\n                    <span class=\"media-icon\">📖</span>\n                    <span class=\"media-title\">读书笔记</span>\n                    <span class=\"media-count\" id=\"readingNoteCount\">0 个笔记</span>\n                </button>\n                <button type=\"button\" class=\"media-card\" onclick=\"openFilmDetail()\">\n                    <span class=\"media-icon\">🎬</span>\n                    <span class=\"media-title\">电影鉴赏</span>\n                    <span class=\"media-count\" id=\"filmCount\">0 个笔记</span>\n                </button>\n            </div>\n        </div>\n\n        <div class=\"calendar-panel\" style=\"margin-top: 28px;\">\n            <h3 class=\"panel-title\"><i class=\"fas fa-clock\"></i> 番茄钟专注记录</h3>\n            <div id=\"pomodoroTimer\" style=\"text-align: center; margin-bottom: 16px; padding: 20px; background: linear-gradient(135deg, rgba(139, 94, 158, 0.1), rgba(106, 74, 122, 0.1)); border-radius: 20px; display: none;\">\n                <div id=\"timerDisplay\" style=\"font-size: 3rem; font-weight: 700; color: #8b5e9e; font-family: monospace;\">25:00</div>\n                <div id=\"timerStatus\" style=\"font-size: 1rem; color: #8b7a7a; margin-top: 8px;\">专注中...</div>\n            </div>\n            <div class=\"pomodoros-grid\" id=\"pomodoroGrid\"></div>\n            <div style=\"display: flex; gap: 12px; flex-wrap: wrap;\">\n                <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #8b5e9e, #6a4a7a);\" onclick=\"startPomodoro()\" id=\"startPomodoroBtn\">🍅 开始专注 (25分钟)</button>\n                <button class=\"add-btn\" style=\"background: rgba(200, 100, 100, 0.3); display: none;\" onclick=\"stopPomodoro()\" id=\"stopPomodoroBtn\">⏹ 停止</button>\n                <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #74ebd5, #9face6);\" onclick=\"openDetail('pomodoro')\">📊 查看详细记录</button>\n            </div>\n        </div>\n\n        <div class=\"calendar-panel\" style=\"margin-top: 28px;\">\n            <h3 class=\"panel-title\"><i class=\"fas fa-sync-alt\"></i> 每周复盘</h3>\n            <div class=\"goal-input-area\">\n                <input type=\"date\" id=\"reviewStartDate\" aria-label=\"复盘开始日期\">\n                <span style=\"color: #8b5e9e; font-weight: 600;\">至</span>\n                <input type=\"date\" id=\"reviewEndDate\" aria-label=\"复盘结束日期\">\n                <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #667eea, #764ba2);\" onclick=\"addWeeklyReview()\">+ 添加复盘周</button>\n            </div>\n            <div id=\"reviewList\"></div>\n        </div>\n            <!-- 数据备份 / 迁移 / 自动保存 工具栏 -->\n            <details class=\"data-tools\">\n                <summary>\n                    <span>备份与恢复 <span class=\"summary-hint\">导入、导出与保存</span></span>\n                    <span id=\"saveStatus\" role=\"status\" aria-live=\"polite\">就绪</span>\n                </summary>\n                <div class=\"backup-actions\">\n                    <button id=\"exportHtmlBtn\" onclick=\"exportHtmlWithData()\" style=\"background: linear-gradient(135deg, #c4679c, #8b5e9e); color: white; border: none; border-radius: 22px; padding: 10px 18px; font-weight: 600; font-size: 0.88rem; cursor: pointer; box-shadow: 0 4px 12px rgba(196, 103, 156, 0.25);\">\n                        📤 导出当前 HTML（含数据）\n                    </button>\n                    <button id=\"saveFileBtn\" onclick=\"saveToOriginalFile()\" style=\"background: linear-gradient(135deg, #a78bfa, #8b5cf6); color: white; border: none; border-radius: 22px; padding: 10px 18px; font-weight: 600; font-size: 0.88rem; cursor: pointer; box-shadow: 0 4px 12px rgba(167, 139, 250, 0.25);\">\n                        💾 直接保存到原文件\n                    </button>\n                    <button id=\"exportJsonBtn\" onclick=\"exportJsonFile()\" style=\"background: linear-gradient(135deg, #74ebd5, #9face6); color: white; border: none; border-radius: 22px; padding: 10px 18px; font-weight: 600; font-size: 0.88rem; cursor: pointer; box-shadow: 0 4px 12px rgba(116, 235, 213, 0.25);\">\n                        📤 导出 JSON\n                    </button>\n                    <button id=\"saveJsonBtn\" onclick=\"saveToJsonFile()\" style=\"background: linear-gradient(135deg, #22c55e, #14b8a6); color: white; border: none; border-radius: 22px; padding: 10px 18px; font-weight: 600; font-size: 0.88rem; cursor: pointer; box-shadow: 0 4px 12px rgba(34, 197, 94, 0.25);\">\n                        💾 保存到 JSON\n                    </button>\n                    <button onclick=\"importFromHtmlFile()\" style=\"background: rgba(255, 255, 255, 0.85); color: #8b5e9e; border: 1.5px solid #bc8fcf; border-radius: 22px; padding: 10px 18px; font-weight: 600; font-size: 0.88rem; cursor: pointer;\">\n                        📥 从 HTML 导入数据\n                    </button>\n                    <button onclick=\"importFromJsonFile()\" style=\"background: rgba(255, 255, 255, 0.85); color: #0f766e; border: 1.5px solid #5eead4; border-radius: 22px; padding: 10px 18px; font-weight: 600; font-size: 0.88rem; cursor: pointer;\">\n                        📥 从 JSON 导入\n                    </button>\n                    <button id=\"autoSaveToggle\" onclick=\"toggleAutoSave()\" style=\"background: rgba(255, 255, 255, 0.85); color: #8b5e9e; border: 1.5px solid #bc8fcf; border-radius: 22px; padding: 10px 18px; font-weight: 600; font-size: 0.88rem; cursor: pointer;\">\n                        ⏰ 自动保存: 开\n                    </button>\n                </div>\n                <div class=\"backup-help\">\n                    💡 <strong>导出 HTML</strong> = 打包当前所有数据到一个新 HTML 文件，可换电脑继续用；<br>\n                    💡 <strong>保存到 JSON</strong> = 把网页里的最新记录写进 my-schedule.json，方便手机/电脑/平板互相导入；<br>\n                    💡 <strong>直接保存</strong> = 首次会选一次原文件，之后覆盖保存（仅 Edge/Chrome 支持）；<br>\n                    💡 <strong>从 HTML/JSON 导入</strong> = 完整恢复其他设备的备份，会替换当前 VitaFlow 数据。\n                </div>\n            </details>\n    </div>\n\n    <!-- 体能账户详情页 -->\n    <div class=\"detail-page\" id=\"physicalPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">🏃</div>\n            <h2 class=\"detail-title physical-theme\">体能账户</h2>\n            <div class=\"progress-ring\">\n                <svg viewBox=\"0 0 100 100\">\n                    <circle class=\"bg\" cx=\"50\" cy=\"50\" r=\"42\"/>\n                    <circle class=\"fg\" cx=\"50\" cy=\"50\" r=\"42\" stroke=\"#e88a4c\" stroke-dasharray=\"264\" stroke-dashoffset=\"264\" opacity=\"0.25\"/>\n                </svg>\n                <div class=\"center\"><div class=\"number physical-theme\" id=\"physicalProgress\">—</div><div class=\"label\">当前能量</div></div>\n            </div>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchTab('physical', 'theory')\">📚 理论</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('physical', 'trend')\">📈 趋势</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('physical', 'record')\">✍️ 记录</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('physical', 'guide')\">💡 引导</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('physical', 'history')\">📝 历史</button>\n        </div>\n        <div id=\"physical-theory\" class=\"tab-content active\">\n            <div class=\"theory-card\">\n                <div class=\"theory-title\"><i class=\"fas fa-book\"></i> Loehr 精力金字塔</div>\n                <div class=\"theory-text\">体能是精力管理的基础。根据吉姆·洛尔的精力管理理论，体能包括身体能量，通过规律的运动、充足的睡眠和均衡的饮食来维持。体能账户的核心是：精力不是消耗品，而是可以通过锻炼不断积累和恢复的资源。</div>\n            </div>\n        </div>\n        <div id=\"physical-trend\" class=\"tab-content\"><div class=\"chart-container\" style=\"position: relative;\"><canvas id=\"physicalChart\"></canvas><div id=\"physicalChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: #8b7a7a;\">待记录评分后展示趋势</div></div></div>\n        <div id=\"physical-record\" class=\"tab-content\">\n            <div class=\"record-form\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">今日得分 (0-100)</label>\n                    <input type=\"range\" class=\"form-range\" id=\"physicalScoreInput\" min=\"0\" max=\"100\" oninput=\"updateScorePreview('physical', this.value)\">\n                    <div style=\"text-align: center; font-size: 1.5rem; font-weight: 700; color: #e88a4c; margin-top: 8px;\" id=\"physicalPreview\">待记录</div>\n                </div>\n                <div class=\"form-group\">\n                    <label class=\"form-label\">日期</label>\n                    <input type=\"date\" class=\"form-input\" id=\"physicalDateInput\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #e88a4c, #d470a0);\" onclick=\"saveRecord('physical')\">保存记录</button>\n            </div>\n        </div>\n        <div id=\"physical-guide\" class=\"tab-content\">\n            <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;\">\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(232, 138, 76, 0.1), rgba(212, 112, 160, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-wind\"></i> 呼吸训练</div>\n                    <div style=\"text-align: center; padding: 20px;\">\n                        <div id=\"breathCircle\" style=\"width: 100px; height: 100px; border-radius: 50%; background: linear-gradient(135deg, #e88a4c, #d470a0); margin: 0 auto 16px; transition: all 3s ease-in-out;\"></div>\n                        <div id=\"breathInstruction\" style=\"font-size: 1.2rem; color: #e88a4c; font-weight: 600;\">准备开始...</div>\n                        <div id=\"breathCount\" style=\"font-size: 2rem; color: #6a4a7a; font-weight: 700; margin-top: 8px;\">0</div>\n                    </div>\n                    <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #e88a4c, #d470a0);\" onclick=\"startBreathing()\">🌬️ 开始3-6呼吸法</button>\n                </div>\n\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(74, 222, 128, 0.1), rgba(52, 211, 153, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-clock\"></i> 间歇训练计时器</div>\n                    <div style=\"text-align: center; padding: 16px;\">\n                        <div id=\"intervalTimer\" style=\"font-size: 2.5rem; font-weight: 700; color: #4ade80; font-family: monospace;\">25:00</div>\n                        <div id=\"intervalStatus\" style=\"font-size: 1rem; color: #6a4a7a; margin-top: 8px;\">准备开始</div>\n                    </div>\n                    <div style=\"display: flex; gap: 8px; margin-bottom: 12px;\">\n                        <button class=\"add-btn\" style=\"flex: 1; background: linear-gradient(135deg, #4ade80, #22c55e);\" onclick=\"startIntervalTraining()\">▶️ 开始训练</button>\n                        <button class=\"add-btn\" style=\"flex: 1; background: rgba(200, 100, 100, 0.3);\" onclick=\"stopIntervalTraining()\">⏹️ 停止</button>\n                    </div>\n                    <div style=\"font-size: 0.8rem; color: #6a4a7a; padding: 0 8px;\">\n                        <p style=\"margin-bottom: 4px;\"><strong>💡 间歇训练建议：</strong></p>\n                        <ul style=\"margin: 0; padding-left: 16px;\">\n                            <li>热身5分钟</li>\n                            <li>高强度运动30秒</li>\n                            <li>休息1分钟</li>\n                            <li>重复8-10次</li>\n                            <li>每周3-5次</li>\n                        </ul>\n                    </div>\n                </div>\n\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(139, 92, 246, 0.1)); grid-column: span 2;\">\n                    <div class=\"theory-title\"><i class=\"fas fa-utensils\"></i> 饮食记录</div>\n                    <div style=\"display: flex; gap: 16px; margin-bottom: 16px;\">\n                        <div style=\"flex: 1;\">\n                            <label class=\"form-label\" style=\"font-size: 0.9rem;\">选择日期</label>\n                            <input type=\"date\" class=\"form-input\" id=\"foodDate\" style=\"margin-bottom: 12px;\">\n                            <label class=\"form-label\" style=\"font-size: 0.9rem;\">饮水量 (ml)</label>\n                            <input type=\"number\" class=\"form-input\" id=\"waterIntake\" placeholder=\"输入饮水量\" style=\"margin-bottom: 8px;\">\n                            <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #3b82f6, #8b5cf6);\" onclick=\"saveWaterIntake()\">💧 记录饮水</button>\n                            <div style=\"margin-top: 12px; text-align: center;\">\n                                <div style=\"font-size: 2rem; font-weight: 700; color: #3b82f6;\" id=\"waterProgress\">0</div>\n                                <div style=\"font-size: 0.9rem; color: #8b7a7a;\">/ 1800ml</div>\n                            </div>\n                        </div>\n                        <div style=\"flex: 1;\">\n                            <label class=\"form-label\" style=\"font-size: 0.9rem;\">饮食分类</label>\n                            <div style=\"display: flex; flex-wrap: gap: 8px; margin-bottom: 12px;\">\n                                <button class=\"add-btn\" style=\"background: #4ade80; margin: 4px;\" onclick=\"addFood('healthy')\">🥗 健康</button>\n                                <button class=\"add-btn\" style=\"background: #fbbf24; margin: 4px;\" onclick=\"addFood('moderate')\">🍕 中等</button>\n                                <button class=\"add-btn\" style=\"background: #f87171; margin: 4px;\" onclick=\"addFood('unhealthy')\">🍟 不健康</button>\n                            </div>\n                            <div style=\"height: 120px;\">\n                                <canvas id=\"foodChart\"></canvas>\n                            </div>\n                        </div>\n                    </div>\n                    <div style=\"border-top: 1px solid rgba(139, 92, 246, 0.2); padding-top: 12px;\">\n                        <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;\">\n                            <span style=\"font-size: 0.9rem; color: #6a4a7a;\">📋 历史记录</span>\n                            <button class=\"add-btn\" style=\"background: rgba(139, 92, 246, 0.2); font-size: 0.8rem;\" onclick=\"renderFoodHistory()\">🔄 刷新</button>\n                        </div>\n                        <div id=\"foodHistoryList\" style=\"max-height: 150px; overflow-y: auto;\"></div>\n                    </div>\n                </div>\n            </div>\n        </div>\n        <div id=\"physical-history\" class=\"tab-content\">\n            <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;\">\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(139, 92, 246, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-tint\"></i> 💧 饮水记录看板</div>\n                    <div style=\"max-height: 300px; overflow-y: auto;\">\n                        <div id=\"physicalWaterBoard\"></div>\n                    </div>\n                </div>\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(74, 222, 128, 0.1), rgba(52, 211, 153, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-utensils\"></i> 🍽️ 饮食记录看板</div>\n                    <div style=\"max-height: 300px; overflow-y: auto;\">\n                        <div id=\"physicalFoodBoard\"></div>\n                    </div>\n                </div>\n            </div>\n        </div>\n    </div>\n\n    <!-- 情感账户详情页 -->\n    <div class=\"detail-page\" id=\"emotionalPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">❤️</div>\n            <h2 class=\"detail-title emotional-theme\">情感账户</h2>\n            <div class=\"progress-ring\">\n                <svg viewBox=\"0 0 100 100\">\n                    <circle class=\"bg\" cx=\"50\" cy=\"50\" r=\"42\"/>\n                    <circle class=\"fg\" cx=\"50\" cy=\"50\" r=\"42\" stroke=\"#c4679c\" stroke-dasharray=\"264\" stroke-dashoffset=\"264\" opacity=\"0.25\"/>\n                </svg>\n                <div class=\"center\"><div class=\"number emotional-theme\" id=\"emotionalProgress\">—</div><div class=\"label\">当前能量</div></div>\n            </div>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchTab('emotional', 'theory')\">📚 理论</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('emotional', 'trend')\">📈 趋势</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('emotional', 'record')\">✍️ 记录</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('emotional', 'guide')\">💡 引导</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('emotional', 'history')\">📝 历史</button>\n        </div>\n        <div id=\"emotional-theory\" class=\"tab-content active\">\n            <div class=\"theory-card\">\n                <div class=\"theory-title\"><i class=\"fas fa-book\"></i> 积极心理学拓展建构理论</div>\n                <div class=\"theory-text\">积极情绪不仅是结果，更是资源。根据弗雷德里克森的拓展建构理论，积极情绪能拓展我们的思维视野和行动资源。情感账户的核心是：通过记录和感恩，主动积累积极情绪体验。</div>\n            </div>\n        </div>\n        <div id=\"emotional-trend\" class=\"tab-content\"><div class=\"chart-container\" style=\"position: relative;\"><canvas id=\"emotionalChart\"></canvas><div id=\"emotionalChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: #8b7a7a;\">待记录评分后展示趋势</div></div></div>\n        <div id=\"emotional-record\" class=\"tab-content\">\n            <div class=\"record-form\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">今日得分 (0-100)</label>\n                    <input type=\"range\" class=\"form-range\" id=\"emotionalScoreInput\" min=\"0\" max=\"100\" oninput=\"updateScorePreview('emotional', this.value)\">\n                    <div style=\"text-align: center; font-size: 1.5rem; font-weight: 700; color: #c4679c; margin-top: 8px;\" id=\"emotionalPreview\">待记录</div>\n                </div>\n                <div class=\"form-group\">\n                    <label class=\"form-label\">日期</label>\n                    <input type=\"date\" class=\"form-input\" id=\"emotionalDateInput\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #c4679c, #9c5a8e);\" onclick=\"saveRecord('emotional')\">保存记录</button>\n            </div>\n        </div>\n        <div id=\"emotional-guide\" class=\"tab-content\">\n            <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;\">\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(196, 103, 156, 0.1), rgba(156, 90, 142, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-comment\"></i> 三明治批评法</div>\n                    <div style=\"margin-bottom: 12px;\">\n                        <label class=\"form-label\" style=\"font-size: 0.9rem;\">真诚肯定</label>\n                        <input type=\"text\" class=\"form-input\" id=\"sandwichPositive\" placeholder=\"描述优点...\">\n                    </div>\n                    <div style=\"margin-bottom: 12px;\">\n                        <label class=\"form-label\" style=\"font-size: 0.9rem;\">建设性建议</label>\n                        <input type=\"text\" class=\"form-input\" id=\"sandwichSuggestion\" placeholder=\"提出改进方向...\">\n                    </div>\n                    <div style=\"margin-bottom: 12px;\">\n                        <label class=\"form-label\" style=\"font-size: 0.9rem;\">鼓励支持</label>\n                        <input type=\"text\" class=\"form-input\" id=\"sandwichEncourage\" placeholder=\"表达信心...\">\n                    </div>\n                    <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #c4679c, #9c5a8e);\" onclick=\"saveSandwich()\">💾 保存模板</button>\n                    <div style=\"margin-top: 12px; border-top: 1px solid rgba(196, 103, 156, 0.2); padding-top: 12px;\">\n                        <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;\">\n                            <span style=\"font-size: 0.85rem; color: #6a4a7a;\">📋 历史模板</span>\n                            <button class=\"add-btn\" style=\"background: rgba(196, 103, 156, 0.2); font-size: 0.75rem;\" onclick=\"renderSandwichHistory()\">🔄 查看</button>\n                        </div>\n                        <div id=\"sandwichHistoryList\" style=\"max-height: 120px; overflow-y: auto;\"></div>\n                    </div>\n                </div>\n\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(167, 139, 250, 0.1), rgba(139, 92, 246, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-users\"></i> 社会支持图谱</div>\n                    <div style=\"margin-bottom: 12px;\">\n                        <label class=\"form-label\" style=\"font-size: 0.9rem;\">联系人姓名</label>\n                        <input type=\"text\" class=\"form-input\" id=\"supportName\" placeholder=\"输入姓名\">\n                    </div>\n                    <div style=\"margin-bottom: 12px;\">\n                        <label class=\"form-label\" style=\"font-size: 0.9rem;\">关系类型</label>\n                        <select class=\"form-input\" id=\"supportType\">\n                            <option value=\"family\">👨‍👩‍👧 亲情</option>\n                            <option value=\"friend\">👫 友情</option>\n                            <option value=\"love\">💕 爱情</option>\n                            <option value=\"work\">💼 工作</option>\n                        </select>\n                    </div>\n                    <div style=\"margin-bottom: 12px;\">\n                        <label class=\"form-label\" style=\"font-size: 0.9rem;\">亲密度 (1-10)</label>\n                        <input type=\"range\" class=\"form-range\" id=\"supportIntimacy\" min=\"1\" max=\"10\" value=\"5\">\n                        <div style=\"text-align: center; color: #8b5cf6;\">亲密度: <span id=\"intimacyValue\">5</span></div>\n                    </div>\n                    <div style=\"margin-bottom: 12px;\">\n                        <label class=\"form-label\" style=\"font-size: 0.9rem;\">备注</label>\n                        <input type=\"text\" class=\"form-input\" id=\"supportNote\" placeholder=\"输入备注信息...\">\n                    </div>\n                    <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #a78bfa, #8b5cf6);\" onclick=\"saveSupport()\">➕ 添加联系人</button>\n                    <div style=\"margin-top: 12px; border-top: 1px solid rgba(167, 139, 250, 0.2); padding-top: 12px;\">\n                        <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;\">\n                            <span style=\"font-size: 0.85rem; color: #6a4a7a;\">📋 联系人列表</span>\n                            <button class=\"add-btn\" style=\"background: rgba(167, 139, 250, 0.2); font-size: 0.75rem;\" onclick=\"renderSupportHistory()\">🔄 查看</button>\n                        </div>\n                        <div id=\"supportHistoryList\" style=\"max-height: 100px; overflow-y: auto;\"></div>\n                    </div>\n                </div>\n\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(244, 114, 182, 0.1), rgba(236, 72, 153, 0.1)); grid-column: span 2;\">\n                    <div class=\"theory-title\"><i class=\"fas fa-heart\"></i> 情感再生活动库</div>\n                    <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;\">\n                        <button class=\"add-btn\" style=\"background: rgba(244, 114, 182, 0.3);\" onclick=\"recordActivity('sing')\">🎤 唱歌</button>\n                        <button class=\"add-btn\" style=\"background: rgba(244, 114, 182, 0.3);\" onclick=\"recordActivity('dance')\">💃 跳舞</button>\n                        <button class=\"add-btn\" style=\"background: rgba(244, 114, 182, 0.3);\" onclick=\"recordActivity('garden')\">🌱 园艺</button>\n                        <button class=\"add-btn\" style=\"background: rgba(244, 114, 182, 0.3);\" onclick=\"recordActivity('read')\">📚 读书</button>\n                        <button class=\"add-btn\" style=\"background: rgba(244, 114, 182, 0.3);\" onclick=\"recordActivity('park')\">🌳 逛公园</button>\n                        <button class=\"add-btn\" style=\"background: rgba(244, 114, 182, 0.3);\" onclick=\"recordActivity('museum')\">🏛️ 博物馆</button>\n                        <button class=\"add-btn\" style=\"background: rgba(244, 114, 182, 0.3);\" onclick=\"recordActivity('music')\">🎵 听音乐</button>\n                        <button class=\"add-btn\" style=\"background: rgba(244, 114, 182, 0.3);\" onclick=\"recordActivity('meditate')\">🧘 冥想</button>\n                    </div>\n                    <div style=\"margin-top: 12px; border-top: 1px solid rgba(244, 114, 182, 0.2); padding-top: 12px;\">\n                        <div style=\"display: flex; justify-content: space-between; align-items: center;\">\n                            <span style=\"font-size: 0.9rem; color: #8b7a7a;\">📋 活动记录</span>\n                            <button class=\"add-btn\" style=\"background: rgba(244, 114, 182, 0.2); font-size: 0.8rem;\" onclick=\"renderActivityHistory()\">🔄 刷新</button>\n                        </div>\n                        <div id=\"activityHistoryList\" style=\"max-height: 100px; overflow-y: auto; margin-top: 8px;\"></div>\n                    </div>\n                </div>\n            </div>\n        </div>\n        <div id=\"emotional-history\" class=\"tab-content\">\n            <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;\">\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(196, 103, 156, 0.1), rgba(156, 90, 142, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-comment\"></i> 🗣️ 三明治批评法记录</div>\n                    <div style=\"max-height: 350px; overflow-y: auto;\">\n                        <div id=\"emotionalSandwichBoard\"></div>\n                    </div>\n                </div>\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(167, 139, 250, 0.1), rgba(139, 92, 246, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-users\"></i> 👥 社会支持图谱</div>\n                    <div style=\"max-height: 350px; overflow-y: auto;\">\n                        <div id=\"emotionalSupportBoard\"></div>\n                    </div>\n                </div>\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(244, 114, 182, 0.1), rgba(236, 72, 153, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-heart\"></i> 🎨 情感再生活动</div>\n                    <div style=\"max-height: 350px; overflow-y: auto;\">\n                        <div id=\"emotionalActivityBoard\"></div>\n                    </div>\n                </div>\n            </div>\n        </div>\n    </div>\n\n    <!-- 思维账户详情页 -->\n    <div class=\"detail-page\" id=\"focusPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">🧠</div>\n            <h2 class=\"detail-title focus-theme\">思维账户</h2>\n            <div class=\"progress-ring\">\n                <svg viewBox=\"0 0 100 100\">\n                    <circle class=\"bg\" cx=\"50\" cy=\"50\" r=\"42\"/>\n                    <circle class=\"fg\" cx=\"50\" cy=\"50\" r=\"42\" stroke=\"#8b5e9e\" stroke-dasharray=\"264\" stroke-dashoffset=\"264\" opacity=\"0.25\"/>\n                </svg>\n                <div class=\"center\"><div class=\"number focus-theme\" id=\"focusProgress\">—</div><div class=\"label\">当前能量</div></div>\n            </div>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchTab('focus', 'theory')\">📚 理论</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('focus', 'trend')\">📈 趋势</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('focus', 'record')\">✍️ 记录</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('focus', 'guide')\">💡 引导</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('focus', 'history')\">📝 历史</button>\n        </div>\n        <div id=\"focus-theory\" class=\"tab-content active\">\n            <div class=\"theory-card\">\n                <div class=\"theory-title\"><i class=\"fas fa-book\"></i> 心流理论与深度工作</div>\n                <div class=\"theory-text\">深度专注是最高质量的思维能量。根据契克森米哈赖的心流理论，当挑战与技能匹配时，我们会进入完全沉浸的状态。专注账户的核心是：保护深度工作时间，减少碎片化，保持高专注度的积累。</div>\n            </div>\n        </div>\n        <div id=\"focus-trend\" class=\"tab-content\"><div class=\"chart-container\" style=\"position: relative;\"><canvas id=\"focusChart\"></canvas><div id=\"focusChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: #8b7a7a;\">待记录评分后展示趋势</div></div></div>\n        <div id=\"focus-record\" class=\"tab-content\">\n            <div class=\"record-form\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">今日得分 (0-100)</label>\n                    <input type=\"range\" class=\"form-range\" id=\"focusScoreInput\" min=\"0\" max=\"100\" oninput=\"updateScorePreview('focus', this.value)\">\n                    <div style=\"text-align: center; font-size: 1.5rem; font-weight: 700; color: #8b5e9e; margin-top: 8px;\" id=\"focusPreview\">待记录</div>\n                </div>\n                <div class=\"form-group\">\n                    <label class=\"form-label\">日期</label>\n                    <input type=\"date\" class=\"form-input\" id=\"focusDateInput\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #8b5e9e, #6a4a7a);\" onclick=\"saveRecord('focus')\">保存记录</button>\n            </div>\n        </div>\n        <div id=\"focus-guide\" class=\"tab-content\">\n            <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;\">\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(139, 94, 158, 0.1), rgba(106, 74, 122, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-clock\"></i> 活动转换计时器</div>\n                    <div style=\"text-align: center; padding: 16px;\">\n                        <div id=\"switchTimer\" style=\"font-size: 2.5rem; font-weight: 700; color: #8b5e9e; font-family: monospace;\">90:00</div>\n                        <div id=\"switchStatus\" style=\"font-size: 1rem; color: #6a4a7a; margin-top: 8px;\">工作中...</div>\n                    </div>\n                    <div style=\"display: flex; gap: 8px; margin-bottom: 12px;\">\n                        <button class=\"add-btn\" style=\"flex: 1; background: linear-gradient(135deg, #8b5e9e, #6a4a7a);\" onclick=\"startSwitchTimer()\">▶️ 开始计时</button>\n                        <button class=\"add-btn\" style=\"flex: 1; background: rgba(200, 100, 100, 0.3);\" onclick=\"stopSwitchTimer()\">⏹️ 停止</button>\n                    </div>\n                    <div style=\"font-size: 0.8rem; color: #6a4a7a; padding: 0 8px;\">\n                        <p style=\"margin-bottom: 4px;\"><strong>💡 建议：</strong></p>\n                        <ul style=\"margin: 0; padding-left: 16px;\">\n                            <li>每90-120分钟切换活动</li>\n                            <li>从脑力转体力活动</li>\n                            <li>避免长时间单一思维</li>\n                        </ul>\n                    </div>\n                </div>\n\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(236, 72, 153, 0.1), rgba(196, 103, 156, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-ban\"></i> 大脑放空区</div>\n                    <div style=\"text-align: center; padding: 20px;\">\n                        <div id=\"focusLockIcon\" style=\"font-size: 3rem; margin-bottom: 12px;\">🔓</div>\n                        <div id=\"focusLockStatus\" style=\"font-size: 1rem; color: #6a4a7a;\">未锁定</div>\n                    </div>\n                    <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #ec4899, #c4679c);\" onclick=\"toggleFocusLock()\">🔐 专注锁定</button>\n                    <div style=\"margin-top: 12px; font-size: 0.8rem; color: #6a4a7a; padding: 0 8px;\">\n                        <p>开启后：禁止刷手机，专注当前任务</p>\n                    </div>\n                </div>\n\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(107, 70, 193, 0.1)); grid-column: span 2;\">\n                    <div class=\"theory-title\"><i class=\"fas fa-book-open\"></i> 每日反思模板</div>\n                    <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;\">\n                        <div>\n                            <label class=\"form-label\" style=\"font-size: 0.9rem;\">🎯 今日挑战（上班途中思考）</label>\n                            <textarea class=\"form-input\" id=\"reflectionChallenge\" placeholder=\"今天工作中最大的挑战是什么？如何应对？\" style=\"min-height: 80px;\"></textarea>\n                        </div>\n                        <div>\n                            <label class=\"form-label\" style=\"font-size: 0.9rem;\">💡 今日收获</label>\n                            <textarea class=\"form-input\" id=\"reflectionGain\" placeholder=\"今天学到了什么新知识或新技能？\" style=\"min-height: 80px;\"></textarea>\n                        </div>\n                        <div>\n                            <label class=\"form-label\" style=\"font-size: 0.9rem;\">❌ 今日不足</label>\n                            <textarea class=\"form-input\" id=\"reflectionWeak\" placeholder=\"今天哪里可以做得更好？\" style=\"min-height: 80px;\"></textarea>\n                        </div>\n                        <div>\n                            <label class=\"form-label\" style=\"font-size: 0.9rem;\">📝 明日计划</label>\n                            <textarea class=\"form-input\" id=\"reflectionTomorrow\" placeholder=\"明天最重要的三件事是什么？\" style=\"min-height: 80px;\"></textarea>\n                        </div>\n                    </div>\n                    <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #8b5cf6, #6b46c1); margin-top: 12px;\" onclick=\"saveReflection()\">💾 保存反思</button>\n                    <div style=\"margin-top: 12px; border-top: 1px solid rgba(139, 92, 246, 0.2); padding-top: 12px;\">\n                        <div style=\"display: flex; justify-content: space-between; align-items: center;\">\n                            <span style=\"font-size: 0.9rem; color: #8b7a7a;\">📋 反思记录</span>\n                            <button class=\"add-btn\" style=\"background: rgba(139, 92, 246, 0.2); font-size: 0.8rem;\" onclick=\"renderReflectionHistory()\">🔄 刷新</button>\n                        </div>\n                        <div id=\"reflectionHistoryList\" style=\"max-height: 120px; overflow-y: auto; margin-top: 8px;\"></div>\n                    </div>\n                </div>\n            </div>\n        </div>\n        <div id=\"focus-history\" class=\"tab-content\">\n            <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(139, 94, 158, 0.1), rgba(106, 74, 122, 0.1));\">\n                <div class=\"theory-title\"><i class=\"fas fa-book-open\"></i> 📝 每日反思记录看板</div>\n                <div style=\"max-height: 400px; overflow-y: auto;\">\n                    <div id=\"focusReflectionBoard\"></div>\n                </div>\n            </div>\n        </div>\n    </div>\n\n    <!-- 意志账户详情页 -->\n    <div class=\"detail-page\" id=\"meaningPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">🔥</div>\n            <h2 class=\"detail-title meaning-theme\">意志账户</h2>\n            <div class=\"progress-ring\">\n                <svg viewBox=\"0 0 100 100\">\n                    <circle class=\"bg\" cx=\"50\" cy=\"50\" r=\"42\"/>\n                    <circle class=\"fg\" cx=\"50\" cy=\"50\" r=\"42\" stroke=\"#a78bfa\" stroke-dasharray=\"264\" stroke-dashoffset=\"264\" opacity=\"0.25\"/>\n                </svg>\n                <div class=\"center\"><div class=\"number meaning-theme\" id=\"meaningProgress\">—</div><div class=\"label\">当前能量</div></div>\n            </div>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchTab('meaning', 'theory')\">📚 理论</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('meaning', 'trend')\">📈 趋势</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('meaning', 'record')\">✍️ 记录</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('meaning', 'guide')\">💡 引导</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('meaning', 'history')\">📝 历史</button>\n        </div>\n        <div id=\"meaning-theory\" class=\"tab-content active\">\n            <div class=\"theory-card\">\n                <div class=\"theory-title\"><i class=\"fas fa-book\"></i> 自我决定理论与价值观行动</div>\n                <div class=\"theory-text\">意义感来自自主、胜任、关联三种基本心理需求的满足。根据自我决定理论，当我们的行动与内在价值观一致时，会获得最深层的满足感。意义账户的核心是：将日常行动与深层价值观连接。</div>\n            </div>\n        </div>\n        <div id=\"meaning-trend\" class=\"tab-content\"><div class=\"chart-container\" style=\"position: relative;\"><canvas id=\"meaningChart\"></canvas><div id=\"meaningChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: #8b7a7a;\">待记录评分后展示趋势</div></div></div>\n        <div id=\"meaning-record\" class=\"tab-content\">\n            <div class=\"record-form\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">今日得分 (0-100)</label>\n                    <input type=\"range\" class=\"form-range\" id=\"meaningScoreInput\" min=\"0\" max=\"100\" oninput=\"updateScorePreview('meaning', this.value)\">\n                    <div style=\"text-align: center; font-size: 1.5rem; font-weight: 700; color: #a78bfa; margin-top: 8px;\" id=\"meaningPreview\">待记录</div>\n                </div>\n                <div class=\"form-group\">\n                    <label class=\"form-label\">日期</label>\n                    <input type=\"date\" class=\"form-input\" id=\"meaningDateInput\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #a78bfa, #8b6bda);\" onclick=\"saveRecord('meaning')\">保存记录</button>\n            </div>\n        </div>\n        <div id=\"meaning-guide\" class=\"tab-content\">\n            <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;\">\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(167, 139, 250, 0.1), rgba(139, 92, 246, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-heart\"></i> 人生意义三问</div>\n                    <div style=\"margin-bottom: 12px;\">\n                        <label class=\"form-label\" style=\"font-size: 0.9rem;\">1. 早上起床的兴奋度 (1-10)</label>\n                        <input type=\"range\" class=\"form-range\" id=\"meaningQ1\" min=\"1\" max=\"10\" value=\"5\" data-selected=\"false\" oninput=\"updateMeaningScore(this)\">\n                        <div style=\"text-align: center; color: #a78bfa;\">得分: <span id=\"meaningQ1Value\">未选择</span></div>\n                    </div>\n                    <div style=\"margin-bottom: 12px;\">\n                        <label class=\"form-label\" style=\"font-size: 0.9rem;\">2. 享受过程的程度 (1-10)</label>\n                        <input type=\"range\" class=\"form-range\" id=\"meaningQ2\" min=\"1\" max=\"10\" value=\"5\" data-selected=\"false\" oninput=\"updateMeaningScore(this)\">\n                        <div style=\"text-align: center; color: #a78bfa;\">得分: <span id=\"meaningQ2Value\">未选择</span></div>\n                    </div>\n                    <div style=\"margin-bottom: 12px;\">\n                        <label class=\"form-label\" style=\"font-size: 0.9rem;\">3. 价值取向责任感 (1-10)</label>\n                        <input type=\"range\" class=\"form-range\" id=\"meaningQ3\" min=\"1\" max=\"10\" value=\"5\" data-selected=\"false\" oninput=\"updateMeaningScore(this)\">\n                        <div style=\"text-align: center; color: #a78bfa;\">得分: <span id=\"meaningQ3Value\">未选择</span></div>\n                    </div>\n                    <div style=\"text-align: center; padding: 12px; background: rgba(167, 139, 250, 0.2); border-radius: 12px;\">\n                        <div style=\"font-size: 2rem; font-weight: 700; color: #a78bfa;\" id=\"meaningTotalScore\">待评估</div>\n                        <div style=\"font-size: 0.9rem; color: #6a4a7a;\" id=\"meaningInterpretation\">请选择三项后查看结果</div>\n                    </div>\n                    <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #a78bfa, #8b5cf6); margin-top: 12px;\" onclick=\"saveMeaningQuiz()\">💾 保存评估</button>\n                    <div style=\"margin-top: 12px; border-top: 1px solid rgba(167, 139, 250, 0.2); padding-top: 12px;\">\n                        <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;\">\n                            <span style=\"font-size: 0.85rem; color: #6a4a7a;\">📋 评估历史</span>\n                            <button class=\"add-btn\" style=\"background: rgba(167, 139, 250, 0.2); font-size: 0.75rem;\" onclick=\"renderMeaningQuizHistory()\">🔄 查看</button>\n                        </div>\n                        <div id=\"meaningQuizHistoryList\" style=\"max-height: 80px; overflow-y: auto;\"></div>\n                    </div>\n                    <div style=\"margin-top: 12px;\">\n                        <canvas id=\"meaningQuizChart\" style=\"max-height: 100px;\"></canvas>\n                    </div>\n                </div>\n\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(232, 138, 76, 0.1), rgba(212, 112, 160, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-star\"></i> 价值观澄清</div>\n                    <div style=\"margin-bottom: 12px;\">\n                        <label class=\"form-label\" style=\"font-size: 0.9rem;\">💭 临终前最想做的三件事</label>\n                        <textarea class=\"form-input\" id=\"valueDeathbed\" placeholder=\"写下你临终前最想完成的三件事...\" style=\"min-height: 60px;\"></textarea>\n                    </div>\n                    <div style=\"margin-bottom: 12px;\">\n                        <label class=\"form-label\" style=\"font-size: 0.9rem;\">🏆 最敬重的人的三个品质</label>\n                        <textarea class=\"form-input\" id=\"valueAdmire\" placeholder=\"写下你最敬重的人的三个品质...\" style=\"min-height: 60px;\"></textarea>\n                    </div>\n                    <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #e88a4c, #d470a0);\" onclick=\"saveValues()\">💾 保存价值观</button>\n                    <div style=\"margin-top: 12px; border-top: 1px solid rgba(232, 138, 76, 0.2); padding-top: 12px;\">\n                        <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;\">\n                            <span style=\"font-size: 0.85rem; color: #6a4a7a;\">📋 价值观历史</span>\n                            <button class=\"add-btn\" style=\"background: rgba(232, 138, 76, 0.2); font-size: 0.75rem;\" onclick=\"renderValuesHistory()\">🔄 查看</button>\n                        </div>\n                        <div id=\"valuesHistoryList\" style=\"max-height: 80px; overflow-y: auto;\"></div>\n                    </div>\n                </div>\n\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(74, 222, 128, 0.1), rgba(52, 211, 153, 0.1)); grid-column: span 2;\">\n                    <div class=\"theory-title\"><i class=\"fas fa-flag\"></i> 仪式感创建器</div>\n                    <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;\">\n                        <div>\n                            <label class=\"form-label\" style=\"font-size: 0.9rem;\">🕐 时间</label>\n                            <input type=\"text\" class=\"form-input\" id=\"ritualTime\" placeholder=\"如：早上7点\">\n                        </div>\n                        <div>\n                            <label class=\"form-label\" style=\"font-size: 0.9rem;\">📍 地点</label>\n                            <input type=\"text\" class=\"form-input\" id=\"ritualPlace\" placeholder=\"如：书房\">\n                        </div>\n                        <div>\n                            <label class=\"form-label\" style=\"font-size: 0.9rem;\">✨ 动作</label>\n                            <input type=\"text\" class=\"form-input\" id=\"ritualAction\" placeholder=\"如：点燃蜡烛\">\n                        </div>\n                    </div>\n                    <div style=\"margin-top: 12px;\">\n                        <label class=\"form-label\" style=\"font-size: 0.9rem;\">📝 仪式描述</label>\n                        <textarea class=\"form-input\" id=\"ritualDesc\" placeholder=\"描述这个仪式的意义和感受...\" style=\"min-height: 60px;\"></textarea>\n                    </div>\n                    <div style=\"display: flex; gap: 12px; margin-top: 12px;\">\n                        <button class=\"add-btn\" style=\"flex: 1; background: linear-gradient(135deg, #4ade80, #22c55e);\" onclick=\"saveRitual()\">➕ 创建仪式</button>\n                        <button class=\"add-btn\" style=\"flex: 1; background: rgba(74, 222, 128, 0.3);\" onclick=\"renderRitualList()\">📋 查看仪式</button>\n                    </div>\n                    <div id=\"ritualList\" style=\"margin-top: 12px; max-height: 100px; overflow-y: auto;\"></div>\n                </div>\n            </div>\n        </div>\n        <div id=\"meaning-history\" class=\"tab-content\">\n            <div class=\"guide-card\" style=\"margin-bottom: 20px; background: linear-gradient(135deg, rgba(167,139,250,0.1), rgba(139,92,246,0.1));\">\n                <div class=\"theory-title\"><i class=\"fas fa-chart-line\"></i> ❓ 人生意义三问趋势</div>\n                <div class=\"chart-container\" style=\"height: 200px;\">\n                    <canvas id=\"meaningQuizHistoryChart\"></canvas>\n                </div>\n            </div>\n            <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;\">\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(167, 139, 250, 0.1), rgba(139, 92, 246, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-heart\"></i> ❓ 人生意义三问记录</div>\n                    <div style=\"max-height: 350px; overflow-y: auto;\">\n                        <div id=\"meaningQuizBoard\"></div>\n                    </div>\n                </div>\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(232, 138, 76, 0.1), rgba(212, 112, 160, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-star\"></i> 💎 价值观澄清记录</div>\n                    <div style=\"max-height: 350px; overflow-y: auto;\">\n                        <div id=\"meaningValuesBoard\"></div>\n                    </div>\n                </div>\n                <div class=\"guide-card\" style=\"background: linear-gradient(135deg, rgba(74, 222, 128, 0.1), rgba(52, 211, 153, 0.1));\">\n                    <div class=\"theory-title\"><i class=\"fas fa-flag\"></i> ✨ 仪式感记录</div>\n                    <div style=\"max-height: 350px; overflow-y: auto;\">\n                        <div id=\"meaningRitualBoard\"></div>\n                    </div>\n                </div>\n            </div>\n        </div>\n    </div>\n\n    <!-- 连续打卡详情页 -->\n    <div class=\"detail-page\" id=\"streakPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">🔥</div>\n            <h2 class=\"detail-title streak-theme\">连续打卡看板</h2>\n            <div class=\"progress-ring\">\n                <svg viewBox=\"0 0 100 100\">\n                    <circle class=\"bg\" cx=\"50\" cy=\"50\" r=\"42\"/>\n                    <circle class=\"fg\" cx=\"50\" cy=\"50\" r=\"42\" stroke=\"#ffb347\" stroke-dasharray=\"264\" stroke-dashoffset=\"264\" opacity=\"0.25\"/>\n                </svg>\n                <div class=\"center\"><div class=\"number streak-theme\" id=\"streakProgress\">0</div><div class=\"label\">连续天数</div></div>\n            </div>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchTab('streak', 'record')\">✍️ 打卡记录</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('streak', 'trend')\">📈 打卡趋势</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('streak', 'analysis')\">📊 数据分析</button>\n        </div>\n        <div id=\"streak-record\" class=\"tab-content active\">\n            <div class=\"record-form\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">今日打卡</label>\n                    <input type=\"date\" class=\"form-input\" id=\"streakDateInput\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #ffb347, #ff6b9d);\" onclick=\"recordStreak()\">打卡！</button>\n            </div>\n            <div class=\"history-list\" id=\"streakHistoryList\"></div>\n        </div>\n        <div id=\"streak-trend\" class=\"tab-content\"><div class=\"chart-container\"><canvas id=\"streakChart\"></canvas></div></div>\n        <div id=\"streak-analysis\" class=\"tab-content\">\n            <div class=\"guide-card\">\n                <div class=\"theory-title\"><i class=\"fas fa-chart-pie\"></i> 打卡分析</div>\n                <ul class=\"guide-list\">\n                    <li><i class=\"fas fa-star\"></i> 你的最长连续打卡：<span id=\"streakLongest\">0天</span></li>\n                    <li><i class=\"fas fa-calendar-check\"></i> 本月打卡率：<span id=\"streakMonthRate\">0%</span></li>\n                    <li><i class=\"fas fa-clock\"></i> 最常打卡时段：<span id=\"streakCommonTime\">暂无数据</span></li>\n                    <li><i class=\"fas fa-trophy\"></i> 统计仅依据已保存的打卡记录。</li>\n                </ul>\n            </div>\n        </div>\n    </div>\n\n    <!-- 完成任务详情页 -->\n    <div class=\"detail-page\" id=\"tasksPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">✅</div>\n            <h2 class=\"detail-title tasks-theme\">完成任务看板</h2>\n            <div class=\"progress-ring\">\n                <svg viewBox=\"0 0 100 100\">\n                    <circle class=\"bg\" cx=\"50\" cy=\"50\" r=\"42\"/>\n                    <circle class=\"fg\" cx=\"50\" cy=\"50\" r=\"42\" stroke=\"#74ebd5\" stroke-dasharray=\"264\" stroke-dashoffset=\"264\" opacity=\"0.25\"/>\n                </svg>\n                <div class=\"center\"><div class=\"number tasks-theme\" id=\"tasksProgress\">0</div><div class=\"label\">累计完成</div></div>\n            </div>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchTab('tasks', 'all')\">📋 全部任务</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('tasks', 'trend')\">📈 趋势分析</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('tasks', 'distribution')\">🎯 分布统计</button>\n        </div>\n        <div id=\"tasks-all\" class=\"tab-content active\">\n            <div class=\"history-list\" id=\"allTasksList\"></div>\n        </div>\n        <div id=\"tasks-trend\" class=\"tab-content\"><div class=\"chart-container\"><canvas id=\"tasksChart\"></canvas></div></div>\n        <div id=\"tasks-distribution\" class=\"tab-content\">\n            <div class=\"guide-card\">\n                <div class=\"theory-title\"><i class=\"fas fa-chart-pie\"></i> 任务分布</div>\n                <ul class=\"guide-list\">\n                    <li><i class=\"fas fa-running\"></i> 体能任务：12个</li>\n                    <li><i class=\"fas fa-heart\"></i> 情绪任务：10个</li>\n                    <li><i class=\"fas fa-bullseye\"></i> 思维任务：13个</li>\n                    <li><i class=\"fas fa-star\"></i> 意志任务：7个</li>\n                </ul>\n            </div>\n        </div>\n    </div>\n\n    <!-- 平均得分详情页 -->\n    <div class=\"detail-page\" id=\"avgPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">📊</div>\n            <h2 class=\"detail-title avg-theme\">平均得分看板</h2>\n            <div class=\"progress-ring\">\n                <svg viewBox=\"0 0 100 100\">\n                    <circle class=\"bg\" cx=\"50\" cy=\"50\" r=\"42\"/>\n                    <circle class=\"fg\" cx=\"50\" cy=\"50\" r=\"42\" stroke=\"#667eea\" stroke-dasharray=\"264\" stroke-dashoffset=\"38\"/>\n                </svg>\n                <div class=\"center\"><div class=\"number avg-theme\" id=\"avgProgress\">—</div><div class=\"label\">平均得分</div></div>\n            </div>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchTab('avg', 'trend')\">📈 得分趋势</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('avg', 'compare')\">🆚 账户对比</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('avg', 'insights')\">💡 深度洞察</button>\n        </div>\n        <div id=\"avg-trend\" class=\"tab-content active\"><div class=\"chart-container\" style=\"position: relative;\"><canvas id=\"avgChart\"></canvas><div id=\"avgChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: #8b7a7a;\">待记录账户评分后展示趋势</div></div></div>\n        <div id=\"avg-compare\" class=\"tab-content\"><div class=\"chart-container\" style=\"position: relative;\"><canvas id=\"compareChart\"></canvas><div id=\"compareChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: #8b7a7a;\">待录入账户评分后展示对比</div></div></div>\n        <div id=\"avg-insights\" class=\"tab-content\">\n            <div class=\"guide-card\">\n                <div class=\"theory-title\"><i class=\"fas fa-lightbulb\"></i> 数据使用说明</div>\n                <ul class=\"guide-list\">\n                    <li><i class=\"fas fa-brain\"></i> 趋势只汇总已记录的账户评分，缺失日期保持空白</li>\n                    <li><i class=\"fas fa-heart\"></i> 已记录的 0 分会按 0 分参与展示与汇总</li>\n                    <li><i class=\"fas fa-anchor\"></i> 保存评分后，账户趋势与对比将基于这些记录更新</li>\n                    <li><i class=\"fas fa-snowflake\"></i> 此处不预设个人评价；请结合自己的记录理解结果</li>\n                </ul>\n            </div>\n        </div>\n    </div>\n\n    <!-- 写作详情页 -->\n    <div class=\"detail-page\" id=\"writingPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">✍️</div>\n            <h2 class=\"detail-title\" style=\"background: linear-gradient(135deg, #e88a4c, #d470a0); -webkit-background-clip: text; background-clip: text; color: transparent;\">小小号写作中</h2>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchMediaTab('writing', 'list')\">📝 文档列表</button>\n            <button class=\"tab-btn\" onclick=\"switchMediaTab('writing', 'editor')\">✍️ 写作</button>\n        </div>\n        <div id=\"writing-list\" class=\"tab-content active\">\n            <div class=\"record-form\" style=\"margin-bottom: 16px;\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">新建文档标题</label>\n                    <input type=\"text\" class=\"form-input\" id=\"writingTitleInput\" placeholder=\"输入文档标题...\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #e88a4c, #d470a0);\" onclick=\"createWriting()\">+ 创建新文档</button>\n            </div>\n            <div id=\"writingDocsList\"></div>\n        </div>\n        <div id=\"writing-editor\" class=\"tab-content\">\n            <div style=\"margin-bottom: 16px;\">\n                <input type=\"text\" class=\"form-input\" id=\"writingDocTitle\" placeholder=\"文档标题\" style=\"font-size: 1.2rem; font-weight: 600; margin-bottom: 12px;\">\n            </div>\n            <textarea class=\"text-editor\" id=\"writingContent\" placeholder=\"开始写作吧...在这里记录你的灵感、想法和故事。\"></textarea>\n            <div style=\"margin-top: 12px; display: flex; gap: 12px;\">\n                <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #e88a4c, #d470a0);\" onclick=\"saveWriting()\">💾 保存</button>\n                <button class=\"add-btn\" style=\"background: rgba(200, 160, 200, 0.3);\" onclick=\"switchMediaTab('writing', 'list')\">取消</button>\n            </div>\n        </div>\n    </div>\n\n    <!-- 摆烂运营详情页 -->\n    <div class=\"detail-page\" id=\"lazyyPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">😴</div>\n            <h2 class=\"detail-title\" style=\"background: linear-gradient(135deg, #f093fb, #f5576c); -webkit-background-clip: text; background-clip: text; color: transparent;\">OMG摆烂运营中</h2>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchMediaTab('lazyy', 'list')\">💤 想法列表</button>\n            <button class=\"tab-btn\" onclick=\"switchMediaTab('lazyy', 'editor')\">✍️ 记录</button>\n        </div>\n        <div id=\"lazyy-list\" class=\"tab-content active\">\n            <div class=\"record-form\" style=\"margin-bottom: 16px;\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">新想法标题</label>\n                    <input type=\"text\" class=\"form-input\" id=\"lazyyTitleInput\" placeholder=\"输入想法标题...\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #f093fb, #f5576c);\" onclick=\"createLazyy()\">+ 记录想法</button>\n            </div>\n            <div id=\"lazyyDocsList\"></div>\n        </div>\n        <div id=\"lazyy-editor\" class=\"tab-content\">\n            <input type=\"text\" class=\"form-input\" id=\"lazyyDocTitle\" placeholder=\"想法标题\" style=\"font-size: 1.2rem; font-weight: 600; margin-bottom: 12px;\">\n            <textarea class=\"text-editor\" id=\"lazyyContent\" placeholder=\"详细记录你的摆烂运营想法...\"></textarea>\n            <div style=\"margin-top: 12px; display: flex; gap: 12px;\">\n                <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #f093fb, #f5576c);\" onclick=\"saveLazyy()\">💾 保存</button>\n                <button class=\"add-btn\" style=\"background: rgba(200, 160, 200, 0.3);\" onclick=\"switchMediaTab('lazyy', 'list')\">取消</button>\n            </div>\n        </div>\n    </div>\n\n    <!-- 接广告详情页 -->\n    <div class=\"detail-page\" id=\"adsPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">💰</div>\n            <h2 class=\"detail-title\" style=\"background: linear-gradient(135deg, #11998e, #38ef7d); -webkit-background-clip: text; background-clip: text; color: transparent;\">接广告赚钱钱钱钱</h2>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchMediaTab('ads', 'list')\">💵 记录列表</button>\n            <button class=\"tab-btn\" onclick=\"switchMediaTab('ads', 'editor')\">✍️ 记录</button>\n        </div>\n        <div id=\"ads-list\" class=\"tab-content active\">\n            <div class=\"record-form\" style=\"margin-bottom: 16px;\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">广告记录标题</label>\n                    <input type=\"text\" class=\"form-input\" id=\"adsTitleInput\" placeholder=\"输入记录标题（品牌名/合作类型）...\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #11998e, #38ef7d);\" onclick=\"createAds()\">+ 添加记录</button>\n            </div>\n            <div id=\"adsDocsList\"></div>\n        </div>\n        <div id=\"ads-editor\" class=\"tab-content\">\n            <input type=\"text\" class=\"form-input\" id=\"adsDocTitle\" placeholder=\"广告合作标题\" style=\"font-size: 1.2rem; font-weight: 600; margin-bottom: 12px;\">\n            <textarea class=\"text-editor\" id=\"adsContent\" placeholder=\"记录广告合作详情：品牌名、报价、沟通进度、落地情况等...\"></textarea>\n            <div style=\"margin-top: 12px; display: flex; gap: 12px;\">\n                <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #11998e, #38ef7d);\" onclick=\"saveAds()\">💾 保存</button>\n                <button class=\"add-btn\" style=\"background: rgba(200, 160, 200, 0.3);\" onclick=\"switchMediaTab('ads', 'list')\">取消</button>\n            </div>\n        </div>\n    </div>\n\n    <!-- 新想法详情页 -->\n    <div class=\"detail-page\" id=\"ideasPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">💡</div>\n            <h2 class=\"detail-title\" style=\"background: linear-gradient(135deg, #667eea, #764ba2); -webkit-background-clip: text; background-clip: text; color: transparent;\">新的想法和探索</h2>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchMediaTab('ideas', 'list')\">💡 灵感列表</button>\n            <button class=\"tab-btn\" onclick=\"switchMediaTab('ideas', 'vault')\">🧺 想法仓库</button>\n            <button class=\"tab-btn\" onclick=\"switchMediaTab('ideas', 'analysis')\">🎯 对标分析</button>\n            <button class=\"tab-btn\" onclick=\"switchMediaTab('ideas', 'ip')\">💼 IP商业分析</button>\n            <button class=\"tab-btn\" onclick=\"switchMediaTab('ideas', 'skills')\">📚 新技能学习</button>\n        </div>\n        <div id=\"ideas-list\" class=\"tab-content active\">\n            <div class=\"record-form\" style=\"margin-bottom: 16px;\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">灵感标题</label>\n                    <input type=\"text\" class=\"form-input\" id=\"ideasTitleInput\" placeholder=\"输入灵感标题...\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #667eea, #764ba2);\" onclick=\"createIdeas()\">+ 记录灵感</button>\n            </div>\n            <div id=\"ideasDocsList\"></div>\n        </div>\n        <div id=\"ideas-editor\" class=\"tab-content\">\n            <input type=\"text\" class=\"form-input\" id=\"ideasDocTitle\" placeholder=\"灵感标题\" style=\"font-size: 1.2rem; font-weight: 600; margin-bottom: 12px;\">\n            <textarea class=\"text-editor\" id=\"ideasContent\" placeholder=\"详细记录你的新想法和探索方向...\"></textarea>\n            <div style=\"margin-top: 12px; display: flex; gap: 12px;\">\n                <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #667eea, #764ba2);\" onclick=\"saveIdeas()\">💾 保存</button>\n                <button class=\"add-btn\" style=\"background: rgba(200, 160, 200, 0.3);\" onclick=\"switchMediaTab('ideas', 'list')\">取消</button>\n            </div>\n        </div>\n        <div id=\"ideas-vault\" class=\"tab-content\">\n            <div class=\"idea-vault-layout\">\n                <div class=\"idea-vault-column\">\n                    <div class=\"idea-vault-panel\">\n                        <div class=\"idea-vault-panel-title\">\n                            <span>1. 收集箱</span>\n                            <span class=\"idea-vault-kicker\">先存原话</span>\n                        </div>\n                        <div class=\"form-group\">\n                            <label class=\"form-label\">想法</label>\n                            <textarea class=\"idea-vault-textarea\" id=\"ideaVaultIdea\" placeholder=\"一句原话就行，不用润色。\"></textarea>\n                        </div>\n                        <div class=\"idea-vault-mini-grid\">\n                            <div class=\"form-group\">\n                                <label class=\"form-label\">触发它的原因</label>\n                                <textarea class=\"idea-vault-textarea compact\" id=\"ideaVaultTrigger\" placeholder=\"来自对话、文章、经历、问题...\"></textarea>\n                            </div>\n                            <div class=\"form-group\">\n                                <label class=\"form-label\">它可能属于哪个主题</label>\n                                <input type=\"text\" class=\"form-input\" id=\"ideaVaultMotif\" list=\"ideaVaultMotifList\" placeholder=\"可留空\">\n                                <datalist id=\"ideaVaultMotifList\"></datalist>\n                            </div>\n                        </div>\n                        <div class=\"idea-vault-mini-grid\">\n                            <div class=\"form-group\">\n                                <label class=\"form-label\">我还不确定的地方</label>\n                                <textarea class=\"idea-vault-textarea compact\" id=\"ideaVaultUncertainty\" placeholder=\"卡在哪里、缺什么证据...\"></textarea>\n                            </div>\n                            <div class=\"form-group\">\n                                <label class=\"form-label\">下一步</label>\n                                <textarea class=\"idea-vault-textarea compact\" id=\"ideaVaultNextStep\" placeholder=\"查资料、问人、做小实验...\"></textarea>\n                            </div>\n                        </div>\n                        <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #667eea, #38bdf8);\" onclick=\"createIdeaVaultFragment()\">+ 收进仓库</button>\n                    </div>\n\n                    <div class=\"idea-vault-panel\">\n                        <div class=\"idea-vault-panel-title\">\n                            <span>2. 想法母题</span>\n                            <span id=\"ideaVaultMotifCount\" class=\"idea-vault-kicker\">0 个</span>\n                        </div>\n                        <div class=\"idea-vault-input-row\">\n                            <input type=\"text\" class=\"form-input\" id=\"ideaVaultMotifName\" placeholder=\"新增母题\">\n                            <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #11998e, #38ef7d);\" onclick=\"addIdeaVaultMotif()\">添加</button>\n                        </div>\n                        <div id=\"ideaVaultMotifs\" class=\"idea-vault-list compact-list\"></div>\n                    </div>\n                </div>\n\n                <div class=\"idea-vault-column\">\n                    <div class=\"idea-vault-panel\">\n                        <div class=\"idea-vault-panel-title\">\n                            <span>收集箱碎片</span>\n                            <span id=\"ideaVaultInboxCount\" class=\"idea-vault-kicker\">0 条</span>\n                        </div>\n                        <div id=\"ideaVaultInbox\" class=\"idea-vault-list\"></div>\n                    </div>\n\n                    <div class=\"idea-vault-panel\">\n                        <div class=\"idea-vault-panel-title\">\n                            <span>3. 可推进条目</span>\n                            <span id=\"ideaVaultActionCount\" class=\"idea-vault-kicker\">0 条</span>\n                        </div>\n                        <div class=\"idea-vault-action-form\">\n                            <select class=\"form-select\" id=\"ideaVaultActionSource\"></select>\n                            <select class=\"form-select\" id=\"ideaVaultActionType\">\n                                <option>问题</option>\n                                <option>假设</option>\n                                <option>待验证点</option>\n                                <option>行动任务</option>\n                                <option>文章/产品/方案骨架</option>\n                            </select>\n                            <input type=\"text\" class=\"form-input\" id=\"ideaVaultActionTitle\" placeholder=\"可推进条目\">\n                            <textarea class=\"idea-vault-textarea compact\" id=\"ideaVaultActionNext\" placeholder=\"下一步怎么验证或推进\"></textarea>\n                            <button class=\"add-btn\" style=\"width: 100%; background: linear-gradient(135deg, #e88a4c, #d470a0);\" onclick=\"createIdeaVaultAction()\">+ 变成可推进条目</button>\n                        </div>\n                        <div id=\"ideaVaultActions\" class=\"idea-vault-list compact-list\"></div>\n                    </div>\n                </div>\n            </div>\n        </div>\n        <div id=\"ideas-analysis\" class=\"tab-content\">\n            <div style=\"margin-bottom: 16px;\">\n                <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #667eea, #764ba2);\" onclick=\"addAnalysisItem()\">+ 添加创作者分析</button>\n            </div>\n            <div id=\"analysisList\"></div>\n        </div>\n        <div id=\"ideas-ip\" class=\"tab-content\">\n            <div style=\"margin-bottom: 16px;\">\n                <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #11998e, #38ef7d);\" onclick=\"addIPItem()\">+ 添加商业分析</button>\n            </div>\n            <div id=\"ipList\"></div>\n        </div>\n        <div id=\"ideas-skills\" class=\"tab-content\">\n            <div style=\"margin-bottom: 16px;\">\n                <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #e88a4c, #d470a0);\" onclick=\"addSkillItem()\">+ 添加学习技能</button>\n            </div>\n            <div id=\"skillsList\"></div>\n        </div>\n    </div>\n\n    <!-- 番茄钟详情页 -->\n    <div class=\"detail-page\" id=\"pomodoroPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">🍅</div>\n            <h2 class=\"detail-title\" style=\"background: linear-gradient(135deg, #8b5e9e, #6a4a7a); -webkit-background-clip: text; background-clip: text; color: transparent;\">番茄钟专注记录</h2>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchMediaTab('pomodoro', 'stats')\">📊 统计数据</button>\n            <button class=\"tab-btn\" onclick=\"switchMediaTab('pomodoro', 'history')\">📝 历史记录</button>\n        </div>\n        <div id=\"pomodoro-stats\" class=\"tab-content active\">\n            <div class=\"guide-card\">\n                <div class=\"theory-title\"><i class=\"fas fa-chart-bar\"></i> 本周专注统计</div>\n                <ul class=\"guide-list\">\n                    <li><i class=\"fas fa-fire\"></i> 总专注次数：<strong id=\"pomodoroTotalCount\">0</strong> 次</li>\n                    <li><i class=\"fas fa-clock\"></i> 总专注时长：<strong id=\"pomodoroTotalTime\">0</strong> 分钟</li>\n                    <li><i class=\"fas fa-calendar\"></i> 日均专注：<strong id=\"pomodoroAvgCount\">0</strong> 次</li>\n                    <li><i class=\"fas fa-trophy\"></i> 最长连续专注：<strong id=\"pomodoroBestStreak\">0</strong> 天</li>\n                </ul>\n            </div>\n            <div class=\"chart-container\"><canvas id=\"pomodoroChart\"></canvas></div>\n        </div>\n        <div id=\"pomodoro-history\" class=\"tab-content\">\n            <div id=\"pomodoroHistoryList\"></div>\n        </div>\n    </div>\n\n    <!-- 每周复盘详情页 -->\n    <div class=\"detail-page\" id=\"reviewDetailPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">🔄</div>\n            <h2 class=\"detail-title\" style=\"background: linear-gradient(135deg, #667eea, #764ba2); -webkit-background-clip: text; background-clip: text; color: transparent;\">复盘详情</h2>\n        </div>\n        <div id=\"reviewDetailContent\"></div>\n    </div>\n\n    <!-- DeepSeek聊什么详情页 -->\n    <div class=\"detail-page\" id=\"deepseekPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">🤖</div>\n            <h2 class=\"detail-title\" style=\"background: linear-gradient(135deg, #667eea, #764ba2); -webkit-background-clip: text; background-clip: text; color: transparent;\">又在和DeepSeek聊什么</h2>\n        </div>\n        <div style=\"display: flex; gap: 12px; margin-bottom: 20px;\">\n            <div class=\"goal-input-area\" style=\"flex: 1;\">\n                <input type=\"text\" id=\"deepseekSearch\" placeholder=\"🔍 关键词搜索文档...\">\n                <button class=\"add-btn\" onclick=\"searchDeepSeekDocs()\" style=\"background: linear-gradient(135deg, #667eea, #764ba2);\">搜索</button>\n            </div>\n        </div>\n        <div style=\"display: flex; gap: 20px;\">\n            <div style=\"flex: 0 0 280px;\">\n                <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;\">\n                    <h3 style=\"color: #6a4a7a; font-weight: 600; font-size: 1rem;\">📚 合集分类</h3>\n                    <button class=\"add-btn\" style=\"padding: 6px 12px; font-size: 0.8rem; background: linear-gradient(135deg, #667eea, #764ba2);\" onclick=\"addDeepSeekCategory()\">+ 新建</button>\n                </div>\n                <div id=\"deepseekCategories\" style=\"background: rgba(255,255,255,0.5); border-radius: 16px; padding: 12px;\"></div>\n            </div>\n            <div style=\"flex: 1;\">\n                <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;\">\n                    <h3 style=\"color: #6a4a7a; font-weight: 600; font-size: 1rem;\" id=\"deepseekCurrentTitle\">📝 全部文档</h3>\n                    <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #667eea, #764ba2);\" onclick=\"openDeepSeekEditor()\">+ 新建文档</button>\n                </div>\n                <div id=\"deepseekDocs\" style=\"display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px;\"></div>\n            </div>\n        </div>\n    </div>\n\n    <!-- 文学创作类中心 -->\n    <div class=\"detail-page\" id=\"literaturePage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">📚</div>\n            <h2 class=\"detail-title\" style=\"background: linear-gradient(135deg, #e88a4c, #d470a0); -webkit-background-clip: text; background-clip: text; color: transparent;\">文学创作类中心</h2>\n        </div>\n        <div style=\"display: flex; gap: 12px; margin-bottom: 20px;\">\n            <div class=\"goal-input-area\" style=\"flex: 1;\">\n                <input type=\"text\" id=\"literatureSearch\" placeholder=\"🔍 关键词搜索文档...\">\n                <button class=\"add-btn\" onclick=\"searchLiteratureDocs()\" style=\"background: linear-gradient(135deg, #e88a4c, #d470a0);\">搜索</button>\n            </div>\n        </div>\n        <div style=\"display: flex; gap: 20px;\">\n            <div style=\"flex: 0 0 280px;\">\n                <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;\">\n                    <h3 style=\"color: #6a4a7a; font-weight: 600; font-size: 1rem;\">📚 合集分类</h3>\n                    <button class=\"add-btn\" style=\"padding: 6px 12px; font-size: 0.8rem; background: linear-gradient(135deg, #e88a4c, #d470a0);\" onclick=\"addLiteratureCategory()\">+ 新建</button>\n                </div>\n                <div id=\"literatureCategories\" style=\"background: rgba(255,255,255,0.5); border-radius: 16px; padding: 12px;\"></div>\n            </div>\n            <div style=\"flex: 1;\">\n                <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;\">\n                    <h3 style=\"color: #6a4a7a; font-weight: 600; font-size: 1rem;\" id=\"literatureCurrentTitle\">📝 全部文档</h3>\n                    <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #e88a4c, #d470a0);\" onclick=\"openLiteratureEditor()\">+ 新建文档</button>\n                </div>\n                <div id=\"literatureDocs\" style=\"display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px;\"></div>\n            </div>\n        </div>\n    </div>\n\n    <!-- 小说大纲 -->\n    <div class=\"detail-page\" id=\"novelOutlinePage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">🗺️</div>\n            <h2 class=\"detail-title\" style=\"background: linear-gradient(135deg, #e88a4c, #d470a0); -webkit-background-clip: text; background-clip: text; color: transparent;\">小说大纲构建器</h2>\n        </div>\n        <div style=\"display: flex; gap: 12px; margin-bottom: 20px;\">\n            <div class=\"goal-input-area\" style=\"flex: 1;\">\n                <input type=\"text\" id=\"novelSearch\" placeholder=\"🔍 搜索小说大纲...\">\n                <button class=\"add-btn\" onclick=\"searchNovelOutlines()\" style=\"background: linear-gradient(135deg, #e88a4c, #d470a0);\">搜索</button>\n            </div>\n        </div>\n        <div style=\"display: flex; gap: 20px;\">\n            <div style=\"flex: 1;\">\n                <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;\">\n                    <h3 style=\"color: #6a4a7a; font-weight: 600; font-size: 1rem;\">📖 我的小说大纲</h3>\n                    <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #e88a4c, #d470a0);\" onclick=\"openNovelOutlineEditor()\">+ 创建新小说</button>\n                </div>\n                <div id=\"novelOutlineList\" style=\"display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px;\"></div>\n            </div>\n        </div>\n    </div>\n\n    <!-- 学习模块 - 对标分析/IP商业分析/新技能学习 -->\n    <div class=\"detail-page\" id=\"learningPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\" id=\"learningIcon\">🎯</div>\n            <h2 class=\"detail-title\" id=\"learningPageTitle\" style=\"background: linear-gradient(135deg, #667eea, #764ba2); -webkit-background-clip: text; background-clip: text; color: transparent;\">学习笔记</h2>\n        </div>\n        <div style=\"display: flex; gap: 12px; margin-bottom: 20px;\">\n            <div class=\"goal-input-area\" style=\"flex: 1;\">\n                <input type=\"text\" id=\"learningSearch\" placeholder=\"🔍 搜索笔记...\">\n                <button class=\"add-btn\" onclick=\"searchLearningNotes()\" style=\"background: linear-gradient(135deg, #667eea, #764ba2);\">搜索</button>\n            </div>\n        </div>\n        <div style=\"display: flex; gap: 20px;\">\n            <div style=\"flex: 0 0 280px;\">\n                <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;\">\n                    <h3 style=\"color: #6a4a7a; font-weight: 600; font-size: 1rem;\">📚 分类</h3>\n                    <button class=\"add-btn\" style=\"padding: 6px 12px; font-size: 0.8rem; background: linear-gradient(135deg, #667eea, #764ba2);\" onclick=\"addLearningCategory()\">+ 新建</button>\n                </div>\n                <div id=\"learningCategories\" style=\"background: rgba(255,255,255,0.5); border-radius: 16px; padding: 12px;\"></div>\n            </div>\n            <div style=\"flex: 1;\">\n                <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;\">\n                    <h3 style=\"color: #6a4a7a; font-weight: 600; font-size: 1rem;\" id=\"learningCurrentTitle\">📝 全部笔记</h3>\n                    <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #667eea, #764ba2);\" onclick=\"openLearningEditor()\">+ 新建笔记</button>\n                </div>\n                <div id=\"learningNotes\" style=\"display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px;\"></div>\n            </div>\n        </div>\n    </div>\n\n    <!-- 读书笔记 -->\n    <div class=\"detail-page\" id=\"readingNotePage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">📖</div>\n            <h2 class=\"detail-title\" style=\"background: linear-gradient(135deg, #74ebd5, #9face6); -webkit-background-clip: text; background-clip: text; color: transparent;\">读书笔记</h2>\n        </div>\n        <div style=\"display: flex; gap: 12px; margin-bottom: 20px;\">\n            <div class=\"goal-input-area\" style=\"flex: 1;\">\n                <input type=\"text\" id=\"readingSearch\" placeholder=\"🔍 搜索书籍笔记...\">\n                <button class=\"add-btn\" onclick=\"searchReadingNotes()\" style=\"background: linear-gradient(135deg, #74ebd5, #9face6);\">搜索</button>\n            </div>\n        </div>\n        <div style=\"display: flex; gap: 20px;\">\n            <div style=\"flex: 0 0 280px;\">\n                <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;\">\n                    <h3 style=\"color: #6a4a7a; font-weight: 600; font-size: 1rem;\">📚 书籍分类</h3>\n                    <button class=\"add-btn\" style=\"padding: 6px 12px; font-size: 0.8rem; background: linear-gradient(135deg, #74ebd5, #9face6);\" onclick=\"addReadingCategory()\">+ 新建</button>\n                </div>\n                <div id=\"readingCategories\" style=\"background: rgba(255,255,255,0.5); border-radius: 16px; padding: 12px;\"></div>\n            </div>\n            <div style=\"flex: 1;\">\n                <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;\">\n                    <h3 style=\"color: #6a4a7a; font-weight: 600; font-size: 1rem;\" id=\"readingCurrentTitle\">📝 全部笔记</h3>\n                    <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #74ebd5, #9face6);\" onclick=\"openReadingEditor()\">+ 新建笔记</button>\n                </div>\n                <div id=\"readingNotes\" style=\"display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px;\"></div>\n            </div>\n        </div>\n    </div>\n\n    <!-- 电影鉴赏 -->\n    <div class=\"detail-page\" id=\"filmPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\"><i class=\"fas fa-arrow-left\"></i> 返回主页</button>\n        <div class=\"detail-header\">\n            <div class=\"detail-icon\">🎬</div>\n            <h2 class=\"detail-title\" style=\"background: linear-gradient(135deg, #e88a4c, #d470a0); -webkit-background-clip: text; background-clip: text; color: transparent;\">电影鉴赏</h2>\n        </div>\n        <div style=\"display: flex; gap: 12px; margin-bottom: 20px;\">\n            <div class=\"goal-input-area\" style=\"flex: 1;\">\n                <input type=\"text\" id=\"filmSearch\" placeholder=\"🔍 搜索电影笔记...\">\n                <button class=\"add-btn\" onclick=\"searchFilmNotes()\" style=\"background: linear-gradient(135deg, #e88a4c, #d470a0);\">搜索</button>\n            </div>\n        </div>\n        <div style=\"display: flex; gap: 20px;\">\n            <div style=\"flex: 0 0 280px;\">\n                <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;\">\n                    <h3 style=\"color: #6a4a7a; font-weight: 600; font-size: 1rem;\">🎞️ 电影分类</h3>\n                    <button class=\"add-btn\" style=\"padding: 6px 12px; font-size: 0.8rem; background: linear-gradient(135deg, #e88a4c, #d470a0);\" onclick=\"addFilmCategory()\">+ 新建</button>\n                </div>\n                <div id=\"filmCategories\" style=\"background: rgba(255,255,255,0.5); border-radius: 16px; padding: 12px;\"></div>\n            </div>\n            <div style=\"flex: 1;\">\n                <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;\">\n                    <h3 style=\"color: #6a4a7a; font-weight: 600; font-size: 1rem;\" id=\"filmCurrentTitle\">📝 全部笔记</h3>\n                    <button class=\"add-btn\" style=\"background: linear-gradient(135deg, #e88a4c, #d470a0);\" onclick=\"openFilmEditor()\">+ 新建笔记</button>\n                </div>\n                <div id=\"filmNotes\" style=\"display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px;\"></div>\n            </div>\n        </div>\n    </div>";
-  const nativeNames = ["addAnalysisItem","addDeepSeekCategory","addFilmCategory","addFood","addIPItem","addIdeaVaultMotif","addLearningCategory","addLiteratureCategory","addReadingCategory","addSkillItem","addTodo","addWeeklyReview","changeMonth","closeDeepseekPopup","closeFilmPopup","closeLearningPopup","closeLiteraturePopup","closeNovelPopup","closeReadingPopup","createAds","createIdeaVaultAction","createIdeaVaultFragment","createIdeas","createLazyy","createWriting","deleteDeepseekCategory","deleteDeepseekDoc","deleteFilmCategory","deleteFilmNote","deleteIdeaVaultAction","deleteIdeaVaultFragment","deleteLearningCategory","deleteLearningNote","deleteLiteratureCategory","deleteLiteratureDoc","deleteNovelOutline","deleteReadingCategory","deleteReadingNote","deleteReview","deleteTodo","editFoodRecord","editMeaningQuizRecord","editRitualRecord","editSandwichRecord","editSupportRecord","editValueRecord","editWaterRecord","exportHtmlWithData","exportJsonFile","generateGoalSuggestions","goBack","importFromHtmlFile","importFromJsonFile","openAdsDoc","openAnalysisDetail","openDeepSeekDetail","openDeepSeekEditor","openDeepseekDocDetail","openDetail","openFilmDetail","openFilmEditor","openIPDetail","openIdeasDoc","openIdeasTab","openLazyyDoc","openLearningEditor","openLiteratureDetail","openLiteratureDocDetail","openLiteratureEditor","openMediaDetail","openNovelOutlineDetail","openNovelOutlineEditor","openReadingEditor","openReadingNoteDetail","openReviewDetail","openSkillDetail","openWritingDoc","previewFilmImage","promoteIdeaVaultFragment","recordActivity","recordStreak","removeAnalysisImage","removeFilmImage","removeIPImage","removeSkillImage","renderActivityHistory","renderAllTrendCharts","renderAnalysisList","renderEmotionBoard","renderFoodHistory","renderIPList","renderMeaningQuizHistory","renderMediaCalendar","renderMediaCalendarStats","renderReflectionHistory","renderRitualList","renderSandwichHistory","renderSkillsList","renderSupportHistory","renderValuesHistory","saveAds","saveAnalysis","saveDeepseekDoc","saveEmotionNotes","saveFilmNote","saveIP","saveIdeas","saveLazyy","saveLearningNote","saveLiteratureDoc","saveMeaningQuiz","saveMediaCalendarItem","saveMediaCalendarNotes","saveNovelOutline","saveReadingNote","saveRecord","saveReflection","saveReview","saveRitual","saveSandwich","saveSkill","saveSupport","saveToJsonFile","saveToOriginalFile","saveValues","saveWaterIntake","saveWriting","searchDeepSeekDocs","searchFilmNotes","searchLearningNotes","searchLiteratureDocs","searchNovelOutlines","searchReadingNotes","selectAddAccount","selectDeepseekCategory","selectFilmCategory","selectLearningCategory","selectLiteratureCategory","selectReadingCategory","setHappiness","showActivityFullDetail","showEmojiSelector","showFoodDetail","showMeaningQuizDetail","showMeaningQuizFullDetail","showReflectionDetail","showRitualFullDetail","showSandwichDetail","showSupportDetail","showValueDetail","showValueFullDetail","startBreathing","startIntervalTraining","startPomodoro","startSwitchTimer","stopIntervalTraining","stopPomodoro","stopSwitchTimer","switchMediaTab","switchTab","toggleAutoSave","toggleFocusLock","toggleIdeaVaultAction","toggleTodo","updateMeaningScore","updateScorePreview"];
+  const nativeBody = "<div class=\"container\" id=\"mainPage\">\n        <a class=\"skip-link\" href=\"#dailyPlan\">跳到日程与待办</a>\n        <header class=\"app-header\">\n            <div>\n                <p class=\"app-kicker\">EXECUTION & ENERGY CONSOLE</p>\n                <h1>日程与状态</h1>\n                <p class=\"app-description\">围绕主线推进与日常节律记录，评分与趋势只基于真实记录。</p>\n            </div>\n            <nav class=\"section-nav\" aria-label=\"主页快捷导航\">\n                <a href=\"#energyOverview\">状态概览</a>\n                <a href=\"#dailyPlan\">日程待办</a>\n                <a href=\"#energyTrends\">状态趋势</a>\n                <a href=\"#creativeSpace\">工程沉淀</a>\n            </nav>\n        </header>\n        <div class=\"user-profile\">\n            <details class=\"profile-details\">\n                <summary>使用说明 <span>查看记录方式</span></summary>\n                <div class=\"user-name\">四维状态记录（精力 / 情绪 / 专注 / 推进）</div>\n                <p class=\"user-intro\">记录精力、情绪、专注与主线推进四个维度的每日真实评分，结合日程待办、番茄专注块与周交付复盘跟踪执行。首次使用从空白记录开始，不预填任何演示数据。</p>\n                <div class=\"tags\">\n                    <span class=\"tag\">精力节律</span>\n                    <span class=\"tag\">情绪波动诱因</span>\n                    <span class=\"tag\">专注块复盘</span>\n                    <span class=\"tag\">主线交付闭环</span>\n                </div>\n            </details>\n        </div>\n\n        <div class=\"section-heading\" id=\"energyOverview\"><h2>四维状态概览</h2><p>点击卡片进入对应维度的记录与趋势。</p></div>\n        <div class=\"accounts-grid\">\n            <button type=\"button\" class=\"account-card\" onclick=\"openDetail('physical')\">\n                <span class=\"account-title\">精力状态</span>\n                <span class=\"account-score\" id=\"physicalScore\">—</span>\n                <span class=\"trend-badge\">按记录计算</span>\n            </button>\n            <button type=\"button\" class=\"account-card\" onclick=\"openDetail('emotional')\">\n                <span class=\"account-title\">情绪状态</span>\n                <span class=\"account-score\" id=\"emotionalScore\">—</span>\n                <span class=\"trend-badge\">按记录计算</span>\n            </button>\n            <button type=\"button\" class=\"account-card\" onclick=\"openDetail('focus')\">\n                <span class=\"account-title\">专注状态</span>\n                <span class=\"account-score\" id=\"focusScore\">—</span>\n                <span class=\"trend-badge\">按记录计算</span>\n            </button>\n            <button type=\"button\" class=\"account-card\" onclick=\"openDetail('meaning')\">\n                <span class=\"account-title\">主线推进</span>\n                <span class=\"account-score\" id=\"meaningScore\">—</span>\n                <span class=\"trend-badge\">按记录计算</span>\n            </button>\n        </div>\n\n        <div class=\"section-heading\" id=\"dailyPlan\" tabindex=\"-1\"><h2>日程与待办</h2><p>选择一个日期，安排当天真实行动。</p></div>\n        <div class=\"row-split\">\n            <div class=\"calendar-panel\">\n                <div class=\"month-nav\">\n                    <button class=\"month-btn\" onclick=\"changeMonth(-1)\">← 上月</button>\n                    <span class=\"current-month\" id=\"currentMonth\">2026年4月</span>\n                    <button class=\"month-btn\" onclick=\"changeMonth(1)\">下月 →</button>\n                </div>\n                <div class=\"weekdays\"><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>\n                <div class=\"calendar-grid\" id=\"calendar\"></div>\n            </div>\n\n            <div class=\"todo-panel\">\n                <h3 class=\"panel-title\">日程待办</h3>\n                <div class=\"todo-input-area\">\n                    <div class=\"account-add-btns\">\n                        <button class=\"account-add-btn active\" data-account=\"physical\" onclick=\"selectAddAccount('physical')\">精力</button>\n                        <button class=\"account-add-btn\" data-account=\"emotional\" onclick=\"selectAddAccount('emotional')\">情绪</button>\n                        <button class=\"account-add-btn\" data-account=\"focus\" onclick=\"selectAddAccount('focus')\">专注</button>\n                        <button class=\"account-add-btn\" data-account=\"meaning\" onclick=\"selectAddAccount('meaning')\">推进</button>\n                    </div>\n                    <div class=\"todo-input-group\">\n                        <input type=\"text\" id=\"todoInput\" aria-label=\"待办内容\" placeholder=\"输入今日待办...\">\n                        <button class=\"add-btn\" onclick=\"addTodo()\">添加</button>\n                    </div>\n                </div>\n                <div class=\"todo-list\" id=\"todoList\"></div>\n            </div>\n        </div>\n\n        <div class=\"stats-grid\">\n            <button type=\"button\" class=\"stat-card\" onclick=\"openDetail('streak')\">\n                <span class=\"stat-value\" id=\"streakDays\">0</span>\n                <span class=\"stat-label\">连续打卡</span>\n            </button>\n            <button type=\"button\" class=\"stat-card\" onclick=\"openDetail('tasks')\">\n                <span class=\"stat-value\" id=\"completedTasks\">0</span>\n                <span class=\"stat-label\">累计完成</span>\n            </button>\n            <button type=\"button\" class=\"stat-card\" onclick=\"openDetail('avg')\">\n                <span class=\"stat-value\" id=\"avgScore\">—</span>\n                <span class=\"stat-label\">平均评分</span>\n            </button>\n        </div>\n\n        <div style=\"margin-top: 24px;\">\n            <h3 class=\"panel-title\">待办事项看板</h3>\n            <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px;\">\n                <div style=\"background: var(--surface); border-radius: 12px; padding: 18px; border: 1px solid var(--border); max-height: 360px;\">\n                    <div style=\"display: flex; align-items: center; gap: 10px; margin-bottom: 12px;\">\n                        <h4 style=\"font-size: 1rem; font-weight: 700; color: var(--text);\">未完成</h4>\n                        <span style=\"margin-left: auto; background: var(--surface-muted); padding: 3px 10px; border-radius: 10px; font-size: 0.82rem; color: var(--accent);\" id=\"todoPendingCount\">0</span>\n                    </div>\n                    <div id=\"todoKanbanPending\" style=\"max-height: 270px; overflow-y: auto; padding-right: 6px;\"></div>\n                </div>\n                <div style=\"background: var(--surface); border-radius: 12px; padding: 18px; border: 1px solid var(--border); max-height: 360px;\">\n                    <div style=\"display: flex; align-items: center; gap: 10px; margin-bottom: 12px;\">\n                        <h4 style=\"font-size: 1rem; font-weight: 700; color: var(--text);\">已完成</h4>\n                        <span style=\"margin-left: auto; background: var(--surface-muted); padding: 3px 10px; border-radius: 10px; font-size: 0.82rem; color: var(--accent);\" id=\"todoCompletedCount\">0</span>\n                    </div>\n                    <div id=\"todoKanbanCompleted\" style=\"max-height: 270px; overflow-y: auto; padding-right: 6px;\"></div>\n                </div>\n            </div>\n        </div>\n\n        <div class=\"dashboard-section\" id=\"energyTrends\" style=\"margin-top: 24px;\">\n            <h3 class=\"panel-title\">状态趋势分析</h3>\n            <div style=\"display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center;\">\n                <span style=\"font-size: 0.88rem; color: var(--muted);\">时间区间：</span>\n                <input type=\"date\" id=\"trendStartDate\" aria-label=\"趋势开始日期\" min=\"2026-01-01\" max=\"2030-12-31\">\n                <span style=\"color: var(--muted);\">至</span>\n                <input type=\"date\" id=\"trendEndDate\" aria-label=\"趋势结束日期\" min=\"2026-01-01\" max=\"2030-12-31\">\n                <button class=\"add-btn\" onclick=\"renderAllTrendCharts()\">更新趋势</button>\n            </div>\n            <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;\">\n                <div style=\"background: var(--surface); border-radius: 12px; padding: 14px; border: 1px solid var(--border);\">\n                    <h4 style=\"color: var(--physical-text); font-size: 0.88rem; margin-bottom: 8px;\">精力趋势</h4>\n                    <div style=\"height: 140px; position: relative;\"><canvas id=\"physicalTrendChart\"></canvas><div id=\"physicalTrendChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: var(--muted); font-size: 0.82rem;\">待记录评分后展示趋势</div></div>\n                </div>\n                <div style=\"background: var(--surface); border-radius: 12px; padding: 14px; border: 1px solid var(--border);\">\n                    <h4 style=\"color: var(--emotional-text); font-size: 0.88rem; margin-bottom: 8px;\">情绪趋势</h4>\n                    <div style=\"height: 140px; position: relative;\"><canvas id=\"emotionalTrendChart\"></canvas><div id=\"emotionalTrendChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: var(--muted); font-size: 0.82rem;\">待记录评分后展示趋势</div></div>\n                </div>\n                <div style=\"background: var(--surface); border-radius: 12px; padding: 14px; border: 1px solid var(--border);\">\n                    <h4 style=\"color: var(--focus-text); font-size: 0.88rem; margin-bottom: 8px;\">专注趋势</h4>\n                    <div style=\"height: 140px; position: relative;\"><canvas id=\"focusTrendChart\"></canvas><div id=\"focusTrendChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: var(--muted); font-size: 0.82rem;\">待记录评分后展示趋势</div></div>\n                </div>\n                <div style=\"background: var(--surface); border-radius: 12px; padding: 14px; border: 1px solid var(--border);\">\n                    <h4 style=\"color: var(--meaning-text); font-size: 0.88rem; margin-bottom: 8px;\">推进趋势</h4>\n                    <div style=\"height: 140px; position: relative;\"><canvas id=\"meaningTrendChart\"></canvas><div id=\"meaningTrendChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: var(--muted); font-size: 0.82rem;\">待记录评分后展示趋势</div></div>\n                </div>\n            </div>\n        </div>\n\n        <div class=\"emotion-section\" style=\"margin-top: 24px;\">\n            <h3 class=\"panel-title\">情绪状态与波动诱因</h3>\n            <div class=\"emotion-layout\">\n                <div style=\"background: var(--surface); border-radius: 12px; padding: 18px; border: 1px solid var(--border);\">\n                    <div style=\"display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap;\">\n                        <select id=\"emotionYear\" aria-label=\"情绪看板年份\" onchange=\"renderEmotionBoard()\">\n                            <option value=\"2026\">2026年</option>\n                            <option value=\"2027\">2027年</option>\n                            <option value=\"2028\">2028年</option>\n                            <option value=\"2029\">2029年</option>\n                            <option value=\"2030\">2030年</option>\n                        </select>\n                        <select id=\"emotionMonth\" aria-label=\"情绪看板月份\" onchange=\"renderEmotionBoard()\">\n                            <option value=\"0\">1月</option><option value=\"1\">2月</option><option value=\"2\">3月</option><option value=\"3\">4月</option>\n                            <option value=\"4\">5月</option><option value=\"5\">6月</option><option value=\"6\">7月</option><option value=\"7\">8月</option>\n                            <option value=\"8\">9月</option><option value=\"9\">10月</option><option value=\"10\">11月</option><option value=\"11\">12月</option>\n                        </select>\n                    </div>\n                    <div style=\"display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px;\" id=\"emotionBoard\"></div>\n                </div>\n                <div style=\"background: var(--surface); border-radius: 12px; padding: 18px; border: 1px solid var(--border);\">\n                    <h4 style=\"color: var(--text); font-size: 0.98rem; margin-bottom: 12px;\">客观波动诱因记录</h4>\n                    <div class=\"form-group\">\n                        <label class=\"form-label\">关联时间（可选）</label>\n                        <div style=\"display: flex; gap: 10px; flex-wrap: wrap;\">\n                            <input type=\"date\" id=\"emotionStartDate\" aria-label=\"情绪记录开始日期\" min=\"2026-01-01\" max=\"2030-12-31\" style=\"flex: 1; min-width: 120px;\">\n                            <span style=\"color: var(--muted); align-self: center;\">至</span>\n                            <input type=\"date\" id=\"emotionEndDate\" aria-label=\"情绪记录结束日期\" min=\"2026-01-01\" max=\"2030-12-31\" style=\"flex: 1; min-width: 120px;\">\n                        </div>\n                    </div>\n                    <div class=\"form-group\">\n                        <label class=\"form-label\">波动诱因与上下文</label>\n                        <textarea id=\"emotionNotes\" aria-label=\"情绪波动原因\" class=\"form-input\" style=\"min-height: 140px; resize: vertical;\" placeholder=\"记录客观诱因（事件 + 生理/精力前提），例如：&#10;- 周三实验连续报错，且睡眠不足 5 小时，情绪明显急躁&#10;- 周四论文代码跑通核心 baseline，推进感提升&#10;- 周五需求临时变更导致计划重排，出现短暂焦虑&#10;- 作息规律、运动启动后，下午专注块效率稳定\"></textarea>\n                    </div>\n                    <div style=\"display: flex; justify-content: flex-end; margin-bottom: 14px;\">\n                        <button class=\"add-btn\" onclick=\"saveEmotionNotes()\">保存记录</button>\n                    </div>\n                    <div style=\"border-top: 1px solid var(--border); padding-top: 12px;\">\n                        <h5 style=\"color: var(--muted); font-size: 0.86rem; margin-bottom: 10px;\">历史诱因记录</h5>\n                        <div id=\"emotionNotesList\" style=\"max-height: 200px; overflow-y: auto;\"></div>\n                    </div>\n                </div>\n            </div>\n        </div>\n\n        <div class=\"goal-section\">\n            <div class=\"calendar-panel\">\n                <h3 class=\"panel-title\">目标拆解与启动清单</h3>\n                <div class=\"goal-input-area\">\n                    <input type=\"text\" id=\"goalInput\" aria-label=\"阶段主线目标\" placeholder=\"输入当前唯一主线目标（例如：完成毕业论文第三章实验）...\">\n                    <button class=\"add-btn\" onclick=\"generateGoalSuggestions()\">生成启动清单</button>\n                </div>\n                <div id=\"goalSuggestions\" class=\"goal-suggestions\" style=\"display: none;\"></div>\n            </div>\n        </div>\n\n        <div class=\"media-section\" id=\"creativeSpace\">\n            <h3 class=\"panel-title\">工程与想法沉淀</h3>\n            <div class=\"media-grid\">\n                <button type=\"button\" class=\"media-card\" onclick=\"openIdeasTab('vault')\">\n                    <span class=\"media-title\">想法捕获箱</span>\n                    <span class=\"media-count\" id=\"ideasCount\">0 条想法</span>\n                </button>\n                <button type=\"button\" class=\"media-card\" onclick=\"openMediaDetail('writing')\">\n                    <span class=\"media-title\">工程与论文备忘</span>\n                    <span class=\"media-count\" id=\"writingCount\">0 个文档</span>\n                </button>\n                <button type=\"button\" class=\"media-card\" onclick=\"openDeepSeekDetail()\">\n                    <span class=\"media-title\">技术对话与排障沉淀</span>\n                    <span class=\"media-count\" id=\"deepseekCount\">0 个文档</span>\n                </button>\n                <button type=\"button\" class=\"media-card\" onclick=\"openReviewSection()\">\n                    <span class=\"media-title\">每周交付复盘</span>\n                    <span class=\"media-count\" id=\"reviewCount\">0 篇复盘</span>\n                </button>\n            </div>\n        </div>\n\n        <div class=\"calendar-panel\" style=\"margin-top: 24px;\">\n            <h3 class=\"panel-title\">番茄钟专注记录</h3>\n            <div id=\"pomodoroTimer\" style=\"text-align: center; margin-bottom: 14px; padding: 16px; background: var(--surface-muted); border-radius: 12px; display: none;\">\n                <div id=\"timerDisplay\" style=\"font-size: 2.6rem; font-weight: 700; color: var(--accent); font-family: monospace;\">25:00</div>\n                <div id=\"timerStatus\" style=\"font-size: 0.92rem; color: var(--muted); margin-top: 6px;\">专注中...</div>\n            </div>\n            <div class=\"pomodoros-grid\" id=\"pomodoroGrid\"></div>\n            <div style=\"display: flex; gap: 10px; flex-wrap: wrap;\">\n                <button class=\"add-btn\" onclick=\"startPomodoro()\" id=\"startPomodoroBtn\">开始专注 (25分钟)</button>\n                <button class=\"add-btn\" onclick=\"stopPomodoro()\" id=\"stopPomodoroBtn\" style=\"background: var(--surface-muted); color: var(--text); border-color: var(--border); display: none;\">停止</button>\n                <button class=\"add-btn\" style=\"background: var(--surface); color: var(--accent);\" onclick=\"openDetail('pomodoro')\">查看详细记录</button>\n            </div>\n        </div>\n\n        <div class=\"calendar-panel\" style=\"margin-top: 24px;\">\n            <h3 class=\"panel-title\">每周交付复盘</h3>\n            <div class=\"goal-input-area\">\n                <input type=\"date\" id=\"reviewStartDate\" aria-label=\"复盘开始日期\">\n                <span style=\"color: var(--muted); font-weight: 600;\">至</span>\n                <input type=\"date\" id=\"reviewEndDate\" aria-label=\"复盘结束日期\">\n                <button class=\"add-btn\" onclick=\"addWeeklyReview()\">+ 新建复盘周</button>\n            </div>\n            <div id=\"reviewList\"></div>\n        </div>\n\n        <details class=\"data-tools\">\n            <summary><span>备份与恢复 <span class=\"summary-hint\">导入、导出与保存</span></span><span id=\"saveStatus\" role=\"status\" aria-live=\"polite\">就绪</span></summary>\n            <div class=\"backup-actions\">\n                <button id=\"exportHtmlBtn\" onclick=\"exportHtmlWithData()\" style=\"border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 0.86rem; cursor: pointer;\">导出当前 HTML（含数据）</button>\n                <button id=\"saveFileBtn\" onclick=\"saveToOriginalFile()\" style=\"border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 0.86rem; cursor: pointer;\">直接保存到原文件</button>\n                <button id=\"exportJsonBtn\" onclick=\"exportJsonFile()\" style=\"border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 0.86rem; cursor: pointer;\">导出 JSON</button>\n                <button id=\"saveJsonBtn\" onclick=\"saveToJsonFile()\" style=\"border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 0.86rem; cursor: pointer;\">保存到 JSON</button>\n                <button onclick=\"importFromHtmlFile()\" style=\"border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 0.86rem; cursor: pointer;\">从 HTML 导入数据</button>\n                <button onclick=\"importFromJsonFile()\" style=\"border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 0.86rem; cursor: pointer;\">从 JSON 导入</button>\n                <button id=\"autoSaveToggle\" onclick=\"toggleAutoSave()\" style=\"border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 0.86rem; cursor: pointer;\">自动保存: 开</button>\n            </div>\n            <div class=\"backup-help\">\n                <strong>导出 HTML</strong>：打包当前记录到独立 HTML 文件，可换设备打开恢复；<br>\n                <strong>保存到 JSON</strong>：将最新记录写入 JSON 文件，便于多设备手动迁移；<br>\n                <strong>直接保存</strong>：首次选择目标文件后覆盖写入（仅支持 File System Access API 的浏览器）；<br>\n                <strong>从 HTML/JSON 导入</strong>：恢复备份并替换当前日程与状态数据。\n            </div>\n        </details>\n    </div>\n\n    <div class=\"detail-page\" id=\"physicalPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\">← 返回主页</button>\n        <div class=\"detail-header\">\n            <h2 class=\"detail-title physical-theme\">精力状态</h2>\n            <div class=\"progress-ring\">\n                <svg viewBox=\"0 0 100 100\">\n                    <circle class=\"bg\" cx=\"50\" cy=\"50\" r=\"42\"/>\n                    <circle class=\"fg\" cx=\"50\" cy=\"50\" r=\"42\" stroke=\"#2563eb\" stroke-dasharray=\"264\" stroke-dashoffset=\"264\" opacity=\"0.25\"/>\n                </svg>\n                <div class=\"center\"><div class=\"number physical-theme\" id=\"physicalProgress\">—</div><div class=\"label\">当前评分</div></div>\n            </div>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchTab('physical', 'theory')\">理论</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('physical', 'trend')\">趋势</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('physical', 'record')\">记录</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('physical', 'guide')\">引导</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('physical', 'history')\">历史</button>\n        </div>\n        <div id=\"physical-theory\" class=\"tab-content active\">\n            <div class=\"theory-card\">\n                <div class=\"theory-title\">睡眠恢复与停机线原则</div>\n                <div class=\"theory-text\">精力的底层是睡眠恢复与节律稳定。以睡够 7–8 小时与 00:30 停机线为核心契约：睡眠不足时优先恢复与缩减 WIP，而非继续堆叠夜间时长。精力不是通过消耗意志力硬撑的，评分只记录真实体感与状态。</div>\n            </div>\n        </div>\n        <div id=\"physical-trend\" class=\"tab-content\"><div class=\"chart-container\" style=\"position: relative;\"><canvas id=\"physicalChart\"></canvas><div id=\"physicalChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: var(--muted);\">待记录评分后展示趋势</div></div></div>\n        <div id=\"physical-record\" class=\"tab-content\">\n            <div class=\"record-form\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">今日评分 (0-100)</label>\n                    <input type=\"range\" class=\"form-range\" id=\"physicalScoreInput\" min=\"0\" max=\"100\" oninput=\"updateScorePreview('physical', this.value)\">\n                    <div style=\"text-align: center; font-size: 1.5rem; font-weight: 700; color: var(--physical-text); margin-top: 8px;\" id=\"physicalPreview\">待记录</div>\n                </div>\n                <div class=\"form-group\">\n                    <label class=\"form-label\">日期</label>\n                    <input type=\"date\" class=\"form-input\" id=\"physicalDateInput\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%;\" onclick=\"saveRecord('physical')\">保存记录</button>\n            </div>\n        </div>\n        <div id=\"physical-guide\" class=\"tab-content\">\n            <div class=\"guide-card\">\n                <div class=\"theory-title\">节律与恢复自检清单（纯静态核对，不额外存储）</div>\n                <ul class=\"guide-list\">\n                    <li><span><strong>睡眠时长：</strong>昨夜睡眠是否达到 7–8 小时？未达标的当天主动下调主线并发量（WIP ≤ 3）。</span></li>\n                    <li><span><strong>运动启动：</strong>今日是否完成至少 10–20 分钟步行或轻度活动作为启动信号？</span></li>\n                    <li><span><strong>停机边界：</strong>00:30 前结束屏幕工作并离开工位；宿舍 23:00 执行设备关机或收起边界。</span></li>\n                    <li><span><strong>真实记录：</strong>当日精力评分在「记录」页手动写入，评分与趋势只来自已保存记录。</span></li>\n                </ul>\n            </div>\n        </div>\n        <div id=\"physical-history\" class=\"tab-content\">\n            <div class=\"history-list\" id=\"physicalHistoryList\"></div>\n        </div>\n    </div>\n\n    <div class=\"detail-page\" id=\"emotionalPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\">← 返回主页</button>\n        <div class=\"detail-header\">\n            <h2 class=\"detail-title emotional-theme\">情绪状态</h2>\n            <div class=\"progress-ring\">\n                <svg viewBox=\"0 0 100 100\">\n                    <circle class=\"bg\" cx=\"50\" cy=\"50\" r=\"42\"/>\n                    <circle class=\"fg\" cx=\"50\" cy=\"50\" r=\"42\" stroke=\"#0ea5e9\" stroke-dasharray=\"264\" stroke-dashoffset=\"264\" opacity=\"0.25\"/>\n                </svg>\n                <div class=\"center\"><div class=\"number emotional-theme\" id=\"emotionalProgress\">—</div><div class=\"label\">当前评分</div></div>\n            </div>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchTab('emotional', 'theory')\">理论</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('emotional', 'trend')\">趋势</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('emotional', 'record')\">记录</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('emotional', 'guide')\">引导</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('emotional', 'history')\">历史</button>\n        </div>\n        <div id=\"emotional-theory\" class=\"tab-content active\">\n            <div class=\"theory-card\">\n                <div class=\"theory-title\">情绪是状态信号，而非身份标签</div>\n                <div class=\"theory-text\">情绪波动往往对应客观诱因：睡眠赤字、实验受阻、计划被打断或精力透支。通过中文状态分值标记与诱因文本记录，追踪触发条件与恢复周期，不做人格化评价。</div>\n            </div>\n        </div>\n        <div id=\"emotional-trend\" class=\"tab-content\"><div class=\"chart-container\" style=\"position: relative;\"><canvas id=\"emotionalChart\"></canvas><div id=\"emotionalChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: var(--muted);\">待记录评分后展示趋势</div></div></div>\n        <div id=\"emotional-record\" class=\"tab-content\">\n            <div class=\"record-form\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">今日评分 (0-100)</label>\n                    <input type=\"range\" class=\"form-range\" id=\"emotionalScoreInput\" min=\"0\" max=\"100\" oninput=\"updateScorePreview('emotional', this.value)\">\n                    <div style=\"text-align: center; font-size: 1.5rem; font-weight: 700; color: var(--emotional-text); margin-top: 8px;\" id=\"emotionalPreview\">待记录</div>\n                </div>\n                <div class=\"form-group\">\n                    <label class=\"form-label\">日期</label>\n                    <input type=\"date\" class=\"form-input\" id=\"emotionalDateInput\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%;\" onclick=\"saveRecord('emotional')\">保存记录</button>\n            </div>\n        </div>\n        <div id=\"emotional-guide\" class=\"tab-content\">\n            <div class=\"guide-card\">\n                <div class=\"theory-title\">客观复盘四步</div>\n                <ul class=\"guide-list\">\n                    <li><span><strong>1. 触发事件：</strong>只写客观事实（如实验报错持续两小时、需求临时变更），不写人格评判。</span></li>\n                    <li><span><strong>2. 生理/精力前提：</strong>同步核对睡眠时长、进食间隔与连续工作时长等基础状态。</span></li>\n                    <li><span><strong>3. 可控拆解：</strong>区分当前可控制的一步动作与暂时不可控的外部变量。</span></li>\n                    <li><span><strong>4. 下一步动作：</strong>给出最小可执行动作（如缩小最小复现、询问导师或先离座休息）。</span></li>\n                </ul>\n            </div>\n        </div>\n        <div id=\"emotional-history\" class=\"tab-content\">\n            <div class=\"history-list\" id=\"emotionalHistoryList\"></div>\n        </div>\n    </div>\n\n    <div class=\"detail-page\" id=\"focusPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\">← 返回主页</button>\n        <div class=\"detail-header\">\n            <h2 class=\"detail-title focus-theme\">专注状态</h2>\n            <div class=\"progress-ring\">\n                <svg viewBox=\"0 0 100 100\">\n                    <circle class=\"bg\" cx=\"50\" cy=\"50\" r=\"42\"/>\n                    <circle class=\"fg\" cx=\"50\" cy=\"50\" r=\"42\" stroke=\"#10b981\" stroke-dasharray=\"264\" stroke-dashoffset=\"264\" opacity=\"0.25\"/>\n                </svg>\n                <div class=\"center\"><div class=\"number focus-theme\" id=\"focusProgress\">—</div><div class=\"label\">当前评分</div></div>\n            </div>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchTab('focus', 'theory')\">理论</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('focus', 'trend')\">趋势</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('focus', 'record')\">记录</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('focus', 'guide')\">引导</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('focus', 'history')\">历史</button>\n        </div>\n        <div id=\"focus-theory\" class=\"tab-content active\">\n            <div class=\"theory-card\">\n                <div class=\"theory-title\">90 分钟专注块与单点聚焦</div>\n                <div class=\"theory-text\">高质量产出依赖不受打断的单块聚焦。将深度工作切分为 90 分钟执行块，结束后执行切场景或离座起身休息 5 分钟，同时关闭消息通知以维持上下文连续性。</div>\n            </div>\n        </div>\n        <div id=\"focus-trend\" class=\"tab-content\"><div class=\"chart-container\" style=\"position: relative;\"><canvas id=\"focusChart\"></canvas><div id=\"focusChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: var(--muted);\">待记录评分后展示趋势</div></div></div>\n        <div id=\"focus-record\" class=\"tab-content\">\n            <div class=\"record-form\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">今日评分 (0-100)</label>\n                    <input type=\"range\" class=\"form-range\" id=\"focusScoreInput\" min=\"0\" max=\"100\" oninput=\"updateScorePreview('focus', this.value)\">\n                    <div style=\"text-align: center; font-size: 1.5rem; font-weight: 700; color: var(--focus-text); margin-top: 8px;\" id=\"focusPreview\">待记录</div>\n                </div>\n                <div class=\"form-group\">\n                    <label class=\"form-label\">日期</label>\n                    <input type=\"date\" class=\"form-input\" id=\"focusDateInput\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%;\" onclick=\"saveRecord('focus')\">保存记录</button>\n            </div>\n        </div>\n        <div id=\"focus-guide\" class=\"tab-content\">\n            <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;\">\n                <div class=\"guide-card\">\n                    <div class=\"theory-title\">90 分钟切场景计时器</div>\n                    <div style=\"text-align: center; padding: 12px;\">\n                        <div id=\"switchTimer\" style=\"font-size: 2.4rem; font-weight: 700; color: var(--accent); font-family: monospace;\">90:00</div>\n                        <div id=\"switchStatus\" style=\"font-size: 0.92rem; color: var(--muted); margin-top: 6px;\">待开始</div>\n                    </div>\n                    <div style=\"display: flex; gap: 8px; margin-bottom: 12px;\">\n                        <button class=\"add-btn\" style=\"flex: 1;\" onclick=\"startSwitchTimer()\">开始计时</button>\n                        <button class=\"add-btn\" id=\"stopSwitchTimerBtn\" style=\"flex: 1; background: var(--surface-muted); color: var(--text); border-color: var(--border);\" onclick=\"stopSwitchTimer()\">停止</button>\n                    </div>\n                    <ul class=\"guide-list\">\n                        <li><span>每 90 分钟结束一个深度执行块，执行「切场景 / 离座起身休息 5 分钟」。</span></li>\n                        <li><span>休息期间不刷短视频，让注意力系统真正恢复。</span></li>\n                    </ul>\n                </div>\n                <div class=\"guide-card\">\n                    <div class=\"theory-title\">专注锁定开关</div>\n                    <div style=\"text-align: center; padding: 16px;\">\n                        <div id=\"focusLockStatus\" style=\"font-size: 1.1rem; font-weight: 600; color: var(--text);\">未锁定</div>\n                    </div>\n                    <button class=\"add-btn\" style=\"width: 100%;\" onclick=\"toggleFocusLock()\">切换专注锁定</button>\n                    <div style=\"margin-top: 10px; font-size: 0.84rem; color: var(--muted);\">开启即承诺当前时段只做一件主线任务，关闭通知与无关标签页。</div>\n                </div>\n                <div class=\"guide-card\" style=\"grid-column: 1 / -1;\">\n                    <div class=\"theory-title\">每日专注复盘</div>\n                    <div class=\"responsive-grid\" style=\"display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;\">\n                        <div>\n                            <label class=\"form-label\">核心问题</label>\n                            <textarea class=\"form-input\" id=\"reflectionChallenge\" placeholder=\"今日唯一卡住的主线问题是什么？\" style=\"min-height: 80px;\"></textarea>\n                        </div>\n                        <div>\n                            <label class=\"form-label\">今日产出</label>\n                            <textarea class=\"form-input\" id=\"reflectionGain\" placeholder=\"今天实际交付了什么（代码、实验、章节、投递）？\" style=\"min-height: 80px;\"></textarea>\n                        </div>\n                        <div>\n                            <label class=\"form-label\">阻塞与缺口</label>\n                            <textarea class=\"form-input\" id=\"reflectionWeak\" placeholder=\"哪些环节超时或缺乏前置条件？\" style=\"min-height: 80px;\"></textarea>\n                        </div>\n                        <div>\n                            <label class=\"form-label\">明日首件事</label>\n                            <textarea class=\"form-input\" id=\"reflectionTomorrow\" placeholder=\"明天到图书馆/实验室坐下后第一件事做什么？\" style=\"min-height: 80px;\"></textarea>\n                        </div>\n                    </div>\n                    <button class=\"add-btn\" style=\"width: 100%; margin-top: 12px;\" onclick=\"saveReflection()\">保存复盘</button>\n                    <div style=\"margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px;\">\n                        <div style=\"display: flex; justify-content: space-between; align-items: center;\">\n                            <span style=\"font-size: 0.88rem; color: var(--muted);\">复盘列表</span>\n                            <button class=\"add-btn\" style=\"padding: 6px 12px; font-size: 0.8rem;\" onclick=\"renderReflectionHistory()\">刷新</button>\n                        </div>\n                        <div id=\"reflectionHistoryList\" style=\"max-height: 140px; overflow-y: auto; margin-top: 8px;\"></div>\n                    </div>\n                </div>\n            </div>\n        </div>\n        <div id=\"focus-history\" class=\"tab-content\">\n            <div class=\"history-list\" id=\"focusHistoryList\" style=\"margin-bottom: 20px;\"></div>\n            <div class=\"guide-card\">\n                <div class=\"theory-title\">每日复盘明细</div>\n                <div style=\"max-height: 420px; overflow-y: auto;\"><div id=\"focusReflectionBoard\"></div></div>\n            </div>\n        </div>\n    </div>\n\n    <div class=\"detail-page\" id=\"meaningPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\">← 返回主页</button>\n        <div class=\"detail-header\">\n            <h2 class=\"detail-title meaning-theme\">主线推进</h2>\n            <div class=\"progress-ring\">\n                <svg viewBox=\"0 0 100 100\">\n                    <circle class=\"bg\" cx=\"50\" cy=\"50\" r=\"42\"/>\n                    <circle class=\"fg\" cx=\"50\" cy=\"50\" r=\"42\" stroke=\"#6366f1\" stroke-dasharray=\"264\" stroke-dashoffset=\"264\" opacity=\"0.25\"/>\n                </svg>\n                <div class=\"center\"><div class=\"number meaning-theme\" id=\"meaningProgress\">—</div><div class=\"label\">当前评分</div></div>\n            </div>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchTab('meaning', 'theory')\">理论</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('meaning', 'trend')\">趋势</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('meaning', 'record')\">记录</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('meaning', 'guide')\">引导</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('meaning', 'history')\">历史</button>\n        </div>\n        <div id=\"meaning-theory\" class=\"tab-content active\">\n            <div class=\"theory-card\">\n                <div class=\"theory-title\">WIP ≤ 3 与最小交付闭环</div>\n                <div class=\"theory-text\">主线推进感来自并发收敛与可验证交付。同时推进的主线不超过 3 件，先完成最小 25 分钟交付单元形成闭环，再逐步扩展范围。推进自评只衡量当天的启动、聚焦与交付事实。</div>\n            </div>\n        </div>\n        <div id=\"meaning-trend\" class=\"tab-content\"><div class=\"chart-container\" style=\"position: relative;\"><canvas id=\"meaningChart\"></canvas><div id=\"meaningChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: var(--muted);\">待记录评分后展示趋势</div></div></div>\n        <div id=\"meaning-record\" class=\"tab-content\">\n            <div class=\"record-form\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">今日评分 (0-100)</label>\n                    <input type=\"range\" class=\"form-range\" id=\"meaningScoreInput\" min=\"0\" max=\"100\" oninput=\"updateScorePreview('meaning', this.value)\">\n                    <div style=\"text-align: center; font-size: 1.5rem; font-weight: 700; color: var(--meaning-text); margin-top: 8px;\" id=\"meaningPreview\">待记录</div>\n                </div>\n                <div class=\"form-group\">\n                    <label class=\"form-label\">日期</label>\n                    <input type=\"date\" class=\"form-input\" id=\"meaningDateInput\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%;\" onclick=\"saveRecord('meaning')\">保存记录</button>\n            </div>\n        </div>\n        <div id=\"meaning-guide\" class=\"tab-content\">\n            <div class=\"guide-card\">\n                <div class=\"theory-title\">当日主线推进自评 (1–10 分)</div>\n                <div class=\"form-group\">\n                    <label class=\"form-label\">① 主线启动流畅度</label>\n                    <input type=\"range\" class=\"form-range\" id=\"meaningQ1\" min=\"1\" max=\"10\" value=\"5\" data-selected=\"false\" oninput=\"updateMeaningScore(this)\">\n                    <div style=\"text-align: center; color: var(--muted);\">分值: <span id=\"meaningQ1Value\">未选择</span></div>\n                </div>\n                <div class=\"form-group\">\n                    <label class=\"form-label\">② 单块聚焦度</label>\n                    <input type=\"range\" class=\"form-range\" id=\"meaningQ2\" min=\"1\" max=\"10\" value=\"5\" data-selected=\"false\" oninput=\"updateMeaningScore(this)\">\n                    <div style=\"text-align: center; color: var(--muted);\">分值: <span id=\"meaningQ2Value\">未选择</span></div>\n                </div>\n                <div class=\"form-group\">\n                    <label class=\"form-label\">③ 交付闭环感</label>\n                    <input type=\"range\" class=\"form-range\" id=\"meaningQ3\" min=\"1\" max=\"10\" value=\"5\" data-selected=\"false\" oninput=\"updateMeaningScore(this)\">\n                    <div style=\"text-align: center; color: var(--muted);\">分值: <span id=\"meaningQ3Value\">未选择</span></div>\n                </div>\n                <div style=\"text-align: center; padding: 12px; background: var(--surface-muted); border-radius: 10px;\">\n                    <div style=\"font-size: 1.9rem; font-weight: 700; color: var(--accent);\" id=\"meaningTotalScore\">待评估</div>\n                    <div style=\"font-size: 0.9rem; color: var(--muted);\" id=\"meaningInterpretation\">请选择三项后查看结果</div>\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%; margin-top: 12px;\" onclick=\"saveMeaningQuiz()\">保存自评</button>\n                <div style=\"margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px;\">\n                    <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;\">\n                        <span style=\"font-size: 0.86rem; color: var(--muted);\">自评历史</span>\n                        <button class=\"add-btn\" style=\"padding: 6px 12px; font-size: 0.78rem;\" onclick=\"renderMeaningQuizHistory()\">查看</button>\n                    </div>\n                    <div id=\"meaningQuizHistoryList\" style=\"max-height: 120px; overflow-y: auto;\"></div>\n                </div>\n                <div style=\"margin-top: 12px; height: 120px; position: relative;\"><canvas id=\"meaningQuizChart\"></canvas></div>\n            </div>\n        </div>\n        <div id=\"meaning-history\" class=\"tab-content\">\n            <div class=\"guide-card\" style=\"margin-bottom: 18px;\">\n                <div class=\"theory-title\">主线推进自评趋势</div>\n                <div class=\"chart-container\" style=\"height: 200px; position: relative;\"><canvas id=\"meaningQuizHistoryChart\"></canvas></div>\n            </div>\n            <div class=\"guide-card\">\n                <div class=\"theory-title\">主线推进自评记录</div>\n                <div style=\"max-height: 360px; overflow-y: auto;\"><div id=\"meaningQuizBoard\"></div></div>\n            </div>\n            <div class=\"history-list\" id=\"meaningHistoryList\" style=\"margin-top: 18px;\"></div>\n        </div>\n    </div>\n\n    <div class=\"detail-page\" id=\"streakPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\">← 返回主页</button>\n        <div class=\"detail-header\">\n            <h2 class=\"detail-title streak-theme\">连续打卡看板</h2>\n            <div class=\"progress-ring\">\n                <svg viewBox=\"0 0 100 100\">\n                    <circle class=\"bg\" cx=\"50\" cy=\"50\" r=\"42\"/>\n                    <circle class=\"fg\" cx=\"50\" cy=\"50\" r=\"42\" stroke=\"#d97706\" stroke-dasharray=\"264\" stroke-dashoffset=\"264\" opacity=\"0.25\"/>\n                </svg>\n                <div class=\"center\"><div class=\"number streak-theme\" id=\"streakProgress\">0</div><div class=\"label\">连续天数</div></div>\n            </div>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchTab('streak', 'record')\">打卡记录</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('streak', 'trend')\">打卡趋势</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('streak', 'analysis')\">数据分析</button>\n        </div>\n        <div id=\"streak-record\" class=\"tab-content active\">\n            <div class=\"record-form\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">打卡日期</label>\n                    <input type=\"date\" class=\"form-input\" id=\"streakDateInput\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%; background: var(--streak); border-color: var(--streak); color: #fff;\" onclick=\"recordStreak()\">打卡</button>\n            </div>\n            <div class=\"history-list\" id=\"streakHistoryList\"></div>\n        </div>\n        <div id=\"streak-trend\" class=\"tab-content\"><div class=\"chart-container\"><canvas id=\"streakChart\"></canvas></div></div>\n        <div id=\"streak-analysis\" class=\"tab-content\">\n            <div class=\"guide-card\">\n                <div class=\"theory-title\">打卡统计</div>\n                <ul class=\"guide-list\">\n                    <li><span>最长连续打卡：<strong id=\"streakLongest\">0天</strong></span></li>\n                    <li><span>本月打卡率：<strong id=\"streakMonthRate\">0%</strong></span></li>\n                    <li><span>最常打卡时段：<strong id=\"streakCommonTime\">暂无数据</strong></span></li>\n                    <li><span>统计仅依据已保存的打卡记录。</span></li>\n                </ul>\n            </div>\n        </div>\n    </div>\n\n    <div class=\"detail-page\" id=\"tasksPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\">← 返回主页</button>\n        <div class=\"detail-header\">\n            <h2 class=\"detail-title tasks-theme\">任务统计看板</h2>\n            <div class=\"progress-ring\">\n                <svg viewBox=\"0 0 100 100\">\n                    <circle class=\"bg\" cx=\"50\" cy=\"50\" r=\"42\"/>\n                    <circle class=\"fg\" cx=\"50\" cy=\"50\" r=\"42\" stroke=\"#2563eb\" stroke-dasharray=\"264\" stroke-dashoffset=\"264\" opacity=\"0.25\"/>\n                </svg>\n                <div class=\"center\"><div class=\"number tasks-theme\" id=\"tasksProgress\">0</div><div class=\"label\">累计完成</div></div>\n            </div>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchTab('tasks', 'all')\">全部任务</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('tasks', 'trend')\">完成趋势</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('tasks', 'distribution')\">分布统计</button>\n        </div>\n        <div id=\"tasks-all\" class=\"tab-content active\">\n            <div class=\"history-list\" id=\"allTasksList\"></div>\n        </div>\n        <div id=\"tasks-trend\" class=\"tab-content\"><div class=\"chart-container\"><canvas id=\"tasksChart\"></canvas></div></div>\n        <div id=\"tasks-distribution\" class=\"tab-content\">\n            <div class=\"guide-card\">\n                <div class=\"theory-title\">待办维度真实分布（实时汇总 vitaflow_todos）</div>\n                <ul class=\"guide-list\" id=\"tasksDistributionList\"></ul>\n            </div>\n        </div>\n    </div>\n\n    <div class=\"detail-page\" id=\"avgPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\">← 返回主页</button>\n        <div class=\"detail-header\">\n            <h2 class=\"detail-title avg-theme\">平均得分看板</h2>\n            <div class=\"progress-ring\">\n                <svg viewBox=\"0 0 100 100\">\n                    <circle class=\"bg\" cx=\"50\" cy=\"50\" r=\"42\"/>\n                    <circle class=\"fg\" cx=\"50\" cy=\"50\" r=\"42\" stroke=\"#4338ca\" stroke-dasharray=\"264\" stroke-dashoffset=\"264\" opacity=\"0.25\"/>\n                </svg>\n                <div class=\"center\"><div class=\"number avg-theme\" id=\"avgProgress\">—</div><div class=\"label\">平均得分</div></div>\n            </div>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchTab('avg', 'trend')\">得分趋势</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('avg', 'compare')\">维度对比</button>\n            <button class=\"tab-btn\" onclick=\"switchTab('avg', 'insights')\">统计说明</button>\n        </div>\n        <div id=\"avg-trend\" class=\"tab-content active\"><div class=\"chart-container\" style=\"position: relative;\"><canvas id=\"avgChart\"></canvas><div id=\"avgChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: var(--muted);\">待记录账户评分后展示趋势</div></div></div>\n        <div id=\"avg-compare\" class=\"tab-content\"><div class=\"chart-container\" style=\"position: relative;\"><canvas id=\"compareChart\"></canvas><div id=\"compareChartEmpty\" style=\"position: absolute; inset: 50% 0 auto; text-align: center; color: var(--muted);\">待录入账户评分后展示对比</div></div></div>\n        <div id=\"avg-insights\" class=\"tab-content\">\n            <div class=\"guide-card\">\n                <div class=\"theory-title\">统计口径说明</div>\n                <ul class=\"guide-list\">\n                    <li><span>趋势只汇总已记录的维度评分，缺失日期保持空白。</span></li>\n                    <li><span>已记录的 0 分会按 0 分参与展示与汇总。</span></li>\n                    <li><span>未评分的维度显示为「—」，不计入平均值分母。</span></li>\n                </ul>\n            </div>\n        </div>\n    </div>\n\n    <div class=\"detail-page\" id=\"writingPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\">← 返回主页</button>\n        <div class=\"detail-header\">\n            <h2 class=\"detail-title\">工程与论文备忘</h2>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchMediaTab('writing', 'list')\">文档列表</button>\n            <button class=\"tab-btn\" onclick=\"switchMediaTab('writing', 'editor')\">编辑</button>\n        </div>\n        <div id=\"writing-list\" class=\"tab-content active\">\n            <div class=\"record-form\" style=\"margin-bottom: 16px;\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">新建备忘标题</label>\n                    <input type=\"text\" class=\"form-input\" id=\"writingTitleInput\" placeholder=\"例如：实验第三章消融记录 / 导师组会要点 / 模块接口设计\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%;\" onclick=\"createWriting()\">+ 新建备忘</button>\n            </div>\n            <div id=\"writingDocsList\"></div>\n        </div>\n        <div id=\"writing-editor\" class=\"tab-content\">\n            <div style=\"margin-bottom: 12px;\">\n                <input type=\"text\" class=\"form-input\" id=\"writingDocTitle\" placeholder=\"备忘标题\" style=\"font-size: 1.05rem; font-weight: 600; margin-bottom: 12px;\">\n            </div>\n            <textarea class=\"text-editor\" id=\"writingContent\" placeholder=\"记录实验现象、参数配置、导师反馈要点或模块设计草稿...\"></textarea>\n            <div style=\"margin-top: 12px; display: flex; gap: 10px;\">\n                <button class=\"add-btn\" onclick=\"saveWriting()\">保存</button>\n                <button class=\"add-btn\" style=\"background: var(--surface-muted); color: var(--text); border-color: var(--border);\" onclick=\"switchMediaTab('writing', 'list')\">返回列表</button>\n            </div>\n        </div>\n    </div>\n\n    <div class=\"detail-page\" id=\"ideasPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\">← 返回主页</button>\n        <div class=\"detail-header\">\n            <h2 class=\"detail-title\">想法捕获箱</h2>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchMediaTab('ideas', 'vault')\">想法仓库</button>\n            <button class=\"tab-btn\" onclick=\"switchMediaTab('ideas', 'list')\">灵感列表</button>\n            <button class=\"tab-btn\" onclick=\"switchMediaTab('ideas', 'skills')\">技术笔记</button>\n        </div>\n        <div id=\"ideas-vault\" class=\"tab-content active\">\n            <div class=\"idea-vault-layout\">\n                <div class=\"idea-vault-column\">\n                    <div class=\"idea-vault-panel\">\n                        <div class=\"idea-vault-panel-title\">\n                            <span>1. 收集箱</span>\n                            <span class=\"idea-vault-kicker\">先存原话</span>\n                        </div>\n                        <div class=\"form-group\">\n                            <label class=\"form-label\">想法</label>\n                            <textarea class=\"idea-vault-textarea\" id=\"ideaVaultIdea\" placeholder=\"先记录一句原话，不必润色。\"></textarea>\n                        </div>\n                        <div class=\"idea-vault-mini-grid\">\n                            <div class=\"form-group\">\n                                <label class=\"form-label\">触发来源</label>\n                                <textarea class=\"idea-vault-textarea compact\" id=\"ideaVaultTrigger\" placeholder=\"来自论文、报错、对话或工程需求...\"></textarea>\n                            </div>\n                            <div class=\"form-group\">\n                                <label class=\"form-label\">母题归属</label>\n                                <input type=\"text\" class=\"form-input\" id=\"ideaVaultMotif\" list=\"ideaVaultMotifList\" placeholder=\"可留空\">\n                                <datalist id=\"ideaVaultMotifList\"></datalist>\n                            </div>\n                        </div>\n                        <div class=\"idea-vault-mini-grid\">\n                            <div class=\"form-group\">\n                                <label class=\"form-label\">待验证/不确定点</label>\n                                <textarea class=\"idea-vault-textarea compact\" id=\"ideaVaultUncertainty\" placeholder=\"缺什么证据、卡在哪里...\"></textarea>\n                            </div>\n                            <div class=\"form-group\">\n                                <label class=\"form-label\">下一步最小验证</label>\n                                <textarea class=\"idea-vault-textarea compact\" id=\"ideaVaultNextStep\" placeholder=\"查文献、跑小实验、写原型...\"></textarea>\n                            </div>\n                        </div>\n                        <button class=\"add-btn\" style=\"width: 100%;\" onclick=\"createIdeaVaultFragment()\">+ 收进想法仓库</button>\n                    </div>\n\n                    <div class=\"idea-vault-panel\">\n                        <div class=\"idea-vault-panel-title\">\n                            <span>2. 想法母题</span>\n                            <span id=\"ideaVaultMotifCount\" class=\"idea-vault-kicker\">0 个</span>\n                        </div>\n                        <div class=\"idea-vault-input-row\">\n                            <input type=\"text\" class=\"form-input\" id=\"ideaVaultMotifName\" placeholder=\"新增母题\">\n                            <button class=\"add-btn\" onclick=\"addIdeaVaultMotif()\">添加</button>\n                        </div>\n                        <div id=\"ideaVaultMotifs\" class=\"idea-vault-list compact-list\"></div>\n                    </div>\n                </div>\n\n                <div class=\"idea-vault-column\">\n                    <div class=\"idea-vault-panel\">\n                        <div class=\"idea-vault-panel-title\">\n                            <span>收集箱碎片</span>\n                            <span id=\"ideaVaultInboxCount\" class=\"idea-vault-kicker\">0 条</span>\n                        </div>\n                        <div id=\"ideaVaultInbox\" class=\"idea-vault-list\"></div>\n                    </div>\n\n                    <div class=\"idea-vault-panel\">\n                        <div class=\"idea-vault-panel-title\">\n                            <span>3. 可推进条目</span>\n                            <span id=\"ideaVaultActionCount\" class=\"idea-vault-kicker\">0 条</span>\n                        </div>\n                        <div class=\"idea-vault-action-form\">\n                            <select class=\"form-select\" id=\"ideaVaultActionSource\"></select>\n                            <select class=\"form-select\" id=\"ideaVaultActionType\">\n                                <option>问题</option>\n                                <option>假设</option>\n                                <option>待验证点</option>\n                                <option>行动任务</option>\n                                <option>实验/方案骨架</option>\n                            </select>\n                            <input type=\"text\" class=\"form-input\" id=\"ideaVaultActionTitle\" placeholder=\"可推进条目\">\n                            <textarea class=\"idea-vault-textarea compact\" id=\"ideaVaultActionNext\" placeholder=\"下一步怎么验证或推进\"></textarea>\n                            <button class=\"add-btn\" style=\"width: 100%;\" onclick=\"createIdeaVaultAction()\">+ 转为可推进条目</button>\n                        </div>\n                        <div id=\"ideaVaultActions\" class=\"idea-vault-list compact-list\"></div>\n                    </div>\n                </div>\n            </div>\n        </div>\n        <div id=\"ideas-list\" class=\"tab-content\">\n            <div class=\"record-form\" style=\"margin-bottom: 16px;\">\n                <div class=\"form-group\">\n                    <label class=\"form-label\">灵感标题</label>\n                    <input type=\"text\" class=\"form-input\" id=\"ideasTitleInput\" placeholder=\"输入灵感或假设标题...\">\n                </div>\n                <button class=\"add-btn\" style=\"width: 100%;\" onclick=\"createIdeas()\">+ 记录灵感</button>\n            </div>\n            <div id=\"ideasDocsList\"></div>\n        </div>\n        <div id=\"ideas-editor\" class=\"tab-content\">\n            <input type=\"text\" class=\"form-input\" id=\"ideasDocTitle\" placeholder=\"灵感标题\" style=\"font-size: 1.05rem; font-weight: 600; margin-bottom: 12px;\">\n            <textarea class=\"text-editor\" id=\"ideasContent\" placeholder=\"展开记录背景、假设与验证思路...\"></textarea>\n            <div style=\"margin-top: 12px; display: flex; gap: 10px;\">\n                <button class=\"add-btn\" onclick=\"saveIdeas()\">保存</button>\n                <button class=\"add-btn\" style=\"background: var(--surface-muted); color: var(--text); border-color: var(--border);\" onclick=\"switchMediaTab('ideas', 'list')\">返回列表</button>\n            </div>\n        </div>\n        <div id=\"ideas-skills\" class=\"tab-content\">\n            <div style=\"margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;\">\n                <span style=\"color: var(--muted); font-size: 0.88rem;\">技术栈笔记、实验方法与踩坑方法沉淀（存储于 vitaflow_skills）</span>\n                <button class=\"add-btn\" onclick=\"addSkillItem()\">+ 新建技术笔记</button>\n            </div>\n            <div id=\"skillsList\"></div>\n        </div>\n    </div>\n\n    <div class=\"detail-page\" id=\"pomodoroPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\">← 返回主页</button>\n        <div class=\"detail-header\">\n            <h2 class=\"detail-title\">专注记录统计</h2>\n        </div>\n        <div class=\"tabs\">\n            <button class=\"tab-btn active\" onclick=\"switchMediaTab('pomodoro', 'stats')\">统计数据</button>\n            <button class=\"tab-btn\" onclick=\"switchMediaTab('pomodoro', 'history')\">历史记录</button>\n        </div>\n        <div id=\"pomodoro-stats\" class=\"tab-content active\">\n            <div class=\"guide-card\">\n                <div class=\"theory-title\">专注汇总</div>\n                <ul class=\"guide-list\">\n                    <li><span>总专注次数：<strong id=\"pomodoroTotalCount\">0</strong> 次</span></li>\n                    <li><span>总专注时长：<strong id=\"pomodoroTotalTime\">0</strong> 分钟</span></li>\n                    <li><span>日均专注：<strong id=\"pomodoroAvgCount\">0</strong> 次</span></li>\n                    <li><span>折算周均满勤天数：<strong id=\"pomodoroBestStreak\">0</strong> 天</span></li>\n                </ul>\n            </div>\n            <div class=\"chart-container\"><canvas id=\"pomodoroChart\"></canvas></div>\n        </div>\n        <div id=\"pomodoro-history\" class=\"tab-content\">\n            <div class=\"history-list\" id=\"pomodoroHistoryList\"></div>\n        </div>\n    </div>\n\n    <div class=\"detail-page\" id=\"reviewDetailPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\">← 返回主页</button>\n        <div class=\"detail-header\">\n            <h2 class=\"detail-title\">每周交付复盘详情</h2>\n        </div>\n        <div id=\"reviewDetailContent\"></div>\n    </div>\n\n    <div class=\"detail-page\" id=\"deepseekPage\">\n        <button class=\"back-btn\" onclick=\"goBack()\">← 返回主页</button>\n        <div class=\"detail-header\">\n            <h2 class=\"detail-title\">技术对话与排障沉淀</h2>\n            <p class=\"theory-text\" style=\"max-width: 680px; margin: 0 auto;\">沉淀关键 Prompt、报错排查链路、模型对比结论与脚本方案。</p>\n        </div>\n        <div style=\"display: flex; gap: 10px; margin-bottom: 18px;\">\n            <div class=\"goal-input-area\" style=\"flex: 1; margin-bottom: 0;\">\n                <input type=\"text\" id=\"deepseekSearch\" placeholder=\"按关键词搜索标题或正文...\">\n                <button class=\"add-btn\" onclick=\"searchDeepSeekDocs()\">搜索</button>\n            </div>\n        </div>\n        <div style=\"display: flex; gap: 18px; flex-wrap: wrap;\">\n            <div style=\"flex: 0 1 260px; min-width: 220px;\">\n                <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;\">\n                    <h3 style=\"color: var(--text); font-weight: 600; font-size: 0.95rem;\">分类合集</h3>\n                    <button class=\"add-btn\" style=\"padding: 6px 12px; font-size: 0.8rem;\" onclick=\"addDeepSeekCategory()\">+ 新建分类</button>\n                </div>\n                <div id=\"deepseekCategories\" style=\"background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px;\"></div>\n            </div>\n            <div style=\"flex: 1; min-width: 260px;\">\n                <div style=\"display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;\">\n                    <h3 style=\"color: var(--text); font-weight: 600; font-size: 0.95rem;\" id=\"deepseekCurrentTitle\">全部文档</h3>\n                    <button class=\"add-btn\" onclick=\"openDeepSeekEditor()\">+ 新建沉淀</button>\n                </div>\n                <div id=\"deepseekDocs\" style=\"display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px;\"></div>\n            </div>\n        </div>\n    </div>";
+  const nativeNames = ["addDeepSeekCategory","addIdeaVaultMotif","addSkillItem","addTodo","addWeeklyReview","changeMonth","closeDeepseekPopup","createIdeaVaultAction","createIdeaVaultFragment","createIdeas","createWriting","deleteDeepseekCategory","deleteDeepseekDoc","deleteIdeaVaultAction","deleteIdeaVaultFragment","deleteReview","deleteTodo","editMeaningQuizRecord","exportHtmlWithData","exportJsonFile","generateGoalSuggestions","goBack","importFromHtmlFile","importFromJsonFile","openDeepSeekDetail","openDeepSeekEditor","openDeepseekDocDetail","openDetail","openIdeasDoc","openIdeasTab","openMediaDetail","openReviewDetail","openReviewSection","openSkillDetail","openWritingDoc","promoteIdeaVaultFragment","recordStreak","removeSkillImage","renderAllTrendCharts","renderEmotionBoard","renderMeaningQuizHistory","renderReflectionHistory","renderSkillsList","saveDeepseekDoc","saveEmotionNotes","saveIdeas","saveMeaningQuiz","saveRecord","saveReflection","saveReview","saveSkill","saveToJsonFile","saveToOriginalFile","saveWriting","searchDeepSeekDocs","selectAddAccount","selectDeepseekCategory","setHappiness","showEmojiSelector","showMeaningQuizDetail","showReflectionDetail","startPomodoro","startSwitchTimer","stopPomodoro","stopSwitchTimer","switchMediaTab","switchTab","toggleAutoSave","toggleFocusLock","toggleIdeaVaultAction","toggleTodo","updateMeaningScore","updateScorePreview"];
   for (const name of nativeNames) {
     if (typeof realWindow[name] !== 'undefined') throw new Error('VitaFlow UI function conflicts with the host: ' + name);
   }
@@ -166,13 +166,13 @@ var define = undefined;
             if (Array.isArray(value)) return value.map(item => vitaFlowChartColor(item, theme));
             if (!theme || typeof value !== 'string') return value;
             const original = value.toLowerCase().replace(/\s/g, '');
-            const roles = { '#e88a4c': 0, '#c4679c': 1, '#8b5e9e': 2, '#a78bfa': 3, '#ffb347': 4 };
+            const roles = { '#2563eb': 0, '#0ea5e9': 1, '#10b981': 2, '#6366f1': 3, '#d97706': 4 };
             const rgba = original.match(/^rgba?\((\d+),(\d+),(\d+)(?:,([\d.]+))?\)$/);
             const base = rgba ? '#' + rgba.slice(1, 4).map(part => Number(part).toString(16).padStart(2, '0')).join('') : original.slice(0, 7);
             let color = roles[base] === undefined ? null : theme.series[roles[base]];
-            if (base === '#667eea' || base === '#74ebd5') color = theme.accent;
-            if (base === '#8b7a7a' || base === '#6a4a5a') return theme.muted;
-            if (base === '#c8a0c8') return theme.border;
+            if (base === '#4338ca' || base === '#818cf8') color = theme.accent;
+            if (base === '#5c6878' || base === '#18202c' || base === '#8b7a7a' || base === '#6a4a5a') return theme.muted;
+            if (base === '#94a3b8' || base === '#c8a0c8') return theme.border;
             if (base === '#ffffff' || original === '#fff') return theme.surface;
             if (!color) return value; // Explicit success/danger colors are not decorative roles.
             const alpha = rgba?.[4] ?? (original.length === 9 && original[0] === '#' ? parseInt(original.slice(7), 16) / 255 : null);
@@ -366,9 +366,8 @@ var define = undefined;
             return { current, longest, monthRate, commonTime };
         }
 
-        const happyEmojis = { 1: '😣', 3: '😕', 5: '😐', 7: '😊', 9: '😄', 10: '🤩' };
-        const accountNames = { physical: '🏃 体能', emotional: '❤️ 情感', focus: '🧠 思维', meaning: '🔥 意志' };
-        const accountColors = { physical: '#e88a4c', emotional: '#c4679c', focus: '#8b5e9e', meaning: '#a78bfa' };
+        const accountNames = { physical: '精力', emotional: '情绪', focus: '专注', meaning: '推进' };
+        const accountColors = { physical: '#2563eb', emotional: '#0ea5e9', focus: '#10b981', meaning: '#6366f1' };
 
         const initialCalendarDate = new Date();
         let selectedAddAccount = 'physical';
@@ -442,13 +441,15 @@ var define = undefined;
 
         function renderCalendar() {
             const calendarEl = document.getElementById('calendar');
+            if (!calendarEl) return;
             calendarEl.innerHTML = '';
 
             const firstDay = new Date(currentYear, currentMonth, 1).getDay();
             const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
             const happiness = JSON.parse(localStorage.getItem('vitaflow_happiness') || '{}');
 
-            document.getElementById('currentMonth').textContent = currentYear + '年' + (currentMonth + 1) + '月';
+            const monthLabel = document.getElementById('currentMonth');
+            if (monthLabel) monthLabel.textContent = currentYear + '年' + (currentMonth + 1) + '月';
 
             for (let i = 0; i < firstDay; i++) {
                 const empty = document.createElement('div');
@@ -461,9 +462,10 @@ var define = undefined;
                 const dateStr = formatLocalDate(new Date(currentYear, currentMonth, day));
                 const dayEl = document.createElement('div');
                 dayEl.className = 'cal-day' + (dateStr === selectedDate ? ' selected' : '');
-                dayEl.innerHTML = day;
-                if (happiness[dateStr]) {
-                    dayEl.innerHTML += '<div class="happy-marker">' + (happyEmojis[happiness[dateStr]] || '😐') + '</div>';
+                dayEl.innerHTML = String(day);
+                if (Object.prototype.hasOwnProperty.call(happiness, dateStr) && happiness[dateStr] !== null) {
+                    const safeValue = String(happiness[dateStr]).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+                    dayEl.innerHTML += '<div class="cal-status-dot" title="状态分: ' + safeValue + '"></div>';
                 }
                 dayEl.onclick = () => selectDate(dateStr, day);
                 calendarEl.appendChild(dayEl);
@@ -479,7 +481,6 @@ var define = undefined;
                 currentMonth = 11;
                 currentYear--;
             }
-            // 限制在2026-2030年
             if (currentYear > 2030) { currentYear = 2030; currentMonth = 11; }
             if (currentYear < 2026) { currentYear = 2026; currentMonth = 0; }
             renderCalendar();
@@ -491,13 +492,25 @@ var define = undefined;
             renderTodoList();
         }
 
+        function getTodoAccountLabel(account) {
+            return (account && typeof accountNames === 'object' && accountNames[account]) ? accountNames[account] : '未分类';
+        }
+
+        function formatTodoStatusBadge(todo) {
+            if (todo.happy === null || todo.happy === undefined || (typeof todo.happy === 'string' && todo.happy.trim() === '')) return '';
+            const value = Number(todo.happy);
+            if (!Number.isFinite(value)) return '';
+            return '<span class="todo-happy">状态 ' + value + '</span>';
+        }
+
         function renderTodoList() {
             const todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
-            const filtered = todos.filter(t => t.date === selectedDate);
+            const filtered = (Array.isArray(todos) ? todos : []).filter(t => t && t.date === selectedDate);
             const todoListEl = document.getElementById('todoList');
+            if (!todoListEl) return;
 
             if (filtered.length === 0) {
-                todoListEl.innerHTML = '<div style="text-align: center; color: #aa9a9a; padding: 30px;">今日暂无待办，点击添加</div>';
+                todoListEl.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 28px;">当日暂无待办，可在上方添加</div>';
                 return;
             }
 
@@ -507,10 +520,10 @@ var define = undefined;
                         <input type="checkbox" class="todo-check" ${todo.completed ? 'checked' : ''} onchange="toggleTodo(${inlineHandlerArg(todo.id)})">
                         <span class="todo-text ${todo.completed ? 'completed' : ''}">${escapeHtml(todo.text)}</span>
                     </div>
-                    <div>
-                        <span class="todo-account">${escapeHtml(accountNames[todo.account])}</span>
-                        <span class="todo-happy">${escapeHtml(happyEmojis[todo.happy])}</span>
-                        <button class="delete-btn" onclick="deleteTodo(${inlineHandlerArg(todo.id)})"><i class="fas fa-times"></i></button>
+                    <div style="display: flex; align-items: center; flex-shrink: 0;">
+                        <span class="todo-account">${escapeHtml(getTodoAccountLabel(todo.account))}</span>
+                        ${formatTodoStatusBadge(todo)}
+                        <button class="delete-btn" onclick="deleteTodo(${inlineHandlerArg(todo.id)})" title="删除"><i class="fas fa-times"></i></button>
                     </div>
                 </div>
             `).join('');
@@ -525,110 +538,102 @@ var define = undefined;
 
         function addTodo() {
             const input = document.getElementById('todoInput');
+            if (!input) return;
             const text = input.value.trim();
-            const happy = parseInt(document.getElementById('happySelect').value);
             if (!text) return;
+            const happyEl = document.getElementById('happySelect');
+            const parsedHappy = happyEl ? parseInt(happyEl.value, 10) : null;
+            const happy = Number.isFinite(parsedHappy) ? parsedHappy : null;
 
             const todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
-            todos.push({ id: Date.now(), text, account: selectedAddAccount, happy, date: selectedDate, completed: false });
-            localStorage.setItem('vitaflow_todos', JSON.stringify(todos));
+            const list = Array.isArray(todos) ? todos : [];
+            list.push({ id: Date.now(), text, account: selectedAddAccount, happy, date: selectedDate, completed: false });
+            localStorage.setItem('vitaflow_todos', JSON.stringify(list));
             input.value = '';
             renderTodoList();
             renderTodoKanban();
+            if (typeof renderTasksDistribution === 'function') renderTasksDistribution();
             syncLocalDataNow('vitaflow_todos');
         }
 
         function toggleTodo(id) {
             const todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
-            const todo = todos.find(t => t.id === id);
+            const list = Array.isArray(todos) ? todos : [];
+            const todo = list.find(t => t && t.id === id);
             if (todo) {
                 todo.completed = !todo.completed;
-                if (todo.completed) {
-                    const completed = parseInt(localStorage.getItem('vitaflow_completed') || '0') + 1;
-                    localStorage.setItem('vitaflow_completed', completed);
-                    document.getElementById('completedTasks').textContent = completed;
-                } else {
-                    const completed = Math.max(0, parseInt(localStorage.getItem('vitaflow_completed') || '0') - 1);
-                    localStorage.setItem('vitaflow_completed', completed);
-                    document.getElementById('completedTasks').textContent = completed;
-                }
-                localStorage.setItem('vitaflow_todos', JSON.stringify(todos));
+                const currentCompleted = parseInt(localStorage.getItem('vitaflow_completed') || '0', 10) || 0;
+                const completed = todo.completed ? currentCompleted + 1 : Math.max(0, currentCompleted - 1);
+                localStorage.setItem('vitaflow_completed', completed);
+                const completedEl = document.getElementById('completedTasks');
+                if (completedEl) completedEl.textContent = completed;
+                localStorage.setItem('vitaflow_todos', JSON.stringify(list));
                 renderTodoList();
                 renderTodoKanban();
+                if (typeof renderTasksDistribution === 'function') renderTasksDistribution();
                 syncLocalDataNow('vitaflow_todos');
             }
         }
 
         function deleteTodo(id) {
             let todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
-            todos = todos.filter(t => t.id !== id);
+            todos = (Array.isArray(todos) ? todos : []).filter(t => t && t.id !== id);
             localStorage.setItem('vitaflow_todos', JSON.stringify(todos));
             renderTodoList();
             renderTodoKanban();
+            if (typeof renderTasksDistribution === 'function') renderTasksDistribution();
             syncLocalDataNow('vitaflow_todos');
         }
 
         function renderTodoKanban() {
             const todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
-            const pending = todos.filter(t => !t.completed);
-            const completed = todos.filter(t => t.completed);
+            const list = Array.isArray(todos) ? todos : [];
+            const pending = list.filter(t => t && !t.completed);
+            const completed = list.filter(t => t && t.completed);
 
             const pendingEl = document.getElementById('todoKanbanPending');
             const completedEl = document.getElementById('todoKanbanCompleted');
+            const pendingCount = document.getElementById('todoPendingCount');
+            const completedCount = document.getElementById('todoCompletedCount');
+            if (pendingCount) pendingCount.textContent = pending.length;
+            if (completedCount) completedCount.textContent = completed.length;
 
-            document.getElementById('todoPendingCount').textContent = pending.length;
-            document.getElementById('todoCompletedCount').textContent = completed.length;
-
-            if (pending.length === 0) {
-                pendingEl.innerHTML = '<div style="text-align: center; color: #aa9a9a; padding: 30px;">暂无未完成任务</div>';
-            } else {
-                pendingEl.innerHTML = pending.map(todo => `
-                    <div style="background: #fffbfe; border-radius: 16px; padding: 14px; margin-bottom: 10px; border: 1px solid #fbe0f0; display: flex; justify-content: space-between; align-items: center;">
-                        <div style="flex: 1;">
-                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
-                                <input type="checkbox" onchange="toggleTodo(${inlineHandlerArg(todo.id)})" style="width: 18px; height: 18px; accent-color: #c4679c;">
-                                <span style="color: #4a3a4a; font-size: 0.95rem;">${escapeHtml(todo.text)}</span>
-                            </div>
-                            <div style="display: flex; gap: 8px; font-size: 0.8rem;">
-                                <span style="background: linear-gradient(135deg, #ffe0f0, #f0e0ff); border-radius: 16px; padding: 3px 10px; color: #8b5e9e;">${escapeHtml(accountNames[todo.account])}</span>
-                                <span>${escapeHtml(happyEmojis[todo.happy])}</span>
-                                <span style="color: #aa9a9a;">${escapeHtml(todo.date)}</span>
-                            </div>
+            const renderCard = (todo, isDone) => `
+                <div style="background: var(--surface); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                            <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleTodo(${inlineHandlerArg(todo.id)})" style="width: 16px; height: 16px; accent-color: var(--accent);">
+                            <span style="color: var(--text); font-size: 0.92rem; ${isDone ? 'text-decoration: line-through; color: var(--muted);' : ''} overflow-wrap: anywhere;">${escapeHtml(todo.text)}</span>
                         </div>
-                        <button onclick="deleteTodo(${inlineHandlerArg(todo.id)})" style="background: none; border: none; color: #c4679c; cursor: pointer; padding: 6px; margin-left: 10px;" title="删除">
-                            <i class="fas fa-trash-alt"></i>
-                        </button>
+                        <div style="display: flex; gap: 8px; align-items: center; font-size: 0.78rem; color: var(--muted); flex-wrap: wrap;">
+                            <span class="todo-account" style="margin-right: 0;">${escapeHtml(getTodoAccountLabel(todo.account))}</span>
+                            ${formatTodoStatusBadge(todo)}
+                            <span>${escapeHtml(todo.date || '')}</span>
+                        </div>
                     </div>
-                `).join('');
+                    <button class="delete-btn" onclick="deleteTodo(${inlineHandlerArg(todo.id)})" title="删除" style="padding: 4px;">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+            `;
+
+            if (pendingEl) {
+                pendingEl.innerHTML = pending.length === 0
+                    ? '<div style="text-align: center; color: var(--muted); padding: 24px;">暂无未完成待办</div>'
+                    : pending.map(todo => renderCard(todo, false)).join('');
             }
-
-            if (completed.length === 0) {
-                completedEl.innerHTML = '<div style="text-align: center; color: #aa9a9a; padding: 30px;">暂无已完成任务</div>';
-            } else {
-                completedEl.innerHTML = completed.map(todo => `
-                    <div style="background: #f0fff4; border-radius: 16px; padding: 14px; margin-bottom: 10px; border: 1px solid #d4f5e8; display: flex; justify-content: space-between; align-items: center; opacity: 0.8;">
-                        <div style="flex: 1;">
-                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
-                                <input type="checkbox" checked onchange="toggleTodo(${inlineHandlerArg(todo.id)})" style="width: 18px; height: 18px; accent-color: #22c55e;">
-                                <span style="color: #6a8a7a; font-size: 0.95rem; text-decoration: line-through;">${escapeHtml(todo.text)}</span>
-                            </div>
-                            <div style="display: flex; gap: 8px; font-size: 0.8rem;">
-                                <span style="background: rgba(74, 222, 128, 0.2); border-radius: 16px; padding: 3px 10px; color: #22c55e;">${escapeHtml(accountNames[todo.account])}</span>
-                                <span>${escapeHtml(happyEmojis[todo.happy])}</span>
-                                <span style="color: #aa9a9a;">${escapeHtml(todo.date)}</span>
-                            </div>
-                        </div>
-                        <button onclick="deleteTodo(${inlineHandlerArg(todo.id)})" style="background: none; border: none; color: #6a8a7a; cursor: pointer; padding: 6px; margin-left: 10px;" title="删除">
-                            <i class="fas fa-trash-alt"></i>
-                        </button>
-                    </div>
-                `).join('');
+            if (completedEl) {
+                completedEl.innerHTML = completed.length === 0
+                    ? '<div style="text-align: center; color: var(--muted); padding: 24px;">暂无已完成待办</div>'
+                    : completed.map(todo => renderCard(todo, true)).join('');
             }
         }
         function openDetail(type) {
+            const pageEl = document.getElementById(type + 'Page');
+            if (!pageEl) return;
             document.getElementById('mainPage').style.display = 'none';
             document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
-            document.getElementById(type + 'Page').classList.add('active');
+            pageEl.classList.add('active');
 
             if (['physical', 'emotional', 'focus', 'meaning'].includes(type)) {
                 const score = accountsData[type].score;
@@ -638,6 +643,7 @@ var define = undefined;
                 document.getElementById(type + 'Preview').textContent = score == null ? '待记录' : score;
                 renderAccountChart(type);
                 renderHistory(type);
+                if (type === 'meaning') renderMeaningQuizHistory();
             } else if (type === 'streak') {
                 renderStreakChart();
                 renderStreakHistory();
@@ -645,9 +651,12 @@ var define = undefined;
             } else if (type === 'tasks') {
                 renderAllTasks();
                 renderTasksChart();
+                renderTasksDistribution();
             } else if (type === 'avg') {
                 renderAvgChart();
                 renderCompareChart();
+            } else if (type === 'pomodoro') {
+                renderPomodoroStats();
             }
         }
 
@@ -660,10 +669,19 @@ var define = undefined;
 
         function switchTab(account, tab) {
             const page = document.getElementById(account + 'Page');
+            if (!page) return;
             page.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             page.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-            event.target.classList.add('active');
-            document.getElementById(account + '-' + tab).classList.add('active');
+            const currentEvent = typeof event !== 'undefined' ? event : null;
+            if (currentEvent?.target && typeof currentEvent.target.classList?.add === 'function') {
+                currentEvent.target.classList.add('active');
+            } else {
+                const buttons = Array.from(page.querySelectorAll('.tab-btn'));
+                const matchBtn = buttons.find(btn => (btn.getAttribute?.('onclick') || '').includes("'" + tab + "'"));
+                if (matchBtn) matchBtn.classList.add('active');
+            }
+            const targetContent = document.getElementById(account + '-' + tab);
+            if (targetContent) targetContent.classList.add('active');
 
             if (tab === 'trend') {
                 if (['physical', 'emotional', 'focus', 'meaning'].includes(account)) {
@@ -679,17 +697,22 @@ var define = undefined;
                 renderStreakAnalysis();
             } else if (tab === 'compare') {
                 renderCompareChart();
+            } else if (tab === 'distribution' && account === 'tasks') {
+                renderTasksDistribution();
             } else if (tab === 'history' && account === 'meaning') {
-                renderMeaningBoards();
+                renderMeaningQuizBoard();
                 renderMeaningQuizHistoryChart();
+                renderHistory('meaning');
             } else if (tab === 'guide' && account === 'meaning') {
                 renderMeaningQuizChart();
+                renderMeaningQuizHistory();
             } else if (tab === 'history' && account === 'emotional') {
-                renderEmotionalBoards();
+                renderHistory('emotional');
             } else if (tab === 'history' && account === 'focus') {
+                renderHistory('focus');
                 renderFocusReflectionBoard();
             } else if (tab === 'history' && account === 'physical') {
-                renderPhysicalBoards();
+                renderHistory('physical');
             }
         }
 
@@ -746,7 +769,7 @@ var define = undefined;
             const listEl = document.getElementById(account + 'HistoryList');
             if (!listEl) return;
             if (history.length === 0) {
-                listEl.innerHTML = '<div style="text-align: center; color: #8b7a7a;">暂无记录</div>';
+                listEl.innerHTML = '<div style="text-align: center; color: var(--muted);">暂无评分记录</div>';
                 return;
             }
 
@@ -760,7 +783,7 @@ var define = undefined;
                             <span class="history-date">${escapeHtml(item.date)}</span>
                             ${trend ? '<span class="history-trend ' + trend + '">' + trendIcon + ' ' + Math.abs(item.score - prev.score) + '</span>' : ''}
                         </div>
-                        <div class="history-score" style="color: ${accountColors[account]}">${escapeHtml(item.score)}</div>
+                        <div class="history-score" style="color: var(--${account}-text)">${escapeHtml(item.score)}</div>
                     </div>
                 `;
             }).join('');
@@ -796,8 +819,10 @@ var define = undefined;
         }
 
         function renderAllTrendCharts() {
-            const startDate = document.getElementById('trendStartDate').value;
-            const endDate = document.getElementById('trendEndDate').value;
+            const startInput = document.getElementById('trendStartDate');
+            const endInput = document.getElementById('trendEndDate');
+            const startDate = startInput ? startInput.value : '';
+            const endDate = endInput ? endInput.value : '';
 
             const end = endDate ? parseLocalDate(endDate) : new Date();
             if (!end) {
@@ -805,13 +830,11 @@ var define = undefined;
                 return;
             }
             const start = startDate ? parseLocalDate(startDate) : new Date(end.getTime());
-
             if (!start) {
                 alert('请选择有效日期');
                 return;
             }
             if (!startDate) start.setDate(start.getDate() - 6);
-
             if (start > end) {
                 alert('开始日期不能晚于结束日期');
                 return;
@@ -824,15 +847,10 @@ var define = undefined;
                 current.setDate(current.getDate() + 1);
             }
 
-            const physicalData = getAccountDataForRange('physical', start, end);
-            const emotionalData = getAccountDataForRange('emotional', start, end);
-            const focusData = getAccountDataForRange('focus', start, end);
-            const meaningData = getAccountDataForRange('meaning', start, end);
-
-            renderTrendChart('physicalTrendChart', '体能', physicalData, labels, '#e88a4c');
-            renderTrendChart('emotionalTrendChart', '情感', emotionalData, labels, '#c4679c');
-            renderTrendChart('focusTrendChart', '思维', focusData, labels, '#8b5e9e');
-            renderTrendChart('meaningTrendChart', '意志', meaningData, labels, '#a78bfa');
+            renderTrendChart('physicalTrendChart', '精力', getAccountDataForRange('physical', start, end), labels, '#2563eb');
+            renderTrendChart('emotionalTrendChart', '情绪', getAccountDataForRange('emotional', start, end), labels, '#0ea5e9');
+            renderTrendChart('focusTrendChart', '专注', getAccountDataForRange('focus', start, end), labels, '#10b981');
+            renderTrendChart('meaningTrendChart', '推进', getAccountDataForRange('meaning', start, end), labels, '#6366f1');
         }
 
         function getAccountDataForRange(accountType, start, end) {
@@ -851,7 +869,9 @@ var define = undefined;
         }
 
         function renderTrendChart(canvasId, label, data, labels, color) {
-            const ctx = document.getElementById(canvasId).getContext('2d');
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
             const emptyState = document.getElementById(canvasId + 'Empty');
             if (emptyState) emptyState.style.display = data.some(value => value !== null && value !== undefined) ? 'none' : 'block';
             const chartKey = canvasId.replace('Chart', '');
@@ -865,14 +885,14 @@ var define = undefined;
                         label: label,
                         data: data,
                         borderColor: color,
-                        borderWidth: 3,
+                        borderWidth: 2,
                         backgroundColor: 'transparent',
-                        tension: 0.4,
+                        tension: 0.3,
                         fill: false,
                         pointBackgroundColor: color,
-                        pointRadius: 6,
-                        pointBorderWidth: 2,
-                        pointBorderColor: '#fff'
+                        pointRadius: 4,
+                        pointBorderWidth: 1,
+                        pointBorderColor: '#ffffff'
                     }]
                 },
                 options: {
@@ -880,8 +900,8 @@ var define = undefined;
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        x: { ticks: { color: '#8b7a7a', font: { size: 10 } }, grid: { color: 'rgba(200, 160, 200, 0.2)' } },
-                        y: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' }, suggestedMin: 60, suggestedMax: 100 }
+                        x: { ticks: { color: '#5c6878', font: { size: 10 } }, grid: { color: 'rgba(148, 163, 184, 0.2)' } },
+                        y: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' }, suggestedMin: 0, suggestedMax: 100 }
                     }
                 }
             });
@@ -892,10 +912,12 @@ var define = undefined;
         }
 
         function renderAccountChart(account) {
-            const ctx = document.getElementById(account + 'Chart').getContext('2d');
+            const canvas = document.getElementById(account + 'Chart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
             if (accountCharts[account]) accountCharts[account].destroy();
 
-            const history = accountsData[account].history.slice(-7);
+            const history = (accountsData[account]?.history || []).slice(-7);
             const scores = history.map(item => typeof item.score === 'number' && Number.isFinite(item.score) ? item.score : null);
             const emptyState = document.getElementById(account + 'ChartEmpty');
             if (emptyState) emptyState.style.display = scores.some(score => score !== null) ? 'none' : 'block';
@@ -913,7 +935,7 @@ var define = undefined;
                         data: scores,
                         borderColor: accountColors[account],
                         backgroundColor: accountColors[account] + '25',
-                        tension: 0.4,
+                        tension: 0.3,
                         fill: true,
                         pointBackgroundColor: accountColors[account]
                     }]
@@ -923,27 +945,28 @@ var define = undefined;
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        x: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' } },
-                        y: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' }, suggestedMin: 60, suggestedMax: 100 }
+                        x: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' } },
+                        y: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' }, suggestedMin: 0, suggestedMax: 100 }
                     }
                 }
             });
         }
 
         function renderStreakChart() {
-            const ctx = document.getElementById('streakChart').getContext('2d');
+            const canvas = document.getElementById('streakChart');
+            if (!canvas) return;
             if (streakChart) streakChart.destroy();
             const trend = getStreakTrend(getStoredStreakRecords());
 
-            streakChart = createVitaFlowChart(ctx, {
+            streakChart = createVitaFlowChart(canvas.getContext('2d'), {
                 type: 'bar',
                 data: {
                     labels: trend.labels,
                     datasets: [{
                         label: '打卡状态',
                         data: trend.values,
-                        backgroundColor: 'rgba(255, 179, 71, 0.4)',
-                        borderColor: '#ffb347',
+                        backgroundColor: 'rgba(217, 119, 6, 0.3)',
+                        borderColor: '#d97706',
                         borderWidth: 2
                     }]
                 },
@@ -952,8 +975,8 @@ var define = undefined;
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        x: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' } },
-                        y: { ticks: { color: '#8b7a7a', stepSize: 1 }, grid: { color: 'rgba(200, 160, 200, 0.2)' }, suggestedMin: 0, suggestedMax: 1 }
+                        x: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' } },
+                        y: { ticks: { color: '#5c6878', stepSize: 1 }, grid: { color: 'rgba(148, 163, 184, 0.2)' }, suggestedMin: 0, suggestedMax: 1 }
                     }
                 }
             });
@@ -961,64 +984,102 @@ var define = undefined;
 
         function renderStreakHistory() {
             const listEl = document.getElementById('streakHistoryList');
-            const history = getStoredStreakRecords()
-                .slice()
-                .sort((a, b) => b.date.localeCompare(a.date));
+            if (!listEl) return;
+            const history = getStoredStreakRecords().slice().sort((a, b) => b.date.localeCompare(a.date));
 
             if (history.length === 0) {
-                listEl.innerHTML = '<div style="text-align: center; color: #aa9a9a; padding: 30px;">暂无打卡记录</div>';
+                listEl.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 24px;">暂无打卡记录</div>';
                 return;
             }
 
             listEl.innerHTML = history.map(item => `
                 <div class="history-item">
-                    <div>
-                        <span class="history-date">${escapeHtml(item.date)}</span>
-                        <span style="background: rgba(100, 200, 150, 0.3); border-radius: 12px; padding: 4px 10px; margin-left: 10px;">
-                            ✅ 已打卡
-                        </span>
-                    </div>
-                    <div style="font-size: 1.5rem;">🔥</div>
+                    <span class="history-date">${escapeHtml(item.date)}</span>
+                    <span style="color: var(--streak); font-weight: 600;">已打卡</span>
                 </div>
             `).join('');
         }
 
         function renderAllTasks() {
-            const todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
             const listEl = document.getElementById('allTasksList');
+            if (!listEl) return;
+            const todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
+            const list = Array.isArray(todos) ? todos : [];
+            if (list.length === 0) {
+                listEl.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 24px;">暂无待办记录</div>';
+                return;
+            }
 
-            listEl.innerHTML = todos.slice().reverse().map(todo => `
+            listEl.innerHTML = list.slice().reverse().map(todo => {
+                const accountLabel = (todo.account && accountNames[todo.account]) ? accountNames[todo.account] : '未分类';
+                const hasHappy = todo.happy !== null && todo.happy !== undefined && !(typeof todo.happy === 'string' && todo.happy.trim() === '') && Number.isFinite(Number(todo.happy));
+                const happyText = hasHappy ? `<span class="todo-happy">状态 ${Number(todo.happy)}</span>` : '';
+                return `
                 <div class="history-item">
                     <div>
-                        <span class="history-date">${escapeHtml(todo.date)}</span>
-                        <span class="todo-account" style="margin-left: 10px;">${escapeHtml(accountNames[todo.account])}</span>
+                        <span class="history-date">${escapeHtml(todo.date || '')}</span>
+                        <span class="todo-account" style="margin-left: 8px;">${escapeHtml(accountLabel)}</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <span class="todo-happy">${escapeHtml(happyEmojis[todo.happy])}</span>
-                        <span style="${todo.completed ? 'text-decoration: line-through; color: #aa9a9a;' : ''}">${escapeHtml(todo.text)}</span>
+                        ${happyText}
+                        <span style="${todo.completed ? 'text-decoration: line-through; color: var(--muted);' : 'color: var(--text);'}">${escapeHtml(todo.text)}</span>
                     </div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
+        }
+
+        function renderTasksDistribution() {
+            const listEl = document.getElementById('tasksDistributionList');
+            if (!listEl) return;
+            let todos = [];
+            try {
+                const parsed = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
+                if (Array.isArray(parsed)) todos = parsed.filter(item => item && typeof item === 'object');
+            } catch (_) {
+                todos = [];
+            }
+            if (todos.length === 0) {
+                listEl.innerHTML = '<li><span>暂无待办记录</span></li>';
+                return;
+            }
+            const categories = [
+                { key: 'physical', label: '精力' },
+                { key: 'emotional', label: '情绪' },
+                { key: 'focus', label: '专注' },
+                { key: 'meaning', label: '推进' },
+                { key: '__other__', label: '未分类' },
+            ];
+            listEl.innerHTML = categories.map(category => {
+                const items = todos.filter(todo => {
+                    const matched = category.key !== '__other__' && todo.account === category.key;
+                    const isOther = category.key === '__other__' && !['physical', 'emotional', 'focus', 'meaning'].includes(todo.account);
+                    return matched || isOther;
+                });
+                const done = items.filter(todo => todo.completed === true).length;
+                return `<li><span>${category.label}：共 ${items.length} 项，已完成 ${done} 项，待完成 ${items.length - done} 项</span></li>`;
+            }).join('');
         }
 
         function renderTasksChart() {
-            const ctx = document.getElementById('tasksChart').getContext('2d');
+            const canvas = document.getElementById('tasksChart');
+            if (!canvas) return;
             if (tasksChart) tasksChart.destroy();
             const todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
             const trend = getCompletedTaskTrend(todos);
 
-            tasksChart = createVitaFlowChart(ctx, {
+            tasksChart = createVitaFlowChart(canvas.getContext('2d'), {
                 type: 'line',
                 data: {
                     labels: trend.labels,
                     datasets: [{
                         label: '完成任务数',
                         data: trend.values,
-                        borderColor: '#74ebd5',
-                        backgroundColor: 'rgba(116, 235, 213, 0.2)',
-                        tension: 0.4,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                        tension: 0.3,
                         fill: true,
-                        pointBackgroundColor: '#74ebd5'
+                        pointBackgroundColor: '#10b981'
                     }]
                 },
                 options: {
@@ -1026,32 +1087,33 @@ var define = undefined;
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        x: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' } },
-                        y: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' }, suggestedMin: 0, suggestedMax: 10 }
+                        x: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' } },
+                        y: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' }, suggestedMin: 0 }
                     }
                 }
             });
         }
 
         function renderAvgChart() {
-            const ctx = document.getElementById('avgChart').getContext('2d');
+            const canvas = document.getElementById('avgChart');
+            if (!canvas) return;
             if (avgChart) avgChart.destroy();
             const trend = getAverageAccountTrend(accountsData);
             const emptyState = document.getElementById('avgChartEmpty');
             if (emptyState) emptyState.style.display = trend.values.some(value => value !== null) ? 'none' : 'block';
 
-            avgChart = createVitaFlowChart(ctx, {
+            avgChart = createVitaFlowChart(canvas.getContext('2d'), {
                 type: 'line',
                 data: {
                     labels: trend.labels,
                     datasets: [{
                         label: '平均得分',
                         data: trend.values,
-                        borderColor: '#667eea',
-                        backgroundColor: 'rgba(102, 126, 234, 0.2)',
-                        tension: 0.4,
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.15)',
+                        tension: 0.3,
                         fill: true,
-                        pointBackgroundColor: '#667eea'
+                        pointBackgroundColor: '#6366f1'
                     }]
                 },
                 options: {
@@ -1059,31 +1121,33 @@ var define = undefined;
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        x: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' } },
-                        y: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' }, suggestedMin: 60, suggestedMax: 100 }
+                        x: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' } },
+                        y: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' }, suggestedMin: 0, suggestedMax: 100 }
                     }
                 }
             });
         }
 
         function renderCompareChart() {
-            const ctx = document.getElementById('compareChart').getContext('2d');
+            const canvas = document.getElementById('compareChart');
+            if (!canvas) return;
             if (compareChart) compareChart.destroy();
+            const palette = { physical: '#2563eb', emotional: '#0ea5e9', focus: '#10b981', meaning: '#6366f1' };
             const accounts = [
-                ['physical', '体能'], ['emotional', '情绪'], ['focus', '思维'], ['meaning', '意志'],
+                ['physical', '精力'], ['emotional', '情绪'], ['focus', '专注'], ['meaning', '推进'],
             ].filter(([key]) => typeof accountsData[key].score === 'number' && Number.isFinite(accountsData[key].score));
             const emptyState = document.getElementById('compareChartEmpty');
             if (emptyState) emptyState.style.display = accounts.length ? 'none' : 'block';
 
-            compareChart = createVitaFlowChart(ctx, {
+            compareChart = createVitaFlowChart(canvas.getContext('2d'), {
                 type: 'doughnut',
                 data: {
                     labels: accounts.map(([, label]) => label),
                     datasets: [{
                         data: accounts.map(([key]) => accountsData[key].score),
-                        backgroundColor: ['#e88a4c', '#c4679c', '#8b5e9e', '#a78bfa'],
+                        backgroundColor: accounts.map(([key]) => palette[key]),
                         borderColor: '#ffffff',
-                        borderWidth: 3
+                        borderWidth: 2
                     }]
                 },
                 options: {
@@ -1091,7 +1155,7 @@ var define = undefined;
                     plugins: {
                         legend: {
                             position: 'bottom',
-                            labels: { color: '#6a4a5a' }
+                            labels: { color: '#5c6878' }
                         }
                     }
                 }
@@ -1153,107 +1217,110 @@ var define = undefined;
         }
 
         function generateGoalSuggestions() {
-            const goal = document.getElementById('goalInput').value.trim();
-            if (!goal) { alert('请输入目标'); return; }
+            const goalInput = document.getElementById('goalInput');
+            const goal = (goalInput?.value || '').trim();
+            if (!goal) { alert('请输入要推进的主线目标'); return; }
             localStorage.setItem('vitaflow_goal', goal);
 
+            const safeGoal = escapeHtml(goal);
             const suggestions = `
                 <div class="suggestion-item">
-                    <div class="suggestion-title"><i class="fas fa-running"></i> 体能维度</div>
-                    <div class="suggestion-text">保障精力输出：保持每周4次运动、每天7-8小时睡眠、用番茄工作法保护专注时段。你的结构化审美会帮你设计出可持续的精力管理方案。</div>
+                    <div class="suggestion-title">① 唯一目标对象</div>
+                    <div class="suggestion-text">本轮只锁定「${safeGoal}」作为唯一主线目标，其它非紧急事项进入缓冲清单，不同时展开第 4 条 WIP。</div>
                 </div>
                 <div class="suggestion-item">
-                    <div class="suggestion-title"><i class="fas fa-heart"></i> 情绪维度</div>
-                    <div class="suggestion-text">通过叙事复盘转化焦虑：把你的学习过程和思考记录下来，这不仅是整理思路，更是用你的叙事表达能力把经历变成资产。</div>
+                    <div class="suggestion-title">② 最小 25 分钟交付单元</div>
+                    <div class="suggestion-text">把「${safeGoal}」拆出一个 25 分钟内可完成并验证的最小产出（如写完一段脚本、跑通一个最小实验、整理一节提纲），先闭环再扩展。</div>
                 </div>
                 <div class="suggestion-item">
-                    <div class="suggestion-title"><i class="fas fa-bullseye"></i> 思维维度</div>
-                    <div class="suggestion-text">保护深度创作时间：每天设置2小时"深度工作舱"，在这段时间里关闭社交软件，用你最强的元认知能力进入心流状态。</div>
+                    <div class="suggestion-title">③ 场景选择：图书馆 / 实验室</div>
+                    <div class="suggestion-text">离开宿舍娱乐环境，到图书馆或实验室固定工位执行；开始前关闭即时通讯与无关网页，单时段只做这一件事。</div>
                 </div>
                 <div class="suggestion-item">
-                    <div class="suggestion-title"><i class="fas fa-star"></i> 意志维度</div>
-                    <div class="suggestion-text">将大目标拆解为季度里程碑：你的"出题人"身份转换已经证明了——你完全有能力把宏大愿景分解成可执行的小步骤。</div>
-                </div>
-                <div class="suggestion-item">
-                    <div class="suggestion-title"><i class="fas fa-rocket"></i> 第一周行动</div>
-                    <div class="suggestion-text">1. 列出成为目标所需的核心技能 2. 找到2-3个榜样案例分析 3. 设计你的最小可行产品（MVP）</div>
+                    <div class="suggestion-title">④ 停机与验收边界</div>
+                    <div class="suggestion-text">设定明确停机时间（不晚于 00:30 停机线）与验收标准（产物可展示、命令可复跑、结果可记录）；到点未闭环则记录阻塞并写入明日首件事。</div>
                 </div>
             `;
 
             const container = document.getElementById('goalSuggestions');
-            container.innerHTML = suggestions;
-            container.style.display = 'block';
+            if (container) {
+                container.innerHTML = suggestions;
+                container.style.display = 'block';
+            }
         }
 
         function openMediaDetail(type) {
+            const pageEl = document.getElementById(type + 'Page');
+            if (!pageEl) return;
             document.getElementById('mainPage').style.display = 'none';
             document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
-            document.getElementById(type + 'Page').classList.add('active');
+            pageEl.classList.add('active');
             switchMediaTab(type, 'list');
 
             if (type === 'writing') renderWritingDocs();
-            else if (type === 'lazyy') renderLazyyDocs();
-            else if (type === 'ads') renderAdsDocs();
             else if (type === 'ideas') renderIdeasDocs();
             else if (type === 'pomodoro') renderPomodoroStats();
         }
 
         function switchMediaTab(media, tab) {
             const page = document.getElementById(media + 'Page');
-            if (page) {
-                page.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-                page.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-                const tabButtons = Array.from(page.querySelectorAll('.tab-btn'));
-                const targetButton = tabButtons.find(btn => (btn.getAttribute('onclick') || '').includes("'" + tab + "'"));
-                const currentEvent = typeof event === 'undefined' ? null : event;
-                if (currentEvent?.target && page.contains(currentEvent.target)) currentEvent.target.classList.add('active');
-                else if (targetButton) targetButton.classList.add('active');
-                const targetContent = document.getElementById(media + '-' + tab);
-                if (targetContent) targetContent.classList.add('active');
+            if (!page) return;
+            page.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            page.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            const tabButtons = Array.from(page.querySelectorAll('.tab-btn'));
+            const targetButton = tabButtons.find(btn => (btn.getAttribute('onclick') || '').includes("'" + tab + "'"));
+            const currentEvent = typeof event === 'undefined' ? null : event;
+            if (currentEvent?.target && typeof page.contains === 'function' && page.contains(currentEvent.target)) currentEvent.target.classList.add('active');
+            else if (targetButton) targetButton.classList.add('active');
+            const targetContent = document.getElementById(media + '-' + tab);
+            if (targetContent) targetContent.classList.add('active');
 
-                if (media === 'ideas') {
-                    if (tab === 'analysis') renderAnalysisList();
-                    else if (tab === 'ip') renderIPList();
-                    else if (tab === 'skills') renderSkillsList();
-                    else if (tab === 'vault') renderIdeaVault();
-                }
+            if (media === 'ideas') {
+                if (tab === 'skills') renderSkillsList();
+                else if (tab === 'vault') renderIdeaVault();
+                else if (tab === 'list') renderIdeasDocs();
+            } else if (media === 'writing' && tab === 'list') {
+                renderWritingDocs();
+            } else if (media === 'pomodoro' && tab === 'stats') {
+                renderPomodoroStats();
             }
         }
 
         function initMediaStorage() {
-            if (!localStorage.getItem('vitaflow_writing')) localStorage.setItem('vitaflow_writing', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_lazyy')) localStorage.setItem('vitaflow_lazyy', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_ads')) localStorage.setItem('vitaflow_ads', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_ideas')) localStorage.setItem('vitaflow_ideas', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_pomodoro')) localStorage.setItem('vitaflow_pomodoro', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_reviews')) localStorage.setItem('vitaflow_reviews', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_analysis')) localStorage.setItem('vitaflow_analysis', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_ip')) localStorage.setItem('vitaflow_ip', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_skills')) localStorage.setItem('vitaflow_skills', JSON.stringify([]));
+            const listKeys = ['vitaflow_writing', 'vitaflow_ideas', 'vitaflow_pomodoro', 'vitaflow_reviews', 'vitaflow_skills'];
+            listKeys.forEach(key => {
+                if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify([]));
+            });
             if (typeof ensureIdeaVaultStorage === 'function') ensureIdeaVaultStorage();
             updateMediaCounts();
         }
 
         function updateMediaCounts() {
-            const writing = JSON.parse(localStorage.getItem('vitaflow_writing') || '[]');
-            const lazyy = JSON.parse(localStorage.getItem('vitaflow_lazyy') || '[]');
-            const ads = JSON.parse(localStorage.getItem('vitaflow_ads') || '[]');
-            const ideas = JSON.parse(localStorage.getItem('vitaflow_ideas') || '[]');
-            const ideaVault = JSON.parse(localStorage.getItem('vitaflow_idea_vault') || '{"fragments":[]}');
-            const ideaVaultCount = Array.isArray(ideaVault.fragments) ? ideaVault.fragments.length : 0;
-            const analysis = JSON.parse(localStorage.getItem('vitaflow_analysis') || '[]');
-            const ip = JSON.parse(localStorage.getItem('vitaflow_ip') || '[]');
-            const skills = JSON.parse(localStorage.getItem('vitaflow_skills') || '[]');
-            document.getElementById('writingCount').textContent = writing.length + ' 个文档';
-            document.getElementById('lazyyCount').textContent = lazyy.length + ' 个想法';
-            document.getElementById('adsCount').textContent = ads.length + ' 个记录';
-            document.getElementById('ideasCount').textContent = (ideas.length + ideaVaultCount) + ' 个灵感';
-            const benchmarkCountEl = document.getElementById('benchmarkCount');
-            const businessCountEl = document.getElementById('businessCount');
-            const skillsCountEl = document.getElementById('skillsCount');
-            if (benchmarkCountEl) benchmarkCountEl.textContent = analysis.length + ' 个笔记';
-            if (businessCountEl) businessCountEl.textContent = ip.length + ' 个笔记';
-            if (skillsCountEl) skillsCountEl.textContent = skills.length + ' 个笔记';
+            const readList = key => {
+                try {
+                    const value = JSON.parse(localStorage.getItem(key) || '[]');
+                    return Array.isArray(value) ? value : [];
+                } catch (_) { return []; }
+            };
+            const writing = readList('vitaflow_writing');
+            const ideas = readList('vitaflow_ideas');
+            const skills = readList('vitaflow_skills');
+            const reviews = readList('vitaflow_reviews');
+            let ideaVaultCount = 0;
+            try {
+                const ideaVault = JSON.parse(localStorage.getItem('vitaflow_idea_vault') || '{"fragments":[]}');
+                ideaVaultCount = Array.isArray(ideaVault.fragments) ? ideaVault.fragments.length : 0;
+            } catch (_) {}
+
+            const setText = (id, text) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            };
+            setText('writingCount', writing.length + ' 个文档');
+            setText('ideasCount', (ideas.length + ideaVaultCount) + ' 条想法');
+            setText('reviewCount', reviews.length + ' 篇复盘');
+            setText('skillsCount', skills.length + ' 篇笔记');
+            updateDeepseekCount();
         }
 
         const mediaDocModules = {
@@ -1264,34 +1331,12 @@ var define = undefined;
                 contentInputId: 'writingContent',
                 listId: 'writingDocsList',
                 openFunctionName: 'openWritingDoc',
-                emptyText: '暂无文档，点击上方创建第一篇',
-                createTitleMessage: '请输入文档标题',
+                emptyText: '暂无工程或论文备忘，点击上方新建',
+                createTitleMessage: '请输入备忘标题',
                 saveTitleMessage: '请输入标题',
-                savedMessage: '✅ 文档已保存',
+                savedMessage: '备忘已保存',
                 showStatus: true,
                 showUpdatedDate: true
-            },
-            lazyy: {
-                storageKey: 'vitaflow_lazyy',
-                createInputId: 'lazyyTitleInput',
-                titleInputId: 'lazyyDocTitle',
-                contentInputId: 'lazyyContent',
-                listId: 'lazyyDocsList',
-                openFunctionName: 'openLazyyDoc',
-                emptyText: '暂无想法记录，开始记录吧',
-                createTitleMessage: '请输入想法标题',
-                savedMessage: '✅ 已保存'
-            },
-            ads: {
-                storageKey: 'vitaflow_ads',
-                createInputId: 'adsTitleInput',
-                titleInputId: 'adsDocTitle',
-                contentInputId: 'adsContent',
-                listId: 'adsDocsList',
-                openFunctionName: 'openAdsDoc',
-                emptyText: '暂无广告记录',
-                createTitleMessage: '请输入记录标题',
-                savedMessage: '✅ 已保存'
             },
             ideas: {
                 storageKey: 'vitaflow_ideas',
@@ -1302,7 +1347,9 @@ var define = undefined;
                 openFunctionName: 'openIdeasDoc',
                 emptyText: '暂无灵感记录',
                 createTitleMessage: '请输入灵感标题',
-                savedMessage: '✅ 已保存'
+                savedMessage: '灵感已保存',
+                showStatus: false,
+                showUpdatedDate: false
             }
         };
 
@@ -1320,14 +1367,24 @@ var define = undefined;
             localStorage.setItem(config.storageKey, JSON.stringify(docs));
         }
 
+        function formatMediaDocDate(value) {
+            if (value === null || value === undefined || value === '') return '';
+            const date = new Date(value);
+            return Number.isFinite(date.getTime()) ? date.toLocaleDateString() : '';
+        }
+
         function formatMediaDocMeta(doc, config) {
-            const created = new Date(doc.created).toLocaleDateString();
+            const created = formatMediaDocDate(doc.created || doc.updated);
             if (!config.showUpdatedDate) return created;
-            return '创建于 ' + created + ' | 更新于 ' + new Date(doc.updated).toLocaleDateString();
+            const updated = formatMediaDocDate(doc.updated || doc.created);
+            const parts = [];
+            if (created) parts.push('创建于 ' + created);
+            if (updated) parts.push('更新于 ' + updated);
+            return parts.join(' | ');
         }
 
         function renderMediaDocCard(doc, config) {
-            const status = config.showStatus ? `<span class="doc-status ${doc.content ? 'active' : 'pending'}">${doc.content ? '已写' : '草稿'}</span>` : '';
+            const status = config.showStatus ? `<span class="doc-status ${doc.content ? 'active' : 'pending'}">${doc.content ? '已记录' : '空草稿'}</span>` : '';
             return `
                 <div class="doc-card" onclick="${config.openFunctionName}(${inlineHandlerArg(doc.id)})">
                     <div class="doc-title">
@@ -1358,8 +1415,9 @@ var define = undefined;
             const config = getMediaDocModule(moduleName);
             const docs = readMediaDocs(config);
             const listEl = document.getElementById(config.listId);
+            if (!listEl) return;
             if (docs.length === 0) {
-                listEl.innerHTML = `<div style="text-align: center; color: #aa9a9a; padding: 30px;">${config.emptyText}</div>`;
+                listEl.innerHTML = `<div style="text-align: center; color: var(--muted); padding: 28px;">${config.emptyText}</div>`;
                 return;
             }
             listEl.innerHTML = docs.map(doc => renderMediaDocCard(doc, config)).join('');
@@ -1383,7 +1441,7 @@ var define = undefined;
             const title = document.getElementById(config.titleInputId).value.trim();
             const contentInput = document.getElementById(config.contentInputId);
             const content = contentInput.value;
-            const docId = parseInt(contentInput.dataset.docId);
+            const docId = parseInt(contentInput.dataset.docId, 10);
             if (config.saveTitleMessage && !title) { alert(config.saveTitleMessage); return; }
             const docs = readMediaDocs(config);
             const index = docs.findIndex(d => d.id === docId);
@@ -1402,22 +1460,13 @@ var define = undefined;
         function renderWritingDocs() { renderMediaDocs('writing'); }
         function openWritingDoc(id) { openMediaDoc('writing', id); }
         function saveWriting() { saveMediaDoc('writing'); }
-        function createLazyy() { createMediaDoc('lazyy'); }
-        function renderLazyyDocs() { renderMediaDocs('lazyy'); }
-        function openLazyyDoc(id) { openMediaDoc('lazyy', id); }
-        function saveLazyy() { saveMediaDoc('lazyy'); }
-        function createAds() { createMediaDoc('ads'); }
-        function renderAdsDocs() { renderMediaDocs('ads'); }
-        function openAdsDoc(id) { openMediaDoc('ads', id); }
-        function saveAds() { saveMediaDoc('ads'); }
         function createIdeas() { createMediaDoc('ideas'); }
         function renderIdeasDocs() { renderMediaDocs('ideas'); }
         function openIdeasDoc(id) { openMediaDoc('ideas', id); }
         function saveIdeas() { saveMediaDoc('ideas'); }
-
         const ideaVaultStorageKey = 'vitaflow_idea_vault';
-        const ideaVaultDefaultMotifs = ['AI 产品想法', '个人知识管理', '内容创作', '项目灵感', '反复思考的问题'];
-        const ideaVaultActionTypes = ['问题', '假设', '待验证点', '行动任务', '文章/产品/方案骨架'];
+        const ideaVaultDefaultMotifs = ['毕业论文与实验', '工程与架构', 'AI 工具链', '求职与面试', '待验证问题'];
+        const ideaVaultActionTypes = ['问题', '假设', '待验证点', '行动任务', '实验/方案骨架', '文章/产品/方案骨架'];
 
         function generateIdeaVaultId() {
             return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -1775,366 +1824,8 @@ var define = undefined;
             renderIdeaVaultMotifs(vault);
             renderIdeaVaultActions(vault);
         }
-        function addAnalysisItem() {
-            const analysisList = JSON.parse(localStorage.getItem('vitaflow_analysis') || '[]');
-            const newItem = {
-                id: Date.now(),
-                name: '',
-                platform: '',
-                strengths: `【优势分析引导】
-1. 内容定位：这个创作者的核心受众是谁？他们解决了什么问题？
-2. 内容形式：他们常用什么形式（图文/视频/直播等）？
-3. 差异化：他们与同类创作者有什么不同？
-4. 数据表现：他们的平均播放/点赞/评论数据如何？
-5. 变现模式：他们是怎么变现的（广告/直播/课程等）？`,
-                weaknesses: `【可改进之处引导】
-1. 更新频率：是否有断更或更新不稳定的问题？
-2. 内容质量：哪些方面可以进一步提升？
-3. 互动性：与粉丝的互动如何？
-4. 差异化：是否有同质化问题？
-5. 品牌建设：个人品牌辨识度如何？`,
-                insights: `【洞察与启发引导】
-1. 我可以学习的3个点：
-   -
-   -
-   -
-2. 我可以借鉴的创作方法：
-   -
-   -
-3. 跟进计划：
-   - 下一步我要尝试什么？
-   - 什么时候再复盘这次分析？`,
-                images: [],
-                created: new Date().toISOString()
-            };
-            analysisList.unshift(newItem);
-            localStorage.setItem('vitaflow_analysis', JSON.stringify(analysisList));
-            renderAnalysisList();
-            openAnalysisDetail(newItem.id);
-        }
-
-        function renderAnalysisList() {
-            const list = JSON.parse(localStorage.getItem('vitaflow_analysis') || '[]');
-            const el = document.getElementById('analysisList');
-            if (list.length === 0) {
-                el.innerHTML = `
-                    <div style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1)); border-radius: 24px; padding: 24px; margin-bottom: 24px; border: 1px solid rgba(102, 126, 234, 0.2);">
-                        <div style="font-size: 1.2rem; font-weight: 700; color: #667eea; margin-bottom: 16px;">🎯 对标分析引导</div>
-                        <div style="color: #6a4a7a; line-height: 1.8;">
-                            <p style="margin-bottom: 12px;"><strong>为什么要做对标分析？</strong></p>
-                            <ul style="margin-left: 20px; margin-bottom: 16px;">
-                                <li>学习优秀创作者的成功经验</li>
-                                <li>找到自己的差异化定位</li>
-                                <li>避免走弯路，快速成长</li>
-                            </ul>
-                            <p style="margin-bottom: 8px;"><strong>如何有效使用这个模块：</strong></p>
-                            <ol style="margin-left: 20px;">
-                                <li>点击上方按钮添加对标创作者</li>
-                                <li>填写优势、可改进之处和你的洞察</li>
-                                <li>定期跟进（建议每周复盘一次）</li>
-                                <li>把学到的东西应用到自己的创作中</li>
-                            </ol>
-                        </div>
-                    </div>
-                    <div style="text-align: center; color: #aa9a9a; padding: 20px;">暂无对标分析记录，点击上方按钮开始第一个分析吧！</div>
-                `;
-                return;
-            }
-            el.innerHTML = list.map(item => `
-                <div class="doc-card" onclick="openAnalysisDetail(${inlineHandlerArg(item.id)})">
-                    <div class="doc-title"><span>${escapeHtml(item.name) || '未命名创作者'}</span></div>
-                    <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-                        ${item.platform ? `<span style="font-size: 0.75rem; color: #8b5e9e; background: rgba(139, 94, 158, 0.1); padding: 4px 8px; border-radius: 8px;">${escapeHtml(item.platform)}</span>` : ''}
-                        ${item.images.length > 0 ? `<span style="font-size: 0.75rem; color: #c4679c;">📷 ${item.images.length}张图</span>` : ''}
-                    </div>
-                    <div class="doc-preview">${escapeHtml(item.insights) || '暂无分析内容'}</div>
-                    <div class="doc-meta">${new Date(item.created).toLocaleDateString()}</div>
-                </div>
-            `).join('');
-        }
-
-        function openAnalysisDetail(id) {
-            const list = JSON.parse(localStorage.getItem('vitaflow_analysis') || '[]');
-            const item = list.find(i => i.id === id);
-            if (!item) return;
-
-            document.getElementById('ideas-analysis').innerHTML = `
-                <div class="record-form">
-                    <div class="form-group">
-                        <label class="form-label">创作者名称</label>
-                        <input type="text" class="form-input" id="analysisName" value="${escapeHtml(item.name)}">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">平台</label>
-                        <input type="text" class="form-input" id="analysisPlatform" value="${escapeHtml(item.platform)}" placeholder="如：B站、小红书、抖音等">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">优势分析</label>
-                        <textarea class="text-editor" id="analysisStrengths">${escapeHtml(item.strengths)}</textarea>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">可改进之处</label>
-                        <textarea class="text-editor" id="analysisWeaknesses">${escapeHtml(item.weaknesses)}</textarea>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">洞察与启发</label>
-                        <textarea class="text-editor" id="analysisInsights">${escapeHtml(item.insights)}</textarea>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">上传图片</label>
-                        <input type="file" id="analysisImageInput" accept="image/*" multiple style="display: none;">
-                        <button class="add-btn" style="width: 100%; background: rgba(139, 94, 158, 0.3);" onclick="document.getElementById('analysisImageInput').click()">📷 选择图片</button>
-                        <div id="analysisImagesPreview" style="margin-top: 12px;">
-                            ${item.images.map((img, idx) => `<img src="${escapeHtml(img)}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 8px; margin-right: 8px; margin-bottom: 8px;" onclick="removeAnalysisImage(${inlineHandlerArg(id)}, ${idx})">`).join('')}
-                        </div>
-                    </div>
-                    <div style="display: flex; gap: 12px; margin-top: 16px;">
-                        <button class="add-btn" style="background: linear-gradient(135deg, #667eea, #764ba2);" onclick="saveAnalysis(${inlineHandlerArg(id)})">💾 保存</button>
-                        <button class="add-btn" style="background: rgba(200, 160, 200, 0.3);" onclick="renderAnalysisList()">返回列表</button>
-                    </div>
-                </div>
-            `;
-
-            document.getElementById('analysisImageInput').addEventListener('change', function(e) {
-                const files = e.target.files;
-                for (let i = 0; i < files.length; i++) {
-                    const reader = new FileReader();
-                    reader.onload = function(event) {
-                        const list = JSON.parse(localStorage.getItem('vitaflow_analysis') || '[]');
-                        const item = list.find(i => i.id === id);
-                        if (item) {
-                            item.images.push(event.target.result);
-                            localStorage.setItem('vitaflow_analysis', JSON.stringify(list));
-                            document.getElementById('analysisImagesPreview').innerHTML += `<img src="${escapeHtml(event.target.result)}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 8px; margin-right: 8px; margin-bottom: 8px;">`;
-                        }
-                    };
-                    reader.readAsDataURL(files[i]);
-                }
-            });
-        }
-
-        function removeAnalysisImage(itemId, imgIndex) {
-            const list = JSON.parse(localStorage.getItem('vitaflow_analysis') || '[]');
-            const item = list.find(i => i.id === itemId);
-            if (item) {
-                item.images.splice(imgIndex, 1);
-                localStorage.setItem('vitaflow_analysis', JSON.stringify(list));
-                openAnalysisDetail(itemId);
-            }
-        }
-
-        function saveAnalysis(id) {
-            const list = JSON.parse(localStorage.getItem('vitaflow_analysis') || '[]');
-            const index = list.findIndex(i => i.id === id);
-            if (index >= 0) {
-                list[index].name = document.getElementById('analysisName').value;
-                list[index].platform = document.getElementById('analysisPlatform').value;
-                list[index].strengths = document.getElementById('analysisStrengths').value;
-                list[index].weaknesses = document.getElementById('analysisWeaknesses').value;
-                list[index].insights = document.getElementById('analysisInsights').value;
-                localStorage.setItem('vitaflow_analysis', JSON.stringify(list));
-                alert('✅ 已保存');
-                document.getElementById('ideas-analysis').innerHTML = '<div style="margin-bottom: 16px;"><button class="add-btn" style="background: linear-gradient(135deg, #667eea, #764ba2);" onclick="addAnalysisItem()">+ 添加创作者分析</button></div><div id="analysisList"></div>';
-                renderAnalysisList();
-            }
-        }
-
-        function addIPItem() {
-            const ipList = JSON.parse(localStorage.getItem('vitaflow_ip') || '[]');
-            const newItem = {
-                id: Date.now(),
-                title: '',
-                audience: `【目标受众分析引导】
-1. 核心画像：
-   - 年龄：
-   - 性别：
-   - 地域：
-   - 职业/身份：
-
-2. 痛点与需求：
-   - 他们目前面临什么问题？
-   - 他们渴望获得什么？
-
-3. 触达渠道：
-   - 他们活跃在哪些平台？
-   - 什么内容形式最吸引他们？`,
-                monetization: `【变现模式分析引导】
-1. 现有变现方式：
-   - 广告收入？
-   - 直播打赏？
-   - 电商带货？
-   - 知识付费？
-   - 其他？
-
-2. 变现效率分析：
-   - 哪些方式收益最高？
-   - 哪些方式投入产出比最好？
-
-3. 可拓展的方向：
-   - 还有哪些变现可能？
-   - 需要什么资源来实现？`,
-                competition: `【竞争格局分析引导】
-1. 直接竞争对手：
-   - 有哪些同类型的创作者？
-   - 他们的优势和劣势是什么？
-
-2. 市场饱和度：
-   - 这个赛道拥挤吗？
-   - 还有空白机会吗？
-
-3. 差异化机会：
-   - 我可以从什么角度切入？
-   - 我的独特性在哪里？`,
-                opportunities: `【机会与风险分析引导】
-1. 短期机会（1-3个月）：
-   -
-   -
-
-2. 中期机会（3-12个月）：
-   -
-   -
-
-3. 潜在风险：
-   -
-   -
-
-4. 跟进计划：
-   - 下一步行动是什么？
-   - 什么时候重新评估？`,
-                images: [],
-                created: new Date().toISOString()
-            };
-            ipList.unshift(newItem);
-            localStorage.setItem('vitaflow_ip', JSON.stringify(ipList));
-            renderIPList();
-            openIPDetail(newItem.id);
-        }
-
-        function renderIPList() {
-            const list = JSON.parse(localStorage.getItem('vitaflow_ip') || '[]');
-            const el = document.getElementById('ipList');
-            if (list.length === 0) {
-                el.innerHTML = `
-                    <div style="background: linear-gradient(135deg, rgba(17, 153, 142, 0.1), rgba(56, 239, 125, 0.1)); border-radius: 24px; padding: 24px; margin-bottom: 24px; border: 1px solid rgba(17, 153, 142, 0.2);">
-                        <div style="font-size: 1.2rem; font-weight: 700; color: #11998e; margin-bottom: 16px;">💼 IP商业分析引导</div>
-                        <div style="color: #6a4a7a; line-height: 1.8;">
-                            <p style="margin-bottom: 12px;"><strong>为什么要做IP商业分析？</strong></p>
-                            <ul style="margin-left: 20px; margin-bottom: 16px;">
-                                <li>系统性思考你的个人品牌商业模式</li>
-                                <li>明确目标受众和变现路径</li>
-                                <li>识别市场机会和潜在风险</li>
-                                <li>制定可执行的商业计划</li>
-                            </ul>
-                            <p style="margin-bottom: 8px;"><strong>分析框架建议：</strong></p>
-                            <ol style="margin-left: 20px;">
-                                <li>目标受众：谁是你的核心用户？</li>
-                                <li>变现模式：你打算怎么赚钱？</li>
-                                <li>竞争格局：市场上还有谁？</li>
-                                <li>机会风险：机遇和挑战是什么？</li>
-                            </ol>
-                        </div>
-                    </div>
-                    <div style="text-align: center; color: #aa9a9a; padding: 20px;">暂无IP商业分析记录，点击上方按钮开始你的第一个商业分析！</div>
-                `;
-                return;
-            }
-            el.innerHTML = list.map(item => `
-                <div class="doc-card" onclick="openIPDetail(${inlineHandlerArg(item.id)})">
-                    <div class="doc-title"><span>${escapeHtml(item.title) || '未命名分析'}</span></div>
-                    <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-                        ${item.audience ? `<span style="font-size: 0.75rem; color: #11998e; background: rgba(17, 153, 142, 0.1); padding: 4px 8px; border-radius: 8px;">目标受众</span>` : ''}
-                        ${item.images.length > 0 ? `<span style="font-size: 0.75rem; color: #c4679c;">📷 ${item.images.length}张图</span>` : ''}
-                    </div>
-                    <div class="doc-preview">${escapeHtml(item.opportunities) || '暂无分析内容'}</div>
-                    <div class="doc-meta">${new Date(item.created).toLocaleDateString()}</div>
-                </div>
-            `).join('');
-        }
-
-        function openIPDetail(id) {
-            const list = JSON.parse(localStorage.getItem('vitaflow_ip') || '[]');
-            const item = list.find(i => i.id === id);
-            if (!item) return;
-
-            document.getElementById('ideas-ip').innerHTML = `
-                <div class="record-form">
-                    <div class="form-group">
-                        <label class="form-label">分析标题</label>
-                        <input type="text" class="form-input" id="ipTitle" value="${escapeHtml(item.title)}">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">目标受众分析</label>
-                        <textarea class="text-editor" id="ipAudience">${escapeHtml(item.audience)}</textarea>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">变现方式</label>
-                        <textarea class="text-editor" id="ipMonetization">${escapeHtml(item.monetization)}</textarea>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">竞争分析</label>
-                        <textarea class="text-editor" id="ipCompetition">${escapeHtml(item.competition)}</textarea>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">机会与风险</label>
-                        <textarea class="text-editor" id="ipOpportunities">${escapeHtml(item.opportunities)}</textarea>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">上传图片</label>
-                        <input type="file" id="ipImageInput" accept="image/*" multiple style="display: none;">
-                        <button class="add-btn" style="width: 100%; background: rgba(17, 153, 142, 0.3);" onclick="document.getElementById('ipImageInput').click()">📷 选择图片</button>
-                        <div id="ipImagesPreview" style="margin-top: 12px;">
-                            ${item.images.map((img, idx) => `<img src="${escapeHtml(img)}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 8px; margin-right: 8px; margin-bottom: 8px;" onclick="removeIPImage(${inlineHandlerArg(id)}, ${idx})">`).join('')}
-                        </div>
-                    </div>
-                    <div style="display: flex; gap: 12px; margin-top: 16px;">
-                        <button class="add-btn" style="background: linear-gradient(135deg, #11998e, #38ef7d);" onclick="saveIP(${inlineHandlerArg(id)})">💾 保存</button>
-                        <button class="add-btn" style="background: rgba(200, 160, 200, 0.3);" onclick="renderIPList()">返回列表</button>
-                    </div>
-                </div>
-            `;
-
-            document.getElementById('ipImageInput').addEventListener('change', function(e) {
-                const files = e.target.files;
-                for (let i = 0; i < files.length; i++) {
-                    const reader = new FileReader();
-                    reader.onload = function(event) {
-                        const list = JSON.parse(localStorage.getItem('vitaflow_ip') || '[]');
-                        const item = list.find(i => i.id === id);
-                        if (item) {
-                            item.images.push(event.target.result);
-                            localStorage.setItem('vitaflow_ip', JSON.stringify(list));
-                            document.getElementById('ipImagesPreview').innerHTML += `<img src="${escapeHtml(event.target.result)}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 8px; margin-right: 8px; margin-bottom: 8px;">`;
-                        }
-                    };
-                    reader.readAsDataURL(files[i]);
-                }
-            });
-        }
-
-        function removeIPImage(itemId, imgIndex) {
-            const list = JSON.parse(localStorage.getItem('vitaflow_ip') || '[]');
-            const item = list.find(i => i.id === itemId);
-            if (item) {
-                item.images.splice(imgIndex, 1);
-                localStorage.setItem('vitaflow_ip', JSON.stringify(list));
-                openIPDetail(itemId);
-            }
-        }
-
-        function saveIP(id) {
-            const list = JSON.parse(localStorage.getItem('vitaflow_ip') || '[]');
-            const index = list.findIndex(i => i.id === id);
-            if (index >= 0) {
-                list[index].title = document.getElementById('ipTitle').value;
-                list[index].audience = document.getElementById('ipAudience').value;
-                list[index].monetization = document.getElementById('ipMonetization').value;
-                list[index].competition = document.getElementById('ipCompetition').value;
-                list[index].opportunities = document.getElementById('ipOpportunities').value;
-                localStorage.setItem('vitaflow_ip', JSON.stringify(list));
-                alert('✅ 已保存');
-                document.getElementById('ideas-ip').innerHTML = '<div style="margin-bottom: 16px;"><button class="add-btn" style="background: linear-gradient(135deg, #11998e, #38ef7d);" onclick="addIPItem()">+ 添加商业分析</button></div><div id="ipList"></div>';
-                renderIPList();
-            }
+        function normalizeSkillImages(item) {
+            return Array.isArray(item.images) ? item.images : [];
         }
 
         function addSkillItem() {
@@ -2144,46 +1835,30 @@ var define = undefined;
                 name: '',
                 category: '',
                 progress: 0,
-                resources: `【学习资源整理引导】
-1. 教程与课程：
-   -
-   -
-
-2. 参考资料/书籍：
-   -
+                resources: `【参考资料与文档】
+1. 官方文档 / 论文链接：
    -
 
-3. 优质博主/创作者：
-   -
+2. 工具链版本与依赖约束：
    -
 
-4. 实用工具：
-   -
+3. 关键环境配置：
    - `,
-                notes: `【学习笔记与跟进计划引导】
-1. 学习目标（SMART原则）：
-   - 具体目标是什么？
-   - 何时达成？
-   - 如何衡量？
+                notes: `【实验方法与验证记录】
+1. 问题定义与边界：
+   -
 
-2. 阶段计划：
-   - 第1周：
-   - 第2-4周：
-   - 第2个月：
+2. 最小复现 / 实验步骤：
+   -
 
-3. 学习笔记：
-   - 重要概念记录
-   - 遇到的坑与解决方案
-   - 顿悟时刻
+3. 踩坑与根因记录：
+   -
 
-4. 实践应用计划：
-   - 如何将这个技能用到实际中？
-   - 计划做什么作品/项目？
+4. 已验证结论与适用条件：
+   -
 
-5. 跟进复盘：
-   - 每周学习成果
-   - 遇到的问题
-   - 下周计划`,
+5. 下一步验证：
+   -`,
                 images: [],
                 created: new Date().toISOString()
             };
@@ -2191,52 +1866,52 @@ var define = undefined;
             localStorage.setItem('vitaflow_skills', JSON.stringify(skillsList));
             renderSkillsList();
             openSkillDetail(newItem.id);
+            updateMediaCounts();
+        }
+
+        function ensureSkillsListContainer() {
+            const container = document.getElementById('ideas-skills');
+            if (!container) return null;
+            let el = document.getElementById('skillsList');
+            if (!el) {
+                container.innerHTML = `
+            <div style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <span style="color: var(--muted); font-size: 0.88rem;">技术栈笔记、实验方法与踩坑方法沉淀（存储于 vitaflow_skills）</span>
+                <button class="add-btn" onclick="addSkillItem()">+ 新建技术笔记</button>
+            </div>
+            <div id="skillsList"></div>
+                `;
+                el = document.getElementById('skillsList');
+            }
+            return el;
         }
 
         function renderSkillsList() {
+            const el = ensureSkillsListContainer();
+            if (!el) return;
             const list = JSON.parse(localStorage.getItem('vitaflow_skills') || '[]');
-            const el = document.getElementById('skillsList');
             if (list.length === 0) {
-                el.innerHTML = `
-                    <div style="background: linear-gradient(135deg, rgba(232, 138, 76, 0.1), rgba(212, 112, 160, 0.1)); border-radius: 24px; padding: 24px; margin-bottom: 24px; border: 1px solid rgba(232, 138, 76, 0.2);">
-                        <div style="font-size: 1.2rem; font-weight: 700; color: #e88a4c; margin-bottom: 16px;">🎨 新技能学习引导</div>
-                        <div style="color: #6a4a7a; line-height: 1.8;">
-                            <p style="margin-bottom: 12px;"><strong>为什么要系统记录学习过程？</strong></p>
-                            <ul style="margin-left: 20px; margin-bottom: 16px;">
-                                <li>避免碎片化学习，建立知识更系统</li>
-                                <li>记录成长轨迹，看见自己的进步</li>
-                                <li>整理学习资源，方便回顾查找</li>
-                                <li>制定跟进计划，确保学习效果</li>
-                            </ul>
-                            <p style="margin-bottom: 8px;"><strong>推荐的学习框架：</strong></p>
-                            <ol style="margin-left: 20px;">
-                                <li>明确目标：用SMART原则制定可衡量的目标</li>
-                                <li>收集资源：教程、书籍、博主等</li>
-                                <li>分阶段学习：循序渐进</li>
-                                <li>实践应用：做项目练手</li>
-                                <li>定期复盘：每周回顾调整</li>
-                            </ol>
-                        </div>
-                    </div>
-                    <div style="text-align: center; color: #aa9a9a; padding: 20px;">暂无技能学习记录，点击上方按钮开始学习新技能！</div>
-                `;
+                el.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;">暂无技术笔记，可记录工具链配置、实验方法或排障步骤。</div>';
                 return;
             }
             el.innerHTML = list.map(item => {
                 const progress = Math.max(0, Math.min(100, Number(item.progress) || 0));
+                const images = normalizeSkillImages(item);
+                const createdDate = item.created ? new Date(item.created) : null;
+                const createdLabel = createdDate && Number.isFinite(createdDate.getTime()) ? createdDate.toLocaleDateString() : '';
                 return `
                 <div class="doc-card" onclick="openSkillDetail(${inlineHandlerArg(item.id)})">
-                    <div class="doc-title"><span>${escapeHtml(item.name) || '未命名技能'}</span></div>
-                    <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-                        ${item.category ? `<span style="font-size: 0.75rem; color: #e88a4c; background: rgba(232, 138, 76, 0.1); padding: 4px 8px; border-radius: 8px;">${escapeHtml(item.category)}</span>` : ''}
-                        <span style="font-size: 0.75rem; color: #8b5e9e;">进度: ${progress}%</span>
-                        ${item.images.length > 0 ? `<span style="font-size: 0.75rem; color: #c4679c;">📷 ${item.images.length}张图</span>` : ''}
+                    <div class="doc-title"><span>${escapeHtml(item.name) || '未命名技术笔记'}</span></div>
+                    <div style="display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; align-items: center;">
+                        ${item.category ? `<span class="todo-account" style="margin-right: 0;">${escapeHtml(item.category)}</span>` : ''}
+                        <span style="font-size: 0.78rem; color: var(--muted);">掌握度: ${progress}%</span>
+                        ${images.length > 0 ? `<span style="font-size: 0.78rem; color: var(--muted);">附件图 ${images.length}</span>` : ''}
                     </div>
-                    <div style="height: 8px; background: rgba(200, 160, 200, 0.2); border-radius: 4px; overflow: hidden; margin-bottom: 8px;">
-                        <div style="height: 100%; background: linear-gradient(135deg, #e88a4c, #d470a0); width: ${progress}%; transition: width 0.3s;"></div>
+                    <div style="height: 6px; background: var(--surface-muted); border-radius: 10px; overflow: hidden; margin-bottom: 8px;">
+                        <div style="height: 100%; background: var(--accent); width: ${progress}%;"></div>
                     </div>
-                    <div class="doc-preview">${escapeHtml(item.notes) || '暂无学习笔记'}</div>
-                    <div class="doc-meta">${new Date(item.created).toLocaleDateString()}</div>
+                    <div class="doc-preview">${escapeHtml(item.notes) || '暂无笔记正文'}</div>
+                    <div class="doc-meta">${createdLabel}</div>
                 </div>
             `;
             }).join('');
@@ -2245,69 +1920,72 @@ var define = undefined;
         function openSkillDetail(id) {
             const list = JSON.parse(localStorage.getItem('vitaflow_skills') || '[]');
             const item = list.find(i => i.id === id);
-            if (!item) return;
+            const container = document.getElementById('ideas-skills');
+            if (!item || !container) return;
             const progress = Math.max(0, Math.min(100, Number(item.progress) || 0));
+            const images = normalizeSkillImages(item);
 
-            document.getElementById('ideas-skills').innerHTML = `
+            container.innerHTML = `
                 <div class="record-form">
                     <div class="form-group">
-                        <label class="form-label">技能名称</label>
+                        <label class="form-label">技术笔记 / 实验方法名称</label>
                         <input type="text" class="form-input" id="skillName" value="${escapeHtml(item.name)}">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">分类</label>
-                        <input type="text" class="form-input" id="skillCategory" value="${escapeHtml(item.category)}" placeholder="如：编程、设计、写作等">
+                        <label class="form-label">领域标签</label>
+                        <input type="text" class="form-input" id="skillCategory" value="${escapeHtml(item.category)}" placeholder="如：CUDA、PyTorch、LaTeX、部署排障">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">学习进度: ${progress}%</label>
+                        <label class="form-label">掌握度</label>
                         <input type="range" class="form-range" id="skillProgress" min="0" max="100" value="${progress}" oninput="document.getElementById('skillProgressValue').textContent = this.value + '%'">
-                        <div style="text-align: center; font-size: 1.2rem; font-weight: 700; color: #e88a4c;" id="skillProgressValue">${progress}%</div>
+                        <div style="text-align: center; font-size: 1.1rem; font-weight: 700; color: var(--accent);" id="skillProgressValue">${progress}%</div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">学习资源</label>
+                        <label class="form-label">参考资料与工具链</label>
                         <textarea class="text-editor" id="skillResources">${escapeHtml(item.resources)}</textarea>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">学习笔记</label>
-                        <textarea class="text-editor" id="skillNotes">${escapeHtml(item.notes)}</textarea>
+                        <label class="form-label">方法步骤与实验结论</label>
+                        <textarea class="text-editor" id="skillNotes" style="min-height: 260px;">${escapeHtml(item.notes)}</textarea>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">上传图片</label>
+                        <label class="form-label">截图附件</label>
                         <input type="file" id="skillImageInput" accept="image/*" multiple style="display: none;">
-                        <button class="add-btn" style="width: 100%; background: rgba(232, 138, 76, 0.3);" onclick="document.getElementById('skillImageInput').click()">📷 选择图片</button>
-                        <div id="skillImagesPreview" style="margin-top: 12px;">
-                            ${item.images.map((img, idx) => `<img src="${escapeHtml(img)}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 8px; margin-right: 8px; margin-bottom: 8px;" onclick="removeSkillImage(${inlineHandlerArg(id)}, ${idx})">`).join('')}
+                        <button class="add-btn" style="background: var(--surface-muted); color: var(--accent);" onclick="document.getElementById('skillImageInput').click()">选择截图</button>
+                        <div id="skillImagesPreview" style="margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px;">
+                            ${images.map((img, idx) => `<div style="position: relative; width: 80px; height: 80px;"><img src="${escapeHtml(img)}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 10px;" alt="笔记截图"><button class="delete-btn" style="position: absolute; top: -6px; right: -6px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0 5px;" onclick="event.stopPropagation(); removeSkillImage(${inlineHandlerArg(id)}, ${idx})" title="移除图片">×</button></div>`).join('')}
                         </div>
                     </div>
-                    <div style="display: flex; gap: 12px; margin-top: 16px;">
-                        <button class="add-btn" style="background: linear-gradient(135deg, #e88a4c, #d470a0);" onclick="saveSkill(${inlineHandlerArg(id)})">💾 保存</button>
-                        <button class="add-btn" style="background: rgba(200, 160, 200, 0.3);" onclick="renderSkillsList()">返回列表</button>
+                    <div style="display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap;">
+                        <button class="add-btn" onclick="saveSkill(${inlineHandlerArg(id)})">保存笔记</button>
+                        <button class="add-btn" style="background: var(--surface-muted); color: var(--text); border-color: var(--border);" onclick="renderSkillsList()">返回列表</button>
                     </div>
                 </div>
             `;
 
             document.getElementById('skillImageInput').addEventListener('change', function(e) {
-                const files = e.target.files;
-                for (let i = 0; i < files.length; i++) {
+                const files = Array.from(e.target.files || []);
+                files.forEach(file => {
                     const reader = new FileReader();
                     reader.onload = function(event) {
-                        const list = JSON.parse(localStorage.getItem('vitaflow_skills') || '[]');
-                        const item = list.find(i => i.id === id);
-                        if (item) {
-                            item.images.push(event.target.result);
-                            localStorage.setItem('vitaflow_skills', JSON.stringify(list));
-                            document.getElementById('skillImagesPreview').innerHTML += `<img src="${escapeHtml(event.target.result)}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 8px; margin-right: 8px; margin-bottom: 8px;">`;
+                        const currentList = JSON.parse(localStorage.getItem('vitaflow_skills') || '[]');
+                        const current = currentList.find(i => i.id === id);
+                        if (current) {
+                            if (!Array.isArray(current.images)) current.images = [];
+                            current.images.push(event.target.result);
+                            localStorage.setItem('vitaflow_skills', JSON.stringify(currentList));
+                            openSkillDetail(id);
                         }
                     };
-                    reader.readAsDataURL(files[i]);
-                }
+                    reader.readAsDataURL(file);
+                });
             });
         }
 
         function removeSkillImage(itemId, imgIndex) {
             const list = JSON.parse(localStorage.getItem('vitaflow_skills') || '[]');
             const item = list.find(i => i.id === itemId);
-            if (item) {
+            if (item && Array.isArray(item.images) && imgIndex >= 0 && imgIndex < item.images.length) {
                 item.images.splice(imgIndex, 1);
                 localStorage.setItem('vitaflow_skills', JSON.stringify(list));
                 openSkillDetail(itemId);
@@ -2318,15 +1996,16 @@ var define = undefined;
             const list = JSON.parse(localStorage.getItem('vitaflow_skills') || '[]');
             const index = list.findIndex(i => i.id === id);
             if (index >= 0) {
-                list[index].name = document.getElementById('skillName').value;
-                list[index].category = document.getElementById('skillCategory').value;
-                list[index].progress = parseInt(document.getElementById('skillProgress').value);
+                list[index].name = document.getElementById('skillName').value.trim();
+                list[index].category = document.getElementById('skillCategory').value.trim();
+                list[index].progress = parseInt(document.getElementById('skillProgress').value, 10) || 0;
                 list[index].resources = document.getElementById('skillResources').value;
                 list[index].notes = document.getElementById('skillNotes').value;
                 localStorage.setItem('vitaflow_skills', JSON.stringify(list));
-                alert('✅ 已保存');
-                document.getElementById('ideas-skills').innerHTML = '<div style="margin-bottom: 16px;"><button class="add-btn" style="background: linear-gradient(135deg, #e88a4c, #d470a0);" onclick="addSkillItem()">+ 添加学习技能</button></div><div id="skillsList"></div>';
+                alert('技术笔记已保存');
+                ensureSkillsListContainer();
                 renderSkillsList();
+                updateMediaCounts();
             }
         }
 
@@ -2334,7 +2013,7 @@ var define = undefined;
         let pomodoroTimeLeft = 0;
         function startPomodoro() {
             if (pomodoroInterval) {
-                alert('🍅 专注中，请先完成当前番茄钟！');
+                alert('当前已有进行中的番茄钟，请先完成或停止。');
                 return;
             }
             pomodoroTimeLeft = 25 * 60;
@@ -2368,8 +2047,9 @@ var define = undefined;
                     const records = JSON.parse(localStorage.getItem('vitaflow_pomodoro') || '[]');
                     records.unshift({ date: new Date().toISOString(), duration: Math.floor(elapsed / 60) });
                     localStorage.setItem('vitaflow_pomodoro', JSON.stringify(records));
-                    alert('⏹ 已记录 ' + Math.floor(elapsed / 60) + ' 分钟专注');
+                    alert('已记录 ' + Math.floor(elapsed / 60) + ' 分钟专注');
                     renderPomodoroGrid();
+                    if (typeof renderPomodoroStats === 'function' && document.getElementById('pomodoroPage')?.classList.contains('active')) renderPomodoroStats();
                 }
             }
             document.getElementById('pomodoroTimer').style.display = 'none';
@@ -2381,726 +2061,11 @@ var define = undefined;
             const records = JSON.parse(localStorage.getItem('vitaflow_pomodoro') || '[]');
             records.unshift({ date: new Date().toISOString(), duration: 25 });
             localStorage.setItem('vitaflow_pomodoro', JSON.stringify(records));
-            alert('🎉 专注完成！休息5分钟吧');
+            alert('25 分钟专注完成，建议休息 5 分钟。');
             document.getElementById('pomodoroTimer').style.display = 'none';
             document.getElementById('startPomodoroBtn').style.display = 'inline-block';
             document.getElementById('stopPomodoroBtn').style.display = 'none';
             renderPomodoroGrid();
-        }
-
-        let breathInterval = null;
-        let breathCount = 0;
-
-        function startBreathing() {
-            if (breathInterval) {
-                clearInterval(breathInterval);
-                breathInterval = null;
-                document.getElementById('breathInstruction').textContent = '准备开始...';
-                document.getElementById('breathCount').textContent = '0';
-                document.getElementById('breathCircle').style.transform = 'scale(1)';
-                return;
-            }
-
-            breathCount = 0;
-            let phase = 'inhale';
-            let phaseTime = 0;
-
-            breathInterval = setInterval(() => {
-                const circle = document.getElementById('breathCircle');
-
-                if (phase === 'inhale') {
-                    const progress = phaseTime / 3000;
-                    circle.style.transform = `scale(${0.6 + progress * 0.8})`;
-                    document.getElementById('breathInstruction').textContent = '吸气...';
-                    phaseTime += 100;
-                    if (phaseTime >= 3000) {
-                        phase = 'hold';
-                        phaseTime = 0;
-                    }
-                } else if (phase === 'hold') {
-                    phaseTime += 100;
-                    document.getElementById('breathInstruction').textContent = '屏息...';
-                    if (phaseTime >= 1000) {
-                        phase = 'exhale';
-                        phaseTime = 0;
-                    }
-                } else if (phase === 'exhale') {
-                    const progress = phaseTime / 6000;
-                    circle.style.transform = `scale(${1.4 - progress * 0.8})`;
-                    document.getElementById('breathInstruction').textContent = '呼气...';
-                    phaseTime += 100;
-                    if (phaseTime >= 6000) {
-                        breathCount++;
-                        document.getElementById('breathCount').textContent = breathCount;
-                        phase = 'inhale';
-                        phaseTime = 0;
-
-                        if (breathCount >= 10) {
-                            clearInterval(breathInterval);
-                            breathInterval = null;
-                            alert('🎯 呼吸训练完成！');
-                        }
-                    }
-                }
-            }, 100);
-        }
-
-        let intervalInterval = null;
-        let intervalTimeLeft = 25 * 60;
-
-        function startIntervalTraining() {
-            if (intervalInterval) {
-                alert('⏳ 训练中，请先完成当前训练！');
-                return;
-            }
-            intervalTimeLeft = 25 * 60;
-            document.getElementById('intervalStatus').textContent = '训练中...';
-            updateIntervalDisplay();
-
-            intervalInterval = setInterval(() => {
-                intervalTimeLeft--;
-                updateIntervalDisplay();
-
-                if (intervalTimeLeft <= 0) {
-                    clearInterval(intervalInterval);
-                    intervalInterval = null;
-                    document.getElementById('intervalStatus').textContent = '训练完成！';
-                    alert('🎉 间歇训练完成！休息5分钟吧');
-                }
-            }, 1000);
-        }
-
-        function updateIntervalDisplay() {
-            const minutes = Math.floor(intervalTimeLeft / 60);
-            const seconds = intervalTimeLeft % 60;
-            document.getElementById('intervalTimer').textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-        }
-
-        function stopIntervalTraining() {
-            if (intervalInterval) {
-                clearInterval(intervalInterval);
-                intervalInterval = null;
-                document.getElementById('intervalStatus').textContent = '已停止';
-            }
-        }
-
-        function saveWaterIntake() {
-            const intake = parseInt(document.getElementById('waterIntake').value);
-            const dateInput = document.getElementById('foodDate').value;
-            const selectedDate = dateInput || formatLocalDate();
-
-            if (!isNaN(intake) && intake > 0) {
-                const records = JSON.parse(localStorage.getItem('vitaflow_water') || '[]');
-                const existingRecord = records.find(r => r.date === selectedDate);
-                if (existingRecord) {
-                    existingRecord.amount += intake;
-                } else {
-                    records.unshift({ date: selectedDate, amount: intake });
-                }
-                localStorage.setItem('vitaflow_water', JSON.stringify(records));
-                updateWaterProgress();
-                document.getElementById('waterIntake').value = '';
-                renderFoodHistory();
-                alert('✅ 已记录');
-            }
-        }
-
-        function updateWaterProgress() {
-            const dateInput = document.getElementById('foodDate').value;
-            const selectedDate = dateInput || formatLocalDate();
-            const records = JSON.parse(localStorage.getItem('vitaflow_water') || '[]');
-            const record = records.find(r => r.date === selectedDate);
-            const total = record ? record.amount : 0;
-            document.getElementById('waterProgress').textContent = total;
-        }
-
-        let foodChart = null;
-
-        function addFood(type) {
-            const dateInput = document.getElementById('foodDate').value;
-            const selectedDate = dateInput || formatLocalDate();
-            const records = JSON.parse(localStorage.getItem('vitaflow_food') || '[]');
-            let record = records.find(r => r.date === selectedDate);
-            if (!record) {
-                record = { date: selectedDate, healthy: 0, moderate: 0, unhealthy: 0 };
-                records.unshift(record);
-            }
-            record[type]++;
-            localStorage.setItem('vitaflow_food', JSON.stringify(records));
-            renderFoodChart();
-            renderFoodHistory();
-        }
-
-        function renderFoodHistory() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_food') || '[]');
-            const waterRecords = JSON.parse(localStorage.getItem('vitaflow_water') || '[]');
-            const list = document.getElementById('foodHistoryList');
-
-            if (records.length === 0 && waterRecords.length === 0) {
-                list.innerHTML = '<div style="text-align: center; color: #8b7a7a;">暂无记录</div>';
-                return;
-            }
-
-            const allDates = [...new Set([...records.map(r => r.date), ...waterRecords.map(r => r.date)])];
-            allDates.sort((a, b) => new Date(b) - new Date(a));
-
-            let html = '';
-            allDates.slice(0, 10).forEach(date => {
-                const foodRecord = records.find(r => r.date === date);
-                const waterRecord = waterRecords.find(r => r.date === date);
-                const foodIcons = [];
-                if (foodRecord) {
-                    if (foodRecord.healthy > 0) foodIcons.push(`🥗${foodRecord.healthy}`);
-                    if (foodRecord.moderate > 0) foodIcons.push(`🍕${foodRecord.moderate}`);
-                    if (foodRecord.unhealthy > 0) foodIcons.push(`🍟${foodRecord.unhealthy}`);
-                }
-                html += `
-                    <div onclick="showFoodDetail(${inlineHandlerArg(date)})" style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: rgba(255,255,255,0.5); border-radius: 8px; margin-bottom: 6px; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='rgba(139,92,246,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.5)'">
-                        <span style="color: #6a4a7a; font-weight: 500;">${escapeHtml(date)}</span>
-                        <div style="display: flex; gap: 12px; align-items: center;">
-                            ${foodIcons.length > 0 ? `<span>${foodIcons.join(' ')}</span>` : ''}
-                            ${waterRecord ? `<span style="color: #3b82f6; font-weight: 600;">💧${escapeHtml(waterRecord.amount)}ml</span>` : ''}
-                            <span style="color: #8b7a7a;">▶</span>
-                        </div>
-                    </div>
-                `;
-            });
-            list.innerHTML = html;
-            renderPhysicalBoards();
-        }
-
-        function renderPhysicalBoards() {
-            const waterRecords = JSON.parse(localStorage.getItem('vitaflow_water') || '[]');
-            const foodRecords = JSON.parse(localStorage.getItem('vitaflow_food') || '[]');
-
-            waterRecords.sort((a, b) => new Date(b.date) - new Date(a.date));
-            foodRecords.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-            let waterHtml = '';
-            if (waterRecords.length === 0) {
-                waterHtml = '<div style="text-align: center; color: #8b7a7a; padding: 20px;">暂无饮水记录</div>';
-            } else {
-                waterRecords.forEach(record => {
-                    const amount = Math.max(0, Number(record.amount) || 0);
-                    const percent = Math.max(0, Math.round(amount / 1800 * 100));
-                    waterHtml += `
-                        <div style="padding: 14px; background: rgba(255,255,255,0.7); border-radius: 12px; margin-bottom: 12px; border: 1px solid rgba(59,130,246,0.2);">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid rgba(59,130,246,0.1); padding-bottom: 8px;">
-                                <span style="font-weight: 600; color: #6a4a7a;">📅 ${escapeHtml(record.date)}</span>
-                                <button onclick="editWaterRecord(${inlineHandlerArg(record.date)})" style="background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem;">✏️ 修改</button>
-                            </div>
-                            <div style="text-align: center; margin-bottom: 10px;">
-                                <div style="font-size: 2rem; font-weight: 700; color: #3b82f6;">💧 ${amount}<span style="font-size: 1rem;">ml</span></div>
-                                <div style="font-size: 0.85rem; color: #8b7a7a;">目标: 1800ml</div>
-                            </div>
-                            <div style="background: #e5e7eb; border-radius: 6px; height: 8px; margin-bottom: 6px;">
-                                <div style="background: linear-gradient(90deg, #3b82f6, #8b5cf6); height: 8px; border-radius: 6px; width: ${Math.min(100, percent)}%;"></div>
-                            </div>
-                            <div style="text-align: center; font-size: 0.85rem; color: ${percent >= 100 ? '#22c55e' : '#8b7a7a'};">完成度: ${percent}%${percent >= 100 ? ' ✅' : ''}</div>
-                        </div>
-                    `;
-                });
-            }
-            document.getElementById('physicalWaterBoard').innerHTML = waterHtml;
-
-            let foodHtml = '';
-            if (foodRecords.length === 0) {
-                foodHtml = '<div style="text-align: center; color: #8b7a7a; padding: 20px;">暂无饮食记录</div>';
-            } else {
-                foodRecords.forEach(record => {
-                    foodHtml += `
-                        <div style="padding: 14px; background: rgba(255,255,255,0.7); border-radius: 12px; margin-bottom: 12px; border: 1px solid rgba(74,222,128,0.2);">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid rgba(74,222,128,0.1); padding-bottom: 8px;">
-                                <span style="font-weight: 600; color: #6a4a7a;">📅 ${escapeHtml(record.date)}</span>
-                                <button onclick="editFoodRecord(${inlineHandlerArg(record.date)})" style="background: linear-gradient(135deg, #4ade80, #22c55e); color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem;">✏️ 修改</button>
-                            </div>
-                            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
-                                <div style="text-align: center; padding: 12px; background: rgba(74,222,128,0.1); border-radius: 8px;">
-                                    <div style="font-size: 1.5rem;">🥗</div>
-                                    <div style="font-size: 1.2rem; font-weight: 700; color: #22c55e;">${escapeHtml(record.healthy)}</div>
-                                    <div style="font-size: 0.75rem; color: #8b7a7a;">健康</div>
-                                </div>
-                                <div style="text-align: center; padding: 12px; background: rgba(251,191,36,0.1); border-radius: 8px;">
-                                    <div style="font-size: 1.5rem;">🍕</div>
-                                    <div style="font-size: 1.2rem; font-weight: 700; color: #fbbf24;">${escapeHtml(record.moderate)}</div>
-                                    <div style="font-size: 0.75rem; color: #8b7a7a;">中等</div>
-                                </div>
-                                <div style="text-align: center; padding: 12px; background: rgba(248,113,113,0.1); border-radius: 8px;">
-                                    <div style="font-size: 1.5rem;">🍟</div>
-                                    <div style="font-size: 1.2rem; font-weight: 700; color: #ef4444;">${escapeHtml(record.unhealthy)}</div>
-                                    <div style="font-size: 0.75rem; color: #8b7a7a;">不健康</div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-            document.getElementById('physicalFoodBoard').innerHTML = foodHtml;
-        }
-
-        function editWaterRecord(date) {
-            const waterRecords = JSON.parse(localStorage.getItem('vitaflow_water') || '[]');
-            const record = waterRecords.find(r => r.date === date);
-            if (record) {
-                const newAmount = prompt('💧 饮水量 (ml):', record.amount.toString());
-                if (newAmount !== null) {
-                    record.amount = parseInt(newAmount) || 0;
-                    localStorage.setItem('vitaflow_water', JSON.stringify(waterRecords));
-                    alert('✅ 已更新');
-                    renderPhysicalBoards();
-                }
-            }
-        }
-
-        function editFoodRecord(date) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_food') || '[]');
-            const record = records.find(r => r.date === date);
-            if (record) {
-                const newHealthy = prompt('🥗 健康次数:', record.healthy.toString());
-                if (newHealthy !== null) {
-                    const newModerate = prompt('🍕 中等次数:', record.moderate.toString());
-                    if (newModerate !== null) {
-                        const newUnhealthy = prompt('🍟 不健康次数:', record.unhealthy.toString());
-                        if (newUnhealthy !== null) {
-                            record.healthy = parseInt(newHealthy) || 0;
-                            record.moderate = parseInt(newModerate) || 0;
-                            record.unhealthy = parseInt(newUnhealthy) || 0;
-                            localStorage.setItem('vitaflow_food', JSON.stringify(records));
-                            alert('✅ 已更新');
-                            renderPhysicalBoards();
-                        }
-                    }
-                }
-            }
-        }
-
-        function showFoodDetail(date) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_food') || '[]');
-            const waterRecords = JSON.parse(localStorage.getItem('vitaflow_water') || '[]');
-            const foodRecord = records.find(r => r.date === date);
-            const waterRecord = waterRecords.find(r => r.date === date);
-
-            const newWater = prompt('💧 饮水量 (ml):', waterRecord ? waterRecord.amount.toString() : '0');
-            if (newWater !== null) {
-                const newHealthy = prompt('🥗 健康次数:', foodRecord ? foodRecord.healthy.toString() : '0');
-                if (newHealthy !== null) {
-                    const newModerate = prompt('🍕 中等次数:', foodRecord ? foodRecord.moderate.toString() : '0');
-                    if (newModerate !== null) {
-                        const newUnhealthy = prompt('🍟 不健康次数:', foodRecord ? foodRecord.unhealthy.toString() : '0');
-                        if (newUnhealthy !== null) {
-                            const waterIdx = waterRecords.findIndex(r => r.date === date);
-                            if (waterIdx >= 0) {
-                                waterRecords[waterIdx].amount = parseInt(newWater) || 0;
-                            } else if (parseInt(newWater) > 0) {
-                                waterRecords.push({ date, amount: parseInt(newWater) || 0 });
-                            }
-                            localStorage.setItem('vitaflow_water', JSON.stringify(waterRecords));
-
-                            const foodIdx = records.findIndex(r => r.date === date);
-                            if (foodIdx >= 0) {
-                                records[foodIdx] = { date, healthy: parseInt(newHealthy) || 0, moderate: parseInt(newModerate) || 0, unhealthy: parseInt(newUnhealthy) || 0 };
-                            } else {
-                                records.push({ date, healthy: parseInt(newHealthy) || 0, moderate: parseInt(newModerate) || 0, unhealthy: parseInt(newUnhealthy) || 0 });
-                            }
-                            localStorage.setItem('vitaflow_food', JSON.stringify(records));
-
-                            alert('✅ 已更新');
-                            renderFoodHistory();
-                            renderFoodChart();
-                        }
-                    }
-                }
-            }
-        }
-
-        function renderEmotionalBoards() {
-            renderEmotionalSandwichBoard();
-            renderEmotionalSupportBoard();
-            renderEmotionalActivityBoard();
-        }
-
-        function renderEmotionalSandwichBoard() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_sandwich') || '[]');
-            let html = '';
-            if (records.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 20px;">暂无记录</div>';
-            } else {
-                records.forEach(record => {
-                    const date = new Date(record.date);
-                    const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
-                    html += `
-                        <div style="padding: 14px; background: rgba(255,255,255,0.7); border-radius: 12px; margin-bottom: 12px; border: 1px solid rgba(196,103,156,0.2);">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid rgba(196,103,156,0.1); padding-bottom: 8px;">
-                                <span style="font-weight: 600; color: #6a4a7a;">📅 ${dateStr}</span>
-                                <button onclick="editSandwichRecord(${inlineHandlerArg(record.id)})" style="background: linear-gradient(135deg, #c4679c, #9c5a8e); color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem;">✏️ 修改</button>
-                            </div>
-                            <div style="margin-bottom: 10px;">
-                                <div style="font-size: 0.9rem; font-weight: 600; color: #22c55e; margin-bottom: 6px;">✅ 真诚肯定</div>
-                                <div style="font-size: 0.85rem; color: #4a3a5a; background: rgba(34,197,94,0.05); padding: 10px; border-radius: 8px; white-space: pre-wrap;">${escapeHtml(record.positive) || '<span style="color:#999">未填写</span>'}</div>
-                            </div>
-                            <div style="margin-bottom: 10px;">
-                                <div style="font-size: 0.9rem; font-weight: 600; color: #8b5cf6; margin-bottom: 6px;">💡 建设性建议</div>
-                                <div style="font-size: 0.85rem; color: #4a3a5a; background: rgba(139,92,246,0.05); padding: 10px; border-radius: 8px; white-space: pre-wrap;">${escapeHtml(record.suggestion) || '<span style="color:#999">未填写</span>'}</div>
-                            </div>
-                            <div>
-                                <div style="font-size: 0.9rem; font-weight: 600; color: #ec4899; margin-bottom: 6px;">🌟 鼓励支持</div>
-                                <div style="font-size: 0.85rem; color: #4a3a5a; background: rgba(236,72,153,0.05); padding: 10px; border-radius: 8px; white-space: pre-wrap;">${escapeHtml(record.encourage) || '<span style="color:#999">未填写</span>'}</div>
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-            document.getElementById('emotionalSandwichBoard').innerHTML = html;
-        }
-
-        function editSandwichRecord(id) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_sandwich') || '[]');
-            const record = records.find(r => r.id === id);
-            if (record) {
-                const newPositive = prompt('✅ 真诚肯定:', record.positive);
-                if (newPositive !== null) {
-                    const newSuggestion = prompt('💡 建设性建议:', record.suggestion);
-                    if (newSuggestion !== null) {
-                        const newEncourage = prompt('🌟 鼓励支持:', record.encourage);
-                        if (newEncourage !== null) {
-                            record.positive = newPositive;
-                            record.suggestion = newSuggestion;
-                            record.encourage = newEncourage;
-                            localStorage.setItem('vitaflow_sandwich', JSON.stringify(records));
-                            alert('✅ 已更新');
-                            renderEmotionalSandwichBoard();
-                        }
-                    }
-                }
-            }
-        }
-
-        function renderEmotionalSupportBoard() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_support') || '[]');
-            const typeIcons = { family: '👨‍👩‍👧', friend: '👫', love: '💕', work: '💼' };
-            const typeNames = { family: '亲情', friend: '友情', love: '爱情', work: '工作' };
-            let html = '';
-            if (records.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 20px;">暂无联系人</div>';
-            } else {
-                records.forEach(record => {
-                    const intimacy = Math.max(0, Math.min(10, Number.parseInt(record.intimacy, 10) || 0));
-                    const intimacyStars = '★'.repeat(intimacy) + '☆'.repeat(10 - intimacy);
-                    html += `
-                        <div style="padding: 14px; background: rgba(255,255,255,0.7); border-radius: 12px; margin-bottom: 12px; border: 1px solid rgba(167,139,250,0.2);">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid rgba(167,139,250,0.1); padding-bottom: 8px;">
-                                <span style="font-weight: 600; color: #6a4a7a; font-size: 1rem;">${typeIcons[record.type] || '👤'} ${escapeHtml(record.name)}</span>
-                                <button onclick="editSupportRecord(${inlineHandlerArg(record.id)})" style="background: linear-gradient(135deg, #a78bfa, #8b5cf6); color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem;">✏️ 修改</button>
-                            </div>
-                            <div style="margin-bottom: 10px;">
-                                <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 6px;">📋 关系类型: <span style="color: #6a4a7a; font-weight: 500;">${typeNames[record.type] || '未知'}</span></div>
-                                <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 6px;">⭐ 亲密度: <span style="color: #a78bfa; font-weight: 600;">${intimacyStars}</span> (${intimacy}/10)</div>
-                            </div>
-                            <div>
-                                <div style="font-size: 0.9rem; font-weight: 600; color: #8b5cf6; margin-bottom: 6px;">📝 备注</div>
-                                <div style="font-size: 0.85rem; color: #4a3a5a; background: rgba(139,92,246,0.05); padding: 10px; border-radius: 8px; white-space: pre-wrap;">${escapeHtml(record.note) || '<span style="color:#999">暂无备注</span>'}</div>
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-            document.getElementById('emotionalSupportBoard').innerHTML = html;
-        }
-
-        function editSupportRecord(id) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_support') || '[]');
-            const record = records.find(r => r.id === id);
-            if (record) {
-                const newName = prompt('👤 联系人姓名:', record.name);
-                if (newName !== null) {
-                    const newType = prompt('📋 类型 (family/friend/love/work):', record.type);
-                    if (newType !== null) {
-                        const newIntimacy = prompt('⭐ 亲密度 (1-10):', record.intimacy.toString());
-                        if (newIntimacy !== null) {
-                            const newNote = prompt('📝 备注:', record.note || '');
-                            if (newNote !== null) {
-                                record.name = newName;
-                                record.type = newType;
-                                record.intimacy = parseInt(newIntimacy) || 5;
-                                record.note = newNote;
-                                localStorage.setItem('vitaflow_support', JSON.stringify(records));
-                                alert('✅ 已更新');
-                                renderEmotionalSupportBoard();
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        function renderEmotionalActivityBoard() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_emotion_activities') || '[]');
-            const activityNames = { sing: '唱歌', dance: '跳舞', garden: '园艺', read: '读书', park: '逛公园', museum: '博物馆', music: '听音乐', meditate: '冥想' };
-            let html = '';
-            if (records.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 20px;">暂无活动记录</div>';
-            } else {
-                records.forEach(record => {
-                    const date = new Date(record.date);
-                    const dateStr = `${date.getMonth() + 1}/${date.getDate()} ${date.getHours()}:${date.getMinutes().toString().padStart(2, '0')}`;
-                    html += `
-                        <div onclick="showActivityFullDetail(${inlineHandlerArg(record.id)})" style="padding: 14px; background: rgba(255,255,255,0.7); border-radius: 12px; margin-bottom: 12px; border: 1px solid rgba(236,72,153,0.2); cursor: pointer;" onmouseover="this.style.background='rgba(236,72,153,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                                <span style="font-weight: 600; color: #6a4a7a;">📅 ${dateStr}</span>
-                                <span style="font-size: 2rem;">${escapeHtml(record.icon)}</span>
-                            </div>
-                            <div style="font-size: 1rem; font-weight: 600; color: #ec4899;">${activityNames[record.type] || escapeHtml(record.type)}</div>
-                        </div>
-                    `;
-                });
-            }
-            document.getElementById('emotionalActivityBoard').innerHTML = html;
-        }
-
-        function showActivityFullDetail(id) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_emotion_activities') || '[]');
-            const record = records.find(r => r.id === id);
-            if (!record) return;
-            const date = new Date(record.date);
-            const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-            const activityNames = { sing: '唱歌', dance: '跳舞', garden: '园艺', read: '读书', park: '逛公园', museum: '博物馆', music: '听音乐', meditate: '冥想' };
-
-            const popup = document.createElement('div');
-            popup.innerHTML = `
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 1000; max-width: 400px; width: 90%;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.2rem; color: #6a4a7a;">📅 ${dateStr}</div>
-                        <button onclick="this.parentElement.parentElement.remove()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    <div style="text-align: center; padding: 24px; background: rgba(236,72,153,0.1); border-radius: 16px; margin-bottom: 20px;">
-                        <div style="font-size: 4rem; margin-bottom: 12px;">${escapeHtml(record.icon)}</div>
-                        <div style="font-size: 1.3rem; font-weight: 600; color: #ec4899;">${activityNames[record.type] || escapeHtml(record.type)}</div>
-                    </div>
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200,160,200,0.2);" onclick="this.parentElement.parentElement.remove()">关闭</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(popup);
-        }
-
-        function renderFoodChart() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_food') || '[]');
-            const dateInput = document.getElementById('foodDate')?.value;
-            const selectedDate = dateInput || formatLocalDate();
-            const record = records.find(r => r.date === selectedDate) || { healthy: 1, moderate: 1, unhealthy: 0 };
-
-            const ctx = document.getElementById('foodChart').getContext('2d');
-            if (foodChart) foodChart.destroy();
-
-            foodChart = new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    labels: ['健康', '中等', '不健康'],
-                    datasets: [{
-                        data: [record.healthy, record.moderate, record.unhealthy],
-                        backgroundColor: ['#4ade80', '#fbbf24', '#f87171']
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '60%'
-                }
-            });
-        }
-
-        function saveSandwich() {
-            const positive = document.getElementById('sandwichPositive').value;
-            const suggestion = document.getElementById('sandwichSuggestion').value;
-            const encourage = document.getElementById('sandwichEncourage').value;
-
-            if (positive && suggestion && encourage) {
-                const records = JSON.parse(localStorage.getItem('vitaflow_sandwich') || '[]');
-                records.unshift({
-                    id: Date.now(),
-                    positive,
-                    suggestion,
-                    encourage,
-                    date: new Date().toISOString()
-                });
-                localStorage.setItem('vitaflow_sandwich', JSON.stringify(records));
-                alert('✅ 三明治批评模板已保存');
-                document.getElementById('sandwichPositive').value = '';
-                document.getElementById('sandwichSuggestion').value = '';
-                document.getElementById('sandwichEncourage').value = '';
-                renderSandwichHistory();
-            } else {
-                alert('请填写完整的三个部分');
-            }
-        }
-
-        function renderSandwichHistory() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_sandwich') || '[]');
-            const list = document.getElementById('sandwichHistoryList');
-
-            if (records.length === 0) {
-                list.innerHTML = '<div style="text-align: center; color: #8b7a7a; font-size: 0.85rem;">暂无记录</div>';
-                return;
-            }
-
-            let html = '';
-            records.slice(0, 8).forEach(record => {
-                const date = new Date(record.date);
-                const dateStr = `${date.getMonth() + 1}/${date.getDate()} ${date.getHours()}:${date.getMinutes().toString().padStart(2, '0')}`;
-                html += `
-                    <div onclick="showSandwichDetail(${inlineHandlerArg(record.id)})" style="padding: 8px; background: rgba(255,255,255,0.5); border-radius: 6px; margin-bottom: 4px; cursor: pointer;" onmouseover="this.style.background='rgba(196,103,156,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.5)'">
-                        <div style="font-size: 0.8rem; color: #8b7a7a;">${dateStr}</div>
-                        <div style="font-size: 0.85rem; color: #6a4a7a; margin-top: 4px;">"${escapeHtml(record.positive.slice(0, 15))}..."</div>
-                    </div>
-                `;
-            });
-            list.innerHTML = html;
-        }
-
-        function showSandwichDetail(id) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_sandwich') || '[]');
-            const record = records.find(r => r.id === id);
-            if (record) {
-                const newPositive = prompt('✅ 真诚肯定:', record.positive);
-                if (newPositive !== null) {
-                    const newSuggestion = prompt('💡 建设性建议:', record.suggestion);
-                    if (newSuggestion !== null) {
-                        const newEncourage = prompt('🌟 鼓励支持:', record.encourage);
-                        if (newEncourage !== null) {
-                            record.positive = newPositive;
-                            record.suggestion = newSuggestion;
-                            record.encourage = newEncourage;
-                            localStorage.setItem('vitaflow_sandwich', JSON.stringify(records));
-                            alert('✅ 已更新');
-                            renderSandwichHistory();
-                        }
-                    }
-                }
-            }
-        }
-
-        function saveSupport() {
-            const name = document.getElementById('supportName').value;
-            const type = document.getElementById('supportType').value;
-            const intimacy = document.getElementById('supportIntimacy').value;
-            const note = document.getElementById('supportNote').value;
-
-            if (name) {
-                const records = JSON.parse(localStorage.getItem('vitaflow_support') || '[]');
-                records.push({
-                    id: Date.now(),
-                    name,
-                    type,
-                    intimacy: parseInt(intimacy),
-                    note,
-                    lastContact: new Date().toISOString()
-                });
-                localStorage.setItem('vitaflow_support', JSON.stringify(records));
-                alert('✅ 联系人已添加');
-                document.getElementById('supportName').value = '';
-                document.getElementById('supportNote').value = '';
-                document.getElementById('supportIntimacy').value = 5;
-                document.getElementById('intimacyValue').textContent = 5;
-                renderSupportHistory();
-            } else {
-                alert('请输入联系人姓名');
-            }
-        }
-
-        function renderSupportHistory() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_support') || '[]');
-            const list = document.getElementById('supportHistoryList');
-            const typeIcons = { family: '👨‍👩‍👧', friend: '👫', love: '💕', work: '💼' };
-
-            if (records.length === 0) {
-                list.innerHTML = '<div style="text-align: center; color: #8b7a7a; font-size: 0.85rem;">暂无联系人</div>';
-                return;
-            }
-
-            let html = '';
-            records.forEach(record => {
-                const intimacy = Math.max(0, Math.min(10, Number.parseInt(record.intimacy, 10) || 0));
-                const intimacyStars = '★'.repeat(intimacy) + '☆'.repeat(10 - intimacy);
-                html += `
-                    <div onclick="showSupportDetail(${inlineHandlerArg(record.id)})" style="padding: 8px; background: rgba(255,255,255,0.5); border-radius: 6px; margin-bottom: 4px; cursor: pointer;" onmouseover="this.style.background='rgba(167,139,250,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.5)'">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span style="font-size: 0.9rem; color: #6a4a7a;">${typeIcons[record.type] || '👤'} ${escapeHtml(record.name)}</span>
-                            <span style="font-size: 0.75rem; color: #a78bfa;">${intimacyStars.slice(0, 5)}</span>
-                        </div>
-                        ${record.note ? `<div style="font-size: 0.75rem; color: #8b7a7a; margin-top: 2px;">📝 ${escapeHtml(record.note.slice(0, 20))}...</div>` : ''}
-                    </div>
-                `;
-            });
-            list.innerHTML = html;
-        }
-
-        function showSupportDetail(id) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_support') || '[]');
-            const record = records.find(r => r.id === id);
-            const typeNames = { family: '👨‍👩‍👧 亲情', friend: '👫 友情', love: '💕 爱情', work: '💼 工作' };
-            if (record) {
-                const newName = prompt('👤 联系人姓名:', record.name);
-                if (newName !== null) {
-                    const newType = prompt('📋 类型 (family/friend/love/work):', record.type);
-                    if (newType !== null) {
-                        const newIntimacy = prompt('⭐ 亲密度 (1-10):', record.intimacy.toString());
-                        if (newIntimacy !== null) {
-                            const newNote = prompt('📝 备注:', record.note || '');
-                            if (newNote !== null) {
-                                record.name = newName;
-                                record.type = newType;
-                                record.intimacy = parseInt(newIntimacy) || 5;
-                                record.note = newNote;
-                                localStorage.setItem('vitaflow_support', JSON.stringify(records));
-                                alert('✅ 已更新');
-                                renderSupportHistory();
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        const activityIcons = {
-            sing: '🎤', dance: '💃', garden: '🌱', read: '📚',
-            park: '🌳', museum: '🏛️', music: '🎵', meditate: '🧘'
-        };
-
-        function recordActivity(type) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_emotion_activities') || '[]');
-            records.unshift({
-                id: Date.now(),
-                type,
-                icon: activityIcons[type],
-                date: new Date().toISOString()
-            });
-            localStorage.setItem('vitaflow_emotion_activities', JSON.stringify(records));
-            renderActivityHistory();
-            alert(`✅ ${activityIcons[type]} 活动已记录`);
-        }
-
-        function renderActivityHistory() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_emotion_activities') || '[]');
-            const list = document.getElementById('activityHistoryList');
-
-            if (records.length === 0) {
-                list.innerHTML = '<div style="text-align: center; color: #8b7a7a;">暂无活动记录</div>';
-                return;
-            }
-
-            let html = '';
-            records.slice(0, 10).forEach(record => {
-                const date = new Date(record.date);
-                const dateStr = `${date.getMonth() + 1}/${date.getDate()} ${date.getHours()}:${date.getMinutes().toString().padStart(2, '0')}`;
-                html += `
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px; background: rgba(255,255,255,0.5); border-radius: 6px; margin-bottom: 3px;">
-                        <span>${escapeHtml(record.icon)} ${escapeHtml(record.type)}</span>
-                        <span style="font-size: 0.8rem; color: #8b7a7a;">${dateStr}</span>
-                    </div>
-                `;
-            });
-            list.innerHTML = html;
         }
 
         let switchInterval = null;
@@ -3108,11 +2073,11 @@ var define = undefined;
 
         function startSwitchTimer() {
             if (switchInterval) {
-                alert('⏳ 计时中，请先停止当前计时！');
+                alert('90 分钟计时正在进行中，请先停止当前计时。');
                 return;
             }
             switchTimeLeft = 90 * 60;
-            document.getElementById('switchStatus').textContent = '工作中...';
+            document.getElementById('switchStatus').textContent = '深度执行中...';
             updateSwitchDisplay();
 
             switchInterval = setInterval(() => {
@@ -3122,8 +2087,8 @@ var define = undefined;
                 if (switchTimeLeft <= 0) {
                     clearInterval(switchInterval);
                     switchInterval = null;
-                    document.getElementById('switchStatus').textContent = '该休息了！';
-                    alert('⏰ 建议切换活动！试试做些不同的事情');
+                    document.getElementById('switchStatus').textContent = '请切场景 / 离座起身休息 5 分钟';
+                    alert('90 分钟执行块结束，请切场景 / 离座起身休息 5 分钟。');
                 }
             }, 1000);
         }
@@ -3138,22 +2103,21 @@ var define = undefined;
             if (switchInterval) {
                 clearInterval(switchInterval);
                 switchInterval = null;
-                document.getElementById('switchStatus').textContent = '已停止';
             }
+            document.getElementById('switchStatus').textContent = '已停止';
         }
 
         function toggleFocusLock() {
-            const icon = document.getElementById('focusLockIcon');
             const status = document.getElementById('focusLockStatus');
-
-            if (icon.textContent === '🔓') {
-                icon.textContent = '🔐';
-                status.textContent = '已锁定';
-                alert('🔐 专注锁定已开启！请专注当前任务，远离手机');
-            } else {
-                icon.textContent = '🔓';
+            if (!status) return;
+            if (status.textContent === '已锁定') {
                 status.textContent = '未锁定';
-                alert('🔓 专注锁定已解除');
+                status.style.color = '';
+                alert('专注锁定已解除。');
+            } else {
+                status.textContent = '已锁定';
+                status.style.color = 'var(--accent)';
+                alert('专注锁定已开启：当前时段只推进一件主线任务。');
             }
         }
 
@@ -3174,62 +2138,55 @@ var define = undefined;
                     date: new Date().toISOString()
                 });
                 localStorage.setItem('vitaflow_reflection', JSON.stringify(records));
-                alert('✅ 反思已保存');
-                document.getElementById('reflectionChallenge').value = '';
-                document.getElementById('reflectionGain').value = '';
-                document.getElementById('reflectionWeak').value = '';
-                document.getElementById('reflectionTomorrow').value = '';
+                alert('复盘已保存');
+                ['reflectionChallenge', 'reflectionGain', 'reflectionWeak', 'reflectionTomorrow'].forEach(id => {
+                    document.getElementById(id).value = '';
+                });
                 renderReflectionHistory();
+                renderFocusReflectionBoard();
             } else {
-                alert('请至少填写一项内容');
+                alert('请至少填写一项复盘内容');
             }
         }
 
         function renderReflectionHistory() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_reflection') || '[]');
             const list = document.getElementById('reflectionHistoryList');
-
+            if (!list) return;
+            const records = JSON.parse(localStorage.getItem('vitaflow_reflection') || '[]');
             if (records.length === 0) {
-                list.innerHTML = '<div style="text-align: center; color: #8b7a7a;">暂无反思记录</div>';
+                list.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 12px;">暂无复盘记录</div>';
                 return;
             }
 
-            let html = '';
-            records.slice(0, 5).forEach(record => {
+            list.innerHTML = records.slice(0, 6).map(record => {
                 const date = new Date(record.date);
-                const dateStr = `${date.getMonth() + 1}/${date.getDate()} ${date.getHours()}:${date.getMinutes().toString().padStart(2, '0')}`;
-                html += `
-                    <div onclick="showReflectionDetail(${inlineHandlerArg(record.id)})" style="padding: 10px; background: rgba(255,255,255,0.5); border-radius: 8px; margin-bottom: 6px; cursor: pointer;" onmouseover="this.style.background='rgba(139,92,246,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.5)'">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                            <span style="font-size: 0.85rem; color: #6a4a7a; font-weight: 500;">${dateStr}</span>
-                            <span style="color: #8b7a7a;">▶</span>
-                        </div>
-                        ${record.challenge ? `<div style="font-size: 0.85rem;">🎯 ${escapeHtml(record.challenge.slice(0, 25))}...</div>` : ''}
-                        ${record.gain ? `<div style="font-size: 0.8rem; color: #8b7a7a;">💡 ${escapeHtml(record.gain.slice(0, 20))}...</div>` : ''}
+                const dateStr = `${date.getMonth() + 1}/${date.getDate()} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+                return `
+                    <div onclick="showReflectionDetail(${inlineHandlerArg(record.id)})" style="padding: 8px 10px; background: var(--surface-muted); border-radius: 10px; margin-bottom: 6px; cursor: pointer;">
+                        <div style="font-size: 0.82rem; color: var(--text); font-weight: 600;">${dateStr}</div>
+                        ${record.challenge ? `<div style="font-size: 0.8rem; color: var(--muted); margin-top: 2px;">问题：${escapeHtml(record.challenge.slice(0, 28))}</div>` : ''}
                     </div>
                 `;
-            });
-            list.innerHTML = html;
+            }).join('');
         }
 
         function showReflectionDetail(id) {
             const records = JSON.parse(localStorage.getItem('vitaflow_reflection') || '[]');
             const record = records.find(r => r.id === id);
             if (record) {
-                const newChallenge = prompt('🎯 今日挑战:', record.challenge || '');
+                const newChallenge = prompt('核心问题:', record.challenge || '');
                 if (newChallenge !== null) {
-                    const newGain = prompt('💡 今日收获:', record.gain || '');
+                    const newGain = prompt('今日产出:', record.gain || '');
                     if (newGain !== null) {
-                        const newWeak = prompt('❌ 今日不足:', record.weak || '');
+                        const newWeak = prompt('阻塞与缺口:', record.weak || '');
                         if (newWeak !== null) {
-                            const newTomorrow = prompt('📝 明日计划:', record.tomorrow || '');
+                            const newTomorrow = prompt('明日首件事:', record.tomorrow || '');
                             if (newTomorrow !== null) {
                                 record.challenge = newChallenge;
                                 record.gain = newGain;
                                 record.weak = newWeak;
                                 record.tomorrow = newTomorrow;
                                 localStorage.setItem('vitaflow_reflection', JSON.stringify(records));
-                                alert('✅ 已更新');
                                 renderReflectionHistory();
                                 renderFocusReflectionBoard();
                             }
@@ -3240,41 +2197,37 @@ var define = undefined;
         }
 
         function renderFocusReflectionBoard() {
+            const board = document.getElementById('focusReflectionBoard');
+            if (!board) return;
             const records = JSON.parse(localStorage.getItem('vitaflow_reflection') || '[]');
-            let html = '';
             if (records.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 20px;">暂无反思记录</div>';
-            } else {
-                records.forEach(record => {
-                    const date = new Date(record.date);
-                    const dateStr = `${date.getMonth() + 1}/${date.getDate()} ${date.getHours()}:${date.getMinutes().toString().padStart(2, '0')}`;
-                    html += `
-                        <div style="padding: 14px; background: rgba(255,255,255,0.7); border-radius: 12px; margin-bottom: 12px; border: 1px solid rgba(139,94,158,0.2);">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid rgba(139,94,158,0.1); padding-bottom: 8px;">
-                                <span style="font-weight: 600; color: #6a4a7a;">📅 ${dateStr}</span>
-                                <button onclick="showReflectionDetail(${inlineHandlerArg(record.id)})" style="background: linear-gradient(135deg, #8b5e9e, #6a4a7a); color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem;">✏️ 修改</button>
-                            </div>
-                            <div style="margin-bottom: 8px;">
-                                <div style="font-size: 0.9rem; font-weight: 600; color: #8b5e9e; margin-bottom: 4px;">🎯 今日挑战</div>
-                                <div style="font-size: 0.85rem; color: #4a3a5a; background: rgba(139,94,158,0.05); padding: 8px; border-radius: 6px;">${escapeHtml(record.challenge) || '<span style="color:#999">未填写</span>'}</div>
-                            </div>
-                            <div style="margin-bottom: 8px;">
-                                <div style="font-size: 0.9rem; font-weight: 600; color: #22c55e; margin-bottom: 4px;">💡 今日收获</div>
-                                <div style="font-size: 0.85rem; color: #4a3a5a; background: rgba(34,197,94,0.05); padding: 8px; border-radius: 6px;">${escapeHtml(record.gain) || '<span style="color:#999">未填写</span>'}</div>
-                            </div>
-                            <div style="margin-bottom: 8px;">
-                                <div style="font-size: 0.9rem; font-weight: 600; color: #ef4444; margin-bottom: 4px;">❌ 今日不足</div>
-                                <div style="font-size: 0.85rem; color: #4a3a5a; background: rgba(239,68,68,0.05); padding: 8px; border-radius: 6px;">${escapeHtml(record.weak) || '<span style="color:#999">未填写</span>'}</div>
-                            </div>
-                            <div>
-                                <div style="font-size: 0.9rem; font-weight: 600; color: #3b82f6; margin-bottom: 4px;">📝 明日计划</div>
-                                <div style="font-size: 0.85rem; color: #4a3a5a; background: rgba(59,130,246,0.05); padding: 8px; border-radius: 6px;">${escapeHtml(record.tomorrow) || '<span style="color:#999">未填写</span>'}</div>
-                            </div>
-                        </div>
-                    `;
-                });
+                board.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 20px;">暂无复盘记录</div>';
+                return;
             }
-            document.getElementById('focusReflectionBoard').innerHTML = html;
+            const fields = [
+                ['challenge', '核心问题'],
+                ['gain', '今日产出'],
+                ['weak', '阻塞与缺口'],
+                ['tomorrow', '明日首件事'],
+            ];
+            board.innerHTML = records.map(record => {
+                const date = new Date(record.date);
+                const dateStr = `${date.getMonth() + 1}/${date.getDate()} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+                return `
+                    <div style="padding: 14px; background: var(--surface-muted); border-radius: 10px; margin-bottom: 12px; border: 1px solid var(--border);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <span style="font-weight: 600; color: var(--text); font-size: 0.88rem;">${dateStr}</span>
+                            <button onclick="showReflectionDetail(${inlineHandlerArg(record.id)})" style="background: var(--surface); border: 1px solid var(--border); color: var(--accent); border-radius: 10px; padding: 4px 10px; cursor: pointer; font-size: 0.78rem;">编辑</button>
+                        </div>
+                        ${fields.map(([key, label]) => `
+                            <div style="margin-bottom: 8px;">
+                                <div style="font-size: 0.82rem; font-weight: 600; color: var(--accent); margin-bottom: 3px;">${label}</div>
+                                <div style="font-size: 0.86rem; color: var(--text); white-space: pre-wrap;">${escapeHtml(record[key]) || '<span style="color: var(--muted);">未填写</span>'}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }).join('');
         }
         function updateMeaningScore(input) {
             if (input) input.dataset.selected = 'true';
@@ -3289,68 +2242,58 @@ var define = undefined;
                 return;
             }
 
-            const q1 = parseInt(document.getElementById('meaningQ1').value);
-            const q2 = parseInt(document.getElementById('meaningQ2').value);
-            const q3 = parseInt(document.getElementById('meaningQ3').value);
-
-            const total = q1 + q2 + q3;
+            const total = inputs.reduce((sum, element) => sum + parseInt(element.value, 10), 0);
             document.getElementById('meaningTotalScore').textContent = total;
+            document.getElementById('meaningInterpretation').textContent = getMeaningQuizInterpretation(total);
+        }
 
-            let interpretation = '';
-            if (total >= 27) interpretation = '🎯 强目标感';
-            else if (total >= 21) interpretation = '✨ 目标感良好';
-            else if (total >= 15) interpretation = '⚡ 目标感一般';
-            else interpretation = '💫 需要探索意义';
-
-            document.getElementById('meaningInterpretation').textContent = interpretation;
+        function getMeaningQuizInterpretation(total) {
+            if (total >= 27) return '推进流畅';
+            if (total >= 21) return '推进稳定';
+            if (total >= 15) return '存在阻滞';
+            return '需拆小起步';
         }
 
         function saveMeaningQuiz() {
             const inputs = [1, 2, 3].map(index => document.getElementById('meaningQ' + index));
             if (inputs.some(input => input.dataset.selected !== 'true')) {
-                alert('请先选择三项评分，再保存评估。');
+                alert('请先选择三项评分，再保存自评。');
                 return;
             }
-            const q1 = parseInt(document.getElementById('meaningQ1').value);
-            const q2 = parseInt(document.getElementById('meaningQ2').value);
-            const q3 = parseInt(document.getElementById('meaningQ3').value);
+            const q1 = parseInt(inputs[0].value, 10);
+            const q2 = parseInt(inputs[1].value, 10);
+            const q3 = parseInt(inputs[2].value, 10);
             const total = q1 + q2 + q3;
 
             const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
-            records.unshift({
-                id: Date.now(),
-                q1, q2, q3, total,
-                date: new Date().toISOString()
-            });
+            records.unshift({ id: Date.now(), q1, q2, q3, total, date: new Date().toISOString() });
             localStorage.setItem('vitaflow_meaning_quiz', JSON.stringify(records));
-            alert('✅ 人生意义评估已保存');
+            alert('主线推进自评已保存');
             renderMeaningQuizHistory();
             renderMeaningQuizChart();
+            if (typeof renderMeaningQuizBoard === 'function' && document.getElementById('meaningQuizBoard')) renderMeaningQuizBoard();
+            if (typeof renderMeaningQuizHistoryChart === 'function' && document.getElementById('meaningQuizHistoryChart')) renderMeaningQuizHistoryChart();
         }
 
         function renderMeaningQuizHistory() {
             const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
             const list = document.getElementById('meaningQuizHistoryList');
-
+            if (!list) return;
             if (records.length === 0) {
-                list.innerHTML = '<div style="text-align: center; color: #8b7a7a; font-size: 0.85rem;">暂无评估记录</div>';
+                list.innerHTML = '<div style="text-align: center; color: var(--muted); font-size: 0.84rem; padding: 10px;">暂无自评记录</div>';
                 return;
             }
 
-            let html = '';
-            records.slice(0, 5).forEach(record => {
+            list.innerHTML = records.slice(0, 5).map(record => {
                 const date = new Date(record.date);
                 const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
-                html += `
-                    <div onclick="showMeaningQuizDetail(${inlineHandlerArg(record.id)})" style="padding: 6px; background: rgba(255,255,255,0.5); border-radius: 6px; margin-bottom: 4px; cursor: pointer;" onmouseover="this.style.background='rgba(167,139,250,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.5)'">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span style="font-size: 0.8rem; color: #6a4a7a;">${dateStr}</span>
-                            <span style="font-size: 0.9rem; font-weight: 600; color: #a78bfa;">${escapeHtml(record.total)}分</span>
-                        </div>
+                return `
+                    <div onclick="showMeaningQuizDetail(${inlineHandlerArg(record.id)})" style="padding: 6px 8px; background: var(--surface-muted); border-radius: 10px; margin-bottom: 4px; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 0.8rem; color: var(--text);">${dateStr}</span>
+                        <span style="font-size: 0.86rem; font-weight: 600; color: var(--accent);">${escapeHtml(record.total)} 分</span>
                     </div>
                 `;
-            });
-            list.innerHTML = html;
+            }).join('');
         }
 
         let meaningQuizChart = null;
@@ -3360,7 +2303,6 @@ var define = undefined;
             const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
             const ctx = document.getElementById('meaningQuizChart');
             if (!ctx) return;
-
             const sortedRecords = [...records].slice(0, 10).reverse();
             if (sortedRecords.length === 0) return;
 
@@ -3368,8 +2310,6 @@ var define = undefined;
                 const date = new Date(r.date);
                 return `${date.getMonth() + 1}/${date.getDate()}`;
             });
-            const data = sortedRecords.map(r => r.total);
-
             if (meaningQuizChart) meaningQuizChart.destroy();
 
             meaningQuizChart = createVitaFlowChart(ctx, {
@@ -3377,14 +2317,14 @@ var define = undefined;
                 data: {
                     labels,
                     datasets: [{
-                        label: '目标感',
-                        data,
-                        borderColor: '#a78bfa',
-                        backgroundColor: 'rgba(167, 139, 250, 0.1)',
+                        label: '推进自评',
+                        data: sortedRecords.map(r => r.total),
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.12)',
                         fill: true,
-                        tension: 0.4,
-                        pointRadius: 4,
-                        pointBackgroundColor: '#a78bfa'
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointBackgroundColor: '#6366f1'
                     }]
                 },
                 options: {
@@ -3403,7 +2343,6 @@ var define = undefined;
             const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
             const ctx = document.getElementById('meaningQuizHistoryChart');
             if (!ctx) return;
-
             const sortedRecords = [...records].slice(0, 15).reverse();
             if (sortedRecords.length === 0) return;
 
@@ -3411,8 +2350,6 @@ var define = undefined;
                 const date = new Date(r.date);
                 return `${date.getMonth() + 1}/${date.getDate()}`;
             });
-            const data = sortedRecords.map(r => r.total);
-
             if (meaningQuizHistoryChart) meaningQuizHistoryChart.destroy();
 
             meaningQuizHistoryChart = createVitaFlowChart(ctx, {
@@ -3420,15 +2357,15 @@ var define = undefined;
                 data: {
                     labels,
                     datasets: [{
-                        label: '目标感',
-                        data,
-                        borderColor: '#a78bfa',
-                        backgroundColor: 'rgba(167, 139, 250, 0.1)',
+                        label: '推进自评总分',
+                        data: sortedRecords.map(r => r.total),
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.12)',
                         fill: false,
-                        tension: 0.4,
-                        pointRadius: 6,
-                        pointBackgroundColor: '#a78bfa',
-                        borderWidth: 3
+                        tension: 0.3,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#6366f1',
+                        borderWidth: 2
                     }]
                 },
                 options: {
@@ -3436,436 +2373,88 @@ var define = undefined;
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        y: { min: 0, max: 30, ticks: { stepSize: 5, color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' } },
-                        x: { ticks: { font: { size: 10 }, color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' } }
+                        y: { min: 0, max: 30, ticks: { stepSize: 5, color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' } },
+                        x: { ticks: { font: { size: 10 }, color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' } }
                     }
                 }
             });
+        }
+
+        function readEditedQuizValues(record) {
+            const labels = ['① 主线启动流畅度 (1-10):', '② 单块聚焦度 (1-10):', '③ 交付闭环感 (1-10):'];
+            const next = [record.q1, record.q2, record.q3];
+            for (let i = 0; i < 3; i++) {
+                const input = prompt(labels[i], String(next[i]));
+                if (input === null) return null;
+                const value = Math.max(1, Math.min(10, parseInt(input, 10) || 1));
+                next[i] = value;
+            }
+            return next;
+        }
+
+        function applyEditedQuizRecord(recordId, values, onDone) {
+            const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
+            const record = records.find(r => r.id === recordId);
+            if (!record || !values) return;
+            [record.q1, record.q2, record.q3] = values;
+            record.total = record.q1 + record.q2 + record.q3;
+            localStorage.setItem('vitaflow_meaning_quiz', JSON.stringify(records));
+            renderMeaningQuizHistory();
+            renderMeaningQuizChart();
+            if (onDone) onDone();
         }
 
         function showMeaningQuizDetail(id) {
             const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
             const record = records.find(r => r.id === id);
-            if (record) {
-                const newQ1 = prompt('🌅 起床兴奋度 (1-10):', record.q1.toString());
-                if (newQ1 !== null) {
-                    const newQ2 = prompt('💫 享受过程 (1-10):', record.q2.toString());
-                    if (newQ2 !== null) {
-                        const newQ3 = prompt('🎯 价值责任感 (1-10):', record.q3.toString());
-                        if (newQ3 !== null) {
-                            record.q1 = parseInt(newQ1) || 1;
-                            record.q2 = parseInt(newQ2) || 1;
-                            record.q3 = parseInt(newQ3) || 1;
-                            record.total = record.q1 + record.q2 + record.q3;
-                            localStorage.setItem('vitaflow_meaning_quiz', JSON.stringify(records));
-                            alert('✅ 已更新');
-                            renderMeaningQuizHistory();
-                            renderMeaningQuizChart();
-                        }
-                    }
-                }
-            }
-        }
-
-        function saveValues() {
-            const deathbed = document.getElementById('valueDeathbed').value;
-            const admire = document.getElementById('valueAdmire').value;
-
-            if (deathbed || admire) {
-                const records = JSON.parse(localStorage.getItem('vitaflow_values') || '[]');
-                records.unshift({
-                    id: Date.now(),
-                    deathbed,
-                    admire,
-                    date: new Date().toISOString()
-                });
-                localStorage.setItem('vitaflow_values', JSON.stringify(records));
-                alert('✅ 价值观已保存');
-                document.getElementById('valueDeathbed').value = '';
-                document.getElementById('valueAdmire').value = '';
-                renderValuesHistory();
-            } else {
-                alert('请至少填写一项内容');
-            }
-        }
-
-        function renderValuesHistory() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_values') || '[]');
-            const list = document.getElementById('valuesHistoryList');
-
-            if (records.length === 0) {
-                list.innerHTML = '<div style="text-align: center; color: #8b7a7a; font-size: 0.85rem;">暂无价值观记录</div>';
-                return;
-            }
-
-            let html = '';
-            records.slice(0, 5).forEach(record => {
-                const date = new Date(record.date);
-                const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
-                html += `
-                    <div onclick="showValueDetail(${inlineHandlerArg(record.id)})" style="padding: 8px; background: rgba(255,255,255,0.5); border-radius: 6px; margin-bottom: 4px; cursor: pointer;" onmouseover="this.style.background='rgba(232,138,76,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.5)'">
-                        <div style="font-size: 0.8rem; color: #8b7a7a;">${dateStr}</div>
-                        <div style="font-size: 0.8rem; color: #6a4a7a; margin-top: 2px;">💭 ${escapeHtml((record.deathbed || '').slice(0, 20))}...</div>
-                    </div>
-                `;
-            });
-            list.innerHTML = html;
-        }
-
-        function showValueDetail(id) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_values') || '[]');
-            const record = records.find(r => r.id === id);
-            if (record) {
-                const newDeathbed = prompt('💭 临终前三件事:', record.deathbed || '');
-                if (newDeathbed !== null) {
-                    const newAdmire = prompt('🏆 敬重之人的品质:', record.admire || '');
-                    if (newAdmire !== null) {
-                        record.deathbed = newDeathbed;
-                        record.admire = newAdmire;
-                        localStorage.setItem('vitaflow_values', JSON.stringify(records));
-                        alert('✅ 已更新');
-                        renderValuesHistory();
-                        renderMeaningBoards();
-                    }
-                }
-            }
-        }
-
-        function renderMeaningBoards() {
-            renderMeaningQuizBoard();
-            renderMeaningValuesBoard();
-            renderMeaningRitualBoard();
-        }
-
-        function renderMeaningQuizBoard() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
-            let html = '';
-            if (records.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 20px;">暂无评估记录</div>';
-            } else {
-                records.forEach(record => {
-                    const date = new Date(record.date);
-                    const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
-                    let interpretation = record.total >= 27 ? '🎯 强目标感' : record.total >= 21 ? '✨ 目标感良好' : record.total >= 15 ? '⚡ 目标感一般' : '💫 需要探索意义';
-                    html += `
-                        <div onclick="showMeaningQuizFullDetail(${inlineHandlerArg(record.id)})" style="padding: 14px; background: rgba(255,255,255,0.7); border-radius: 12px; margin-bottom: 12px; border: 1px solid rgba(167,139,250,0.2); cursor: pointer;" onmouseover="this.style.background='rgba(167,139,250,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid rgba(167,139,250,0.1); padding-bottom: 8px;">
-                                <span style="font-weight: 600; color: #6a4a7a;">📅 ${dateStr}</span>
-                                <button onclick="event.stopPropagation(); editMeaningQuizRecord(${inlineHandlerArg(record.id)})" style="background: linear-gradient(135deg, #a78bfa, #8b5cf6); color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem;">✏️ 修改</button>
-                            </div>
-                            <div style="text-align: center; margin-bottom: 12px;">
-                                <div style="font-size: 2.5rem; font-weight: 700; color: #a78bfa;">${escapeHtml(record.total)}<span style="font-size: 1rem;">/30</span></div>
-                                <div style="font-size: 0.9rem; color: #8b7a7a;">${interpretation}</div>
-                            </div>
-                            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
-                                <div style="text-align: center; padding: 10px; background: rgba(251,191,36,0.1); border-radius: 8px;">
-                                    <div style="font-size: 0.8rem; color: #8b7a7a;">🌅 起床兴奋度</div>
-                                    <div style="font-size: 1.5rem; font-weight: 700; color: #fbbf24;">${escapeHtml(record.q1)}</div>
-                                </div>
-                                <div style="text-align: center; padding: 10px; background: rgba(167,139,250,0.1); border-radius: 8px;">
-                                    <div style="font-size: 0.8rem; color: #8b7a7a;">💫 享受过程</div>
-                                    <div style="font-size: 1.5rem; font-weight: 700; color: #a78bfa;">${escapeHtml(record.q2)}</div>
-                                </div>
-                                <div style="text-align: center; padding: 10px; background: rgba(236,72,153,0.1); border-radius: 8px;">
-                                    <div style="font-size: 0.8rem; color: #8b7a7a;">🎯 价值责任</div>
-                                    <div style="font-size: 1.5rem; font-weight: 700; color: #ec4899;">${escapeHtml(record.q3)}</div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-            document.getElementById('meaningQuizBoard').innerHTML = html;
+            if (!record) return;
+            applyEditedQuizRecord(id, readEditedQuizValues(record), null);
         }
 
         function editMeaningQuizRecord(id) {
             const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
             const record = records.find(r => r.id === id);
-            if (record) {
-                const newQ1 = prompt('🌅 起床兴奋度 (1-10):', record.q1.toString());
-                if (newQ1 !== null) {
-                    const newQ2 = prompt('💫 享受过程 (1-10):', record.q2.toString());
-                    if (newQ2 !== null) {
-                        const newQ3 = prompt('🎯 价值责任感 (1-10):', record.q3.toString());
-                        if (newQ3 !== null) {
-                            record.q1 = parseInt(newQ1) || 1;
-                            record.q2 = parseInt(newQ2) || 1;
-                            record.q3 = parseInt(newQ3) || 1;
-                            record.total = record.q1 + record.q2 + record.q3;
-                            localStorage.setItem('vitaflow_meaning_quiz', JSON.stringify(records));
-                            alert('✅ 已更新');
-                            renderMeaningQuizBoard();
-                            renderMeaningQuizChart();
-                        }
-                    }
-                }
-            }
+            if (!record) return;
+            applyEditedQuizRecord(id, readEditedQuizValues(record), () => {
+                renderMeaningQuizBoard();
+                renderMeaningQuizHistoryChart();
+            });
         }
 
-        function showMeaningQuizFullDetail(id) {
+        function renderMeaningQuizBoard() {
+            const board = document.getElementById('meaningQuizBoard');
+            if (!board) return;
             const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
-            const record = records.find(r => r.id === id);
-            if (!record) return;
-            const date = new Date(record.date);
-            const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-            let interpretation = record.total >= 27 ? '🎯 强目标感' : record.total >= 21 ? '✨ 目标感良好' : record.total >= 15 ? '⚡ 目标感一般' : '💫 需要探索意义';
-
-            const popup = document.createElement('div');
-            popup.innerHTML = `
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 1000; max-width: 500px; width: 90%;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.2rem; color: #6a4a7a;">📅 ${dateStr}</div>
-                        <button onclick="this.parentElement.parentElement.remove()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    <div style="text-align: center; margin-bottom: 16px; padding: 16px; background: rgba(167,139,250,0.1); border-radius: 16px;">
-                        <div style="font-size: 3rem; font-weight: 700; color: #a78bfa;">${escapeHtml(record.total)}<span style="font-size: 1.2rem;">/30</span></div>
-                        <div style="font-size: 1rem; color: #8b7a7a;">${interpretation}</div>
-                    </div>
-                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px;">
-                        <div style="text-align: center; padding: 16px; background: rgba(251,191,36,0.1); border-radius: 12px;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 8px;">🌅 起床兴奋度</div>
-                            <div style="font-size: 2rem; font-weight: 700; color: #fbbf24;">${escapeHtml(record.q1)}</div>
-                        </div>
-                        <div style="text-align: center; padding: 16px; background: rgba(167,139,250,0.1); border-radius: 12px;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 8px;">💫 享受过程</div>
-                            <div style="font-size: 2rem; font-weight: 700; color: #a78bfa;">${escapeHtml(record.q2)}</div>
-                        </div>
-                        <div style="text-align: center; padding: 16px; background: rgba(236,72,153,0.1); border-radius: 12px;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 8px;">🎯 价值责任</div>
-                            <div style="font-size: 2rem; font-weight: 700; color: #ec4899;">${escapeHtml(record.q3)}</div>
-                        </div>
-                    </div>
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #a78bfa, #8b5cf6);" onclick="this.parentElement.parentElement.remove(); editMeaningQuizRecord(${inlineHandlerArg(id)})">✏️ 修改</button>
-                        <button class="add-btn" style="flex: 1; background: rgba(200,160,200,0.2);" onclick="this.parentElement.parentElement.remove()">关闭</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(popup);
-        }
-
-        function renderMeaningValuesBoard() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_values') || '[]');
-            let html = '';
             if (records.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 20px;">暂无价值观记录</div>';
-            } else {
-                records.forEach(record => {
-                    const date = new Date(record.date);
-                    const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
-                    html += `
-                        <div onclick="showValueFullDetail(${inlineHandlerArg(record.id)})" style="padding: 14px; background: rgba(255,255,255,0.7); border-radius: 12px; margin-bottom: 12px; border: 1px solid rgba(232,138,76,0.2); cursor: pointer;" onmouseover="this.style.background='rgba(232,138,76,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid rgba(232,138,76,0.1); padding-bottom: 8px;">
-                                <span style="font-weight: 600; color: #6a4a7a;">📅 ${dateStr}</span>
-                                <button onclick="event.stopPropagation(); editValueRecord(${inlineHandlerArg(record.id)})" style="background: linear-gradient(135deg, #e88a4c, #d470a0); color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem;">✏️ 修改</button>
-                            </div>
-                            <div style="margin-bottom: 10px;">
-                                <div style="font-size: 0.9rem; font-weight: 600; color: #e88a4c; margin-bottom: 6px;">💭 临终前最想做的三件事</div>
-                                <div style="font-size: 0.85rem; color: #4a3a5a; background: rgba(232,138,76,0.05); padding: 10px; border-radius: 8px; white-space: pre-wrap;">${escapeHtml(record.deathbed) || '<span style="color:#999">未填写</span>'}</div>
-                            </div>
-                            <div>
-                                <div style="font-size: 0.9rem; font-weight: 600; color: #d470a0; margin-bottom: 6px;">🏆 最敬重的人的三个品质</div>
-                                <div style="font-size: 0.85rem; color: #4a3a5a; background: rgba(212,112,160,0.05); padding: 10px; border-radius: 8px; white-space: pre-wrap;">${escapeHtml(record.admire) || '<span style="color:#999">未填写</span>'}</div>
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-            document.getElementById('meaningValuesBoard').innerHTML = html;
-        }
-
-        function editValueRecord(id) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_values') || '[]');
-            const record = records.find(r => r.id === id);
-            if (record) {
-                const newDeathbed = prompt('💭 临终前最想做的三件事:', record.deathbed || '');
-                if (newDeathbed !== null) {
-                    const newAdmire = prompt('🏆 最敬重的人的三个品质:', record.admire || '');
-                    if (newAdmire !== null) {
-                        record.deathbed = newDeathbed;
-                        record.admire = newAdmire;
-                        localStorage.setItem('vitaflow_values', JSON.stringify(records));
-                        alert('✅ 已更新');
-                        renderMeaningValuesBoard();
-                    }
-                }
-            }
-        }
-
-        function showValueFullDetail(id) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_values') || '[]');
-            const record = records.find(r => r.id === id);
-            if (!record) return;
-            const date = new Date(record.date);
-            const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-
-            const popup = document.createElement('div');
-            popup.innerHTML = `
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 1000; max-width: 500px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.2rem; color: #6a4a7a;">📅 ${dateStr}</div>
-                        <button onclick="this.parentElement.parentElement.remove()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    <div style="margin-bottom: 16px; padding: 16px; background: rgba(232,138,76,0.1); border-radius: 16px;">
-                        <div style="font-size: 1rem; font-weight: 600; color: #e88a4c; margin-bottom: 12px;">💭 临终前最想做的三件事</div>
-                        <div style="font-size: 0.95rem; color: #4a3a5a; white-space: pre-wrap;">${escapeHtml(record.deathbed) || '<span style="color:#999">未填写</span>'}</div>
-                    </div>
-                    <div style="margin-bottom: 20px; padding: 16px; background: rgba(212,112,160,0.1); border-radius: 16px;">
-                        <div style="font-size: 1rem; font-weight: 600; color: #d470a0; margin-bottom: 12px;">🏆 最敬重的人的三个品质</div>
-                        <div style="font-size: 0.95rem; color: #4a3a5a; white-space: pre-wrap;">${escapeHtml(record.admire) || '<span style="color:#999">未填写</span>'}</div>
-                    </div>
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #e88a4c, #d470a0);" onclick="this.parentElement.parentElement.remove(); editValueRecord(${inlineHandlerArg(id)})">✏️ 修改</button>
-                        <button class="add-btn" style="flex: 1; background: rgba(200,160,200,0.2);" onclick="this.parentElement.parentElement.remove()">关闭</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(popup);
-        }
-
-        function renderMeaningRitualBoard() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_rituals') || '[]');
-            let html = '';
-            if (records.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 20px;">暂无仪式记录</div>';
-            } else {
-                records.forEach(record => {
-                    html += `
-                        <div onclick="showRitualFullDetail(${inlineHandlerArg(record.id)})" style="padding: 14px; background: rgba(255,255,255,0.7); border-radius: 12px; margin-bottom: 12px; border: 1px solid rgba(74,222,128,0.2); cursor: pointer;" onmouseover="this.style.background='rgba(74,222,128,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid rgba(74,222,128,0.1); padding-bottom: 8px;">
-                                <span style="font-weight: 600; color: #6a4a7a;">📅 ${new Date(record.date).getMonth()+1}/${new Date(record.date).getDate()}</span>
-                                <button onclick="event.stopPropagation(); editRitualRecord(${inlineHandlerArg(record.id)})" style="background: linear-gradient(135deg, #4ade80, #22c55e); color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem;">✏️ 修改</button>
-                            </div>
-                            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-                                <span style="background: rgba(74,222,128,0.2); padding: 4px 10px; border-radius: 8px; font-size: 0.8rem;">🕐 ${escapeHtml(record.time)}</span>
-                                <span style="background: rgba(52,211,153,0.2); padding: 4px 10px; border-radius: 8px; font-size: 0.8rem;">📍 ${escapeHtml(record.place)}</span>
-                            </div>
-                            <div style="font-size: 0.9rem; font-weight: 600; color: #22c55e; margin-bottom: 6px;">✨ ${escapeHtml(record.action)}</div>
-                            ${record.desc ? `<div style="font-size: 0.85rem; color: #8b7a7a;">${escapeHtml(record.desc)}</div>` : ''}
-                        </div>
-                    `;
-                });
-            }
-            document.getElementById('meaningRitualBoard').innerHTML = html;
-        }
-
-        function editRitualRecord(id) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_rituals') || '[]');
-            const record = records.find(r => r.id === id);
-            if (record) {
-                const newTime = prompt('🕐 时间:', record.time);
-                if (newTime !== null) {
-                    const newPlace = prompt('📍 地点:', record.place);
-                    if (newPlace !== null) {
-                        const newAction = prompt('✨ 动作:', record.action);
-                        if (newAction !== null) {
-                            const newDesc = prompt('📝 仪式描述:', record.desc || '');
-                            if (newDesc !== null) {
-                                record.time = newTime;
-                                record.place = newPlace;
-                                record.action = newAction;
-                                record.desc = newDesc;
-                                localStorage.setItem('vitaflow_rituals', JSON.stringify(records));
-                                alert('✅ 已更新');
-                                renderMeaningRitualBoard();
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        function showRitualFullDetail(id) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_rituals') || '[]');
-            const record = records.find(r => r.id === id);
-            if (!record) return;
-            const date = new Date(record.date);
-            const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-
-            const popup = document.createElement('div');
-            popup.innerHTML = `
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 1000; max-width: 500px; width: 90%;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.2rem; color: #6a4a7a;">📅 ${dateStr}</div>
-                        <button onclick="this.parentElement.parentElement.remove()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px;">
-                        <div style="padding: 16px; background: rgba(74,222,128,0.1); border-radius: 12px; text-align: center;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 8px;">🕐 时间</div>
-                            <div style="font-size: 1.1rem; font-weight: 600; color: #22c55e;">${escapeHtml(record.time)}</div>
-                        </div>
-                        <div style="padding: 16px; background: rgba(52,211,153,0.1); border-radius: 12px; text-align: center;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 8px;">📍 地点</div>
-                            <div style="font-size: 1.1rem; font-weight: 600; color: #14b8a6;">${escapeHtml(record.place)}</div>
-                        </div>
-                    </div>
-                    <div style="margin-bottom: 16px; padding: 16px; background: rgba(74,222,128,0.1); border-radius: 16px;">
-                        <div style="font-size: 1rem; font-weight: 600; color: #22c55e; margin-bottom: 12px;">✨ 动作</div>
-                        <div style="font-size: 0.95rem; color: #4a3a5a;">${escapeHtml(record.action)}</div>
-                    </div>
-                    ${record.desc ? `
-                    <div style="margin-bottom: 20px; padding: 16px; background: rgba(52,211,153,0.1); border-radius: 16px;">
-                        <div style="font-size: 1rem; font-weight: 600; color: #14b8a6; margin-bottom: 12px;">📝 仪式描述</div>
-                        <div style="font-size: 0.95rem; color: #4a3a5a; white-space: pre-wrap;">${escapeHtml(record.desc)}</div>
-                    </div>
-                    ` : ''}
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #4ade80, #22c55e);" onclick="this.parentElement.parentElement.remove(); editRitualRecord(${inlineHandlerArg(id)})">✏️ 修改</button>
-                        <button class="add-btn" style="flex: 1; background: rgba(200,160,200,0.2);" onclick="this.parentElement.parentElement.remove()">关闭</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(popup);
-        }
-
-        function saveRitual() {
-            const time = document.getElementById('ritualTime').value;
-            const place = document.getElementById('ritualPlace').value;
-            const action = document.getElementById('ritualAction').value;
-            const desc = document.getElementById('ritualDesc').value;
-
-            if (time && place && action) {
-                const records = JSON.parse(localStorage.getItem('vitaflow_rituals') || '[]');
-                records.push({
-                    id: Date.now(),
-                    time, place, action, desc,
-                    date: new Date().toISOString()
-                });
-                localStorage.setItem('vitaflow_rituals', JSON.stringify(records));
-                alert('✅ 仪式已创建');
-                document.getElementById('ritualTime').value = '';
-                document.getElementById('ritualPlace').value = '';
-                document.getElementById('ritualAction').value = '';
-                document.getElementById('ritualDesc').value = '';
-                renderRitualList();
-            } else {
-                alert('请填写时间、地点和动作');
-            }
-        }
-
-        function renderRitualList() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_rituals') || '[]');
-            const list = document.getElementById('ritualList');
-
-            if (records.length === 0) {
-                list.innerHTML = '<div style="text-align: center; color: #8b7a7a;">暂无仪式记录</div>';
+                board.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 20px;">暂无自评记录</div>';
                 return;
             }
-
-            let html = '';
-            records.forEach(record => {
-                html += `
-                    <div style="padding: 8px; background: rgba(255,255,255,0.5); border-radius: 8px; margin-bottom: 4px;">
-                        <div style="font-size: 0.9rem; font-weight: 600; color: #4ade80;">🕐 ${escapeHtml(record.time)} | 📍 ${escapeHtml(record.place)} | ✨ ${escapeHtml(record.action)}</div>
-                        ${record.desc ? `<div style="font-size: 0.85rem; color: #6a4a7a; margin-top: 4px;">${escapeHtml(record.desc)}</div>` : ''}
+            board.innerHTML = records.map(record => {
+                const date = new Date(record.date);
+                const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                return `
+                    <div style="padding: 14px; background: var(--surface-muted); border-radius: 10px; margin-bottom: 12px; border: 1px solid var(--border);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
+                            <span style="font-weight: 600; color: var(--text); font-size: 0.88rem;">${dateStr}</span>
+                            <button onclick="editMeaningQuizRecord(${inlineHandlerArg(record.id)})" style="background: var(--surface); color: var(--accent); border: 1px solid var(--border); border-radius: 10px; padding: 4px 12px; cursor: pointer; font-size: 0.8rem;">编辑</button>
+                        </div>
+                        <div style="text-align: center; margin-bottom: 10px;">
+                            <span style="font-size: 1.8rem; font-weight: 700; color: var(--accent);">${escapeHtml(record.total)}</span><span style="color: var(--muted); font-size: 0.9rem;"> /30</span>
+                            <div style="font-size: 0.88rem; color: var(--muted); margin-top: 2px;">${getMeaningQuizInterpretation(Number(record.total) || 0)}</div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center;">
+                            <div style="padding: 8px; background: var(--surface); border-radius: 10px;"><div style="font-size: 0.76rem; color: var(--muted);">主线启动流畅度</div><div style="font-weight: 700; color: var(--text);">${escapeHtml(record.q1)}</div></div>
+                            <div style="padding: 8px; background: var(--surface); border-radius: 10px;"><div style="font-size: 0.76rem; color: var(--muted);">单块聚焦度</div><div style="font-weight: 700; color: var(--text);">${escapeHtml(record.q2)}</div></div>
+                            <div style="padding: 8px; background: var(--surface); border-radius: 10px;"><div style="font-size: 0.76rem; color: var(--muted);">交付闭环感</div><div style="font-weight: 700; color: var(--text);">${escapeHtml(record.q3)}</div></div>
+                        </div>
                     </div>
                 `;
-            });
-            list.innerHTML = html;
+            }).join('');
         }
 
         function renderPomodoroGrid() {
             const grid = document.getElementById('pomodoroGrid');
+            if (!grid) return;
             const records = JSON.parse(localStorage.getItem('vitaflow_pomodoro') || '[]');
             const today = new Date();
             let html = '';
@@ -3875,11 +2464,11 @@ var define = undefined;
                 const dateStr = formatLocalDate(d);
                 const dayRecords = records.filter(r => formatLocalDate(new Date(r.date)) === dateStr);
                 const count = dayRecords.length;
-                const totalTime = dayRecords.reduce((sum, r) => sum + r.duration, 0);
+                const totalTime = dayRecords.reduce((sum, r) => sum + (Number(r.duration) || 0), 0);
                 const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
                 html += `
                     <div class="pomodoro-item">
-                        <div class="pomodoro-day">${dayNames[d.getDay()]}</div>
+                        <div class="pomodoro-day">周${dayNames[d.getDay()]}</div>
                         <div class="pomodoro-count">${count}</div>
                         <div class="pomodoro-time">${totalTime}分钟</div>
                     </div>
@@ -3891,12 +2480,13 @@ var define = undefined;
         function renderPomodoroStats() {
             const records = JSON.parse(localStorage.getItem('vitaflow_pomodoro') || '[]');
             const totalCount = records.length;
-            const totalTime = records.reduce((sum, r) => sum + r.duration, 0);
+            const totalTime = records.reduce((sum, r) => sum + (Number(r.duration) || 0), 0);
             const avgCount = totalCount > 0 ? (totalCount / 7).toFixed(1) : 0;
-            document.getElementById('pomodoroTotalCount').textContent = totalCount;
-            document.getElementById('pomodoroTotalTime').textContent = totalTime;
-            document.getElementById('pomodoroAvgCount').textContent = avgCount;
-            document.getElementById('pomodoroBestStreak').textContent = Math.max(0, Math.floor(totalCount / 7));
+            const setText = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+            setText('pomodoroTotalCount', totalCount);
+            setText('pomodoroTotalTime', totalTime);
+            setText('pomodoroAvgCount', avgCount);
+            setText('pomodoroBestStreak', Math.max(0, Math.floor(totalCount / 7)));
             renderPomodoroHistory();
             renderPomodoroChart();
         }
@@ -3912,28 +2502,28 @@ var define = undefined;
                 d.setDate(d.getDate() - i);
                 const dateStr = formatLocalDate(d);
                 labels.push((d.getMonth() + 1) + '/' + d.getDate());
-                const dayRecords = records.filter(r => formatLocalDate(new Date(r.date)) === dateStr);
-                data.push(dayRecords.length);
+                data.push(records.filter(r => formatLocalDate(new Date(r.date)) === dateStr).length);
             }
             if (window.pomodoroChartInstance) window.pomodoroChartInstance.destroy();
             window.pomodoroChartInstance = createVitaFlowChart(ctx, {
                 type: 'bar',
-                data: { labels, datasets: [{ label: '专注次数', data, backgroundColor: 'rgba(139, 94, 158, 0.4)', borderColor: '#8b5e9e', borderWidth: 2 }] },
-                options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' } }, y: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' }, suggestedMin: 0 } } }
+                data: { labels, datasets: [{ label: '专注次数', data, backgroundColor: 'rgba(16, 185, 129, 0.3)', borderColor: '#10b981', borderWidth: 2 }] },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' } }, y: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' }, suggestedMin: 0 } } }
             });
         }
 
         function renderPomodoroHistory() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_pomodoro') || '[]');
             const listEl = document.getElementById('pomodoroHistoryList');
+            if (!listEl) return;
+            const records = JSON.parse(localStorage.getItem('vitaflow_pomodoro') || '[]');
             if (records.length === 0) {
-                listEl.innerHTML = '<div style="text-align: center; color: #aa9a9a; padding: 30px;">暂无专注记录</div>';
+                listEl.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 24px;">暂无专注记录</div>';
                 return;
             }
             listEl.innerHTML = records.slice(0, 20).map(r => `
                 <div class="history-item">
-                    <div><span class="history-date">${new Date(r.date).toLocaleString()}</span></div>
-                    <div style="color: #8b5e9e; font-weight: 600;">🍅 ${escapeHtml(r.duration)}分钟</div>
+                    <span class="history-date">${escapeHtml(new Date(r.date).toLocaleString())}</span>
+                    <span style="color: var(--accent); font-weight: 600;">${escapeHtml(r.duration)} 分钟</span>
                 </div>
             `).join('');
         }
@@ -3943,7 +2533,7 @@ var define = undefined;
             const endDate = document.getElementById('reviewEndDate').value;
             if (!startDate || !endDate) { alert('请选择开始和结束日期'); return; }
             const reviews = JSON.parse(localStorage.getItem('vitaflow_reviews') || '[]');
-            const newReview = {
+            reviews.unshift({
                 id: Date.now(),
                 startDate,
                 endDate,
@@ -3952,30 +2542,40 @@ var define = undefined;
                 questions: '',
                 nextDirection: '',
                 created: new Date().toISOString()
-            };
-            reviews.unshift(newReview);
+            });
             localStorage.setItem('vitaflow_reviews', JSON.stringify(reviews));
             document.getElementById('reviewStartDate').value = '';
             document.getElementById('reviewEndDate').value = '';
             renderReviewList();
+            updateMediaCounts();
+        }
+
+        function openReviewSection() {
+            const reviewList = document.getElementById('reviewList');
+            if (!reviewList) return;
+            renderReviewList();
+            updateMediaCounts();
+            const details = typeof reviewList.closest === 'function' ? reviewList.closest('details') : null;
+            if (details) details.open = true;
+            if (typeof reviewList.scrollIntoView === 'function') reviewList.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         function renderReviewList() {
-            const reviews = JSON.parse(localStorage.getItem('vitaflow_reviews') || '[]');
             const listEl = document.getElementById('reviewList');
+            if (!listEl) return;
+            const reviews = JSON.parse(localStorage.getItem('vitaflow_reviews') || '[]');
             if (reviews.length === 0) {
-                listEl.innerHTML = '<div style="text-align: center; color: #aa9a9a; padding: 30px;">暂无复盘记录，点击上方添加</div>';
+                listEl.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 24px;">暂无交付复盘，选择日期后点击「新建复盘周」</div>';
                 return;
             }
-            listEl.innerHTML = reviews.map(r => `
+            listEl.innerHTML = reviews.map((r, index) => `
                 <div class="review-card" onclick="openReviewDetail(${inlineHandlerArg(r.id)})">
                     <div class="review-header">
-                        <div class="review-title">第${reviews.indexOf(r) + 1}周复盘</div>
+                        <div class="review-title">每周交付复盘 #${reviews.length - index}</div>
                         <div class="review-dates">${escapeHtml(r.startDate)} 至 ${escapeHtml(r.endDate)}</div>
                     </div>
-                    <div style="font-size: 0.85rem; color: #8b7a7a;">
-                        ${r.emotion ? '😌 已记录情感' : '❌ 未记录'} |
-                        ${r.achievements ? '🏆 已记录成就' : '❌ 未记录'}
+                    <div style="font-size: 0.84rem; color: var(--muted);">
+                        ${r.emotion ? '已记录状态与节律' : '未记录状态与节律'} · ${r.achievements ? '已记录核心交付' : '未记录核心交付'}
                     </div>
                 </div>
             `).join('');
@@ -3991,28 +2591,28 @@ var define = undefined;
             document.getElementById('reviewDetailContent').innerHTML = `
                 <div class="review-card">
                     <div class="review-header">
-                        <div class="review-title">第${reviews.indexOf(review) + 1}周复盘</div>
+                        <div class="review-title">每周交付复盘</div>
                         <div class="review-dates">${escapeHtml(review.startDate)} 至 ${escapeHtml(review.endDate)}</div>
                     </div>
                     <div class="review-section">
-                        <div class="review-section-title">😊 情感记录（可标注表情）</div>
-                        <textarea class="review-textarea" id="reviewEmotion" placeholder="记录这周的情感变化、心情起伏...你可以标注：😌😊😣😔等">${escapeHtml(review.emotion)}</textarea>
+                        <div class="review-section-title">本周状态与节律</div>
+                        <textarea class="review-textarea" id="reviewEmotion" placeholder="记录本周作息、睡眠、专注度与实际耗时分布...">${escapeHtml(review.emotion)}</textarea>
                     </div>
                     <div class="review-section">
-                        <div class="review-section-title">🏆 阶段性成就和探索</div>
-                        <textarea class="review-textarea" id="reviewAchievements" placeholder="这周完成了什么？有哪些新的探索和突破？">${escapeHtml(review.achievements)}</textarea>
+                        <div class="review-section-title">本周核心交付</div>
+                        <textarea class="review-textarea" id="reviewAchievements" placeholder="记录本周论文、实验、代码或求职投递的实际产出...">${escapeHtml(review.achievements)}</textarea>
                     </div>
                     <div class="review-section">
-                        <div class="review-section-title">❓ 本周的问题和困惑</div>
-                        <textarea class="review-textarea" id="reviewQuestions" placeholder="遇到了什么困难？有什么让你困惑的地方？">${escapeHtml(review.questions)}</textarea>
+                        <div class="review-section-title">阻塞点与待核实</div>
+                        <textarea class="review-textarea" id="reviewQuestions" placeholder="哪些环节卡住？哪些假设或数据仍需核实？">${escapeHtml(review.questions)}</textarea>
                     </div>
                     <div class="review-section">
-                        <div class="review-section-title">🎯 下周的方向</div>
-                        <textarea class="review-textarea" id="reviewNext" placeholder="下周的计划是什么？有哪些需要调整的地方？">${escapeHtml(review.nextDirection)}</textarea>
+                        <div class="review-section-title">下周 WIP 排序</div>
+                        <textarea class="review-textarea" id="reviewNext" placeholder="按优先级列出下周 WIP（不超过 3 件）与各自验收边界...">${escapeHtml(review.nextDirection)}</textarea>
                     </div>
-                    <div style="margin-top: 20px; display: flex; gap: 12px;">
-                        <button class="add-btn" style="background: linear-gradient(135deg, #667eea, #764ba2);" onclick="saveReview(${inlineHandlerArg(review.id)})">💾 保存复盘</button>
-                        <button class="add-btn" style="background: rgba(200, 100, 100, 0.3);" onclick="deleteReview(${inlineHandlerArg(review.id)})">🗑️ 删除</button>
+                    <div style="margin-top: 18px; display: flex; gap: 10px;">
+                        <button class="add-btn" onclick="saveReview(${inlineHandlerArg(review.id)})">保存复盘</button>
+                        <button class="add-btn" style="background: var(--surface); color: #b91c1c; border-color: var(--border);" onclick="deleteReview(${inlineHandlerArg(review.id)})">删除复盘</button>
                     </div>
                 </div>
             `;
@@ -4027,53 +2627,67 @@ var define = undefined;
                 reviews[index].questions = document.getElementById('reviewQuestions').value;
                 reviews[index].nextDirection = document.getElementById('reviewNext').value;
                 localStorage.setItem('vitaflow_reviews', JSON.stringify(reviews));
-                alert('✅ 复盘已保存');
+                alert('复盘已保存');
                 goBack();
                 renderReviewList();
+                updateMediaCounts();
             }
         }
 
         function deleteReview(id) {
-            if (!confirm('确定要删除这个复盘吗？')) return;
+            if (!confirm('确定要删除这篇复盘吗？')) return;
             let reviews = JSON.parse(localStorage.getItem('vitaflow_reviews') || '[]');
             reviews = reviews.filter(r => r.id !== id);
             localStorage.setItem('vitaflow_reviews', JSON.stringify(reviews));
             goBack();
             renderReviewList();
+            updateMediaCounts();
         }
 
         function renderEmotionBoard() {
             const board = document.getElementById('emotionBoard');
+            if (!board) return;
             board.innerHTML = '';
             const happiness = JSON.parse(localStorage.getItem('vitaflow_happiness') || '{}');
-            const selectedYear = Number.parseInt(document.getElementById('emotionYear').value, 10);
-            const selectedMonth = Number.parseInt(document.getElementById('emotionMonth').value, 10);
+            const yearEl = document.getElementById('emotionYear');
+            const monthEl = document.getElementById('emotionMonth');
+            const selectedYear = Number.parseInt(yearEl ? yearEl.value : '', 10);
+            const selectedMonth = Number.parseInt(monthEl ? monthEl.value : '', 10);
             const year = Number.isInteger(selectedYear) ? selectedYear : new Date().getFullYear();
             const month = Number.isInteger(selectedMonth) ? selectedMonth : new Date().getMonth();
 
             const firstDay = new Date(year, month, 1).getDay();
             const daysInMonth = new Date(year, month + 1, 0).getDate();
-            const today = new Date();
-            const todayStr = formatLocalDate(today);
+            const todayStr = formatLocalDate(new Date());
+            const describeScore = value => {
+                const numeric = Number(value);
+                if (numeric <= 2) return { label: '低落', color: 'var(--danger-text)', bg: 'rgba(220, 38, 38, 0.10)' };
+                if (numeric <= 4) return { label: '偏低', color: 'var(--warn-text)', bg: 'rgba(234, 88, 12, 0.10)' };
+                if (numeric <= 6) return { label: '平稳', color: 'var(--physical-text)', bg: 'rgba(37, 99, 235, 0.10)' };
+                if (numeric <= 8) return { label: '良好', color: 'var(--emotional-text)', bg: 'rgba(14, 165, 233, 0.10)' };
+                if (numeric <= 9) return { label: '积极', color: 'var(--focus-text)', bg: 'rgba(16, 185, 129, 0.10)' };
+                return { label: '极佳', color: 'var(--success-text)', bg: 'rgba(16, 185, 129, 0.10)' };
+            };
 
             let dayIndex = 0;
             for (let i = 0; i < 42; i++) {
-                const weekDay = i % 7;
                 if (i < firstDay || dayIndex >= daysInMonth) {
-                    board.innerHTML += '<div style="visibility: hidden; border-radius: 16px; padding: 12px 8px;"></div>';
+                    board.innerHTML += '<div style="visibility: hidden;"></div>';
                 } else {
                     const dayNum = dayIndex + 1;
                     const dateStr = formatLocalDate(new Date(year, month, dayNum));
-                    const score = Object.prototype.hasOwnProperty.call(happiness, dateStr) ? happiness[dateStr] : null;
-                    const emoji = score == null ? '—' : (happyEmojis[score] || '😐');
+                    const hasScore = Object.prototype.hasOwnProperty.call(happiness, dateStr) && happiness[dateStr] !== null && happiness[dateStr] !== '';
+                    const status = hasScore ? describeScore(happiness[dateStr]) : null;
                     const isToday = dateStr === todayStr;
-                    const bgColor = score == null ? 'rgba(200, 160, 200, 0.08)' : score >= 7 ? 'rgba(100, 200, 150, 0.2)' : score >= 5 ? 'rgba(255, 200, 100, 0.2)' : 'rgba(200, 100, 100, 0.2)';
-
+                    const bg = status ? status.bg : 'var(--surface-muted)';
+                    const borderColor = isToday ? 'var(--accent)' : 'var(--border)';
+                    const textColor = status ? status.color : 'var(--muted)';
+                    const labelHtml = status ? status.label + ' ' + escapeHtml(happiness[dateStr]) : '—';
                     board.innerHTML += `
-                        <div style="background: ${bgColor}; border-radius: 16px; padding: 10px 6px; text-align: center; border: 2px solid ${isToday ? '#c4679c' : 'rgba(200, 160, 200, 0.2)'};"
-                             onclick="showEmojiSelector(${inlineHandlerArg(dateStr)}, ${dayNum}, this)">
-                            <div style="font-size: 0.7rem; color: #8b7a7a; margin-bottom: 2px;">${dayNum}</div>
-                            <div style="font-size: 1.4rem;">${emoji}</div>
+                        <div style="background: ${bg}; border-radius: 10px; padding: 8px 4px; text-align: center; border: 1px solid ${borderColor}; cursor: pointer;"
+                             onclick="showEmojiSelector(${inlineHandlerArg(dateStr)}, ${dayNum}, this)" title="选择 ${dateStr} 情绪状态">
+                            <div style="font-size: 0.72rem; color: var(--muted); margin-bottom: 2px;">${dayNum}</div>
+                            <div style="font-size: 0.78rem; font-weight: 600; color: ${textColor}; white-space: nowrap;">${labelHtml}</div>
                         </div>
                     `;
                     dayIndex++;
@@ -4083,26 +2697,26 @@ var define = undefined;
         }
 
         function showEmojiSelector(dateStr, day, element) {
-            const emojis = [
-                { score: 1, emoji: '😣', label: '难受' },
-                { score: 3, emoji: '😕', label: '一般' },
-                { score: 5, emoji: '😐', label: '平静' },
-                { score: 7, emoji: '😊', label: '开心' },
-                { score: 9, emoji: '😄', label: '很开心' },
-                { score: 10, emoji: '🤩', label: '超开心' }
+            const options = [
+                { score: 1, label: '低落', color: 'var(--danger-text)', bg: 'rgba(220, 38, 38, 0.10)' },
+                { score: 3, label: '偏低', color: 'var(--warn-text)', bg: 'rgba(234, 88, 12, 0.10)' },
+                { score: 5, label: '平稳', color: 'var(--physical-text)', bg: 'rgba(37, 99, 235, 0.10)' },
+                { score: 7, label: '良好', color: 'var(--emotional-text)', bg: 'rgba(14, 165, 233, 0.10)' },
+                { score: 9, label: '积极', color: 'var(--focus-text)', bg: 'rgba(16, 185, 129, 0.10)' },
+                { score: 10, label: '极佳', color: 'var(--success-text)', bg: 'rgba(16, 185, 129, 0.10)' }
             ];
 
             const selector = document.createElement('div');
-            selector.innerHTML = `<div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 1000;">
-                <div style="font-weight: 700; color: #5a3a4a; margin-bottom: 16px; text-align: center;">选择情感状态</div>
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
-                    ${emojis.map(e => `<button onclick="setHappiness(${inlineHandlerArg(dateStr)}, ${e.score}, ${inlineHandlerArg(e.emoji)}, this)"
-                        style="padding: 12px; font-size: 1.5rem; border: none; border-radius: 12px; background: rgba(248, 240, 255, 0.8); cursor: pointer;"
-                        title="${e.label}">${e.emoji}</button>`).join('')}
+            selector.setAttribute('data-emotion-popup', '1');
+            selector.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--surface, #fff); color: var(--text, #18202c); border: 1px solid var(--border, #dce2ea); border-radius: 14px; padding: 22px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2); z-index: 3000; width: min(380px, 90vw);';
+            selector.innerHTML = `
+                <div style="font-weight: 700; margin-bottom: 6px; text-align: center;">选择情绪状态分值</div>
+                <div style="font-size: 0.8rem; color: var(--muted, #5c6878); margin-bottom: 14px; text-align: center;">${escapeHtml(dateStr)}</div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                    ${options.map(e => `<button onclick="setHappiness(${inlineHandlerArg(dateStr)}, ${e.score}, '', this)" style="padding: 10px 6px; font-size: 0.86rem; font-weight: 600; color: ${e.color}; border: 1px solid var(--border, #dce2ea); border-radius: 10px; background: ${e.bg}; cursor: pointer;">${e.label} ${e.score}</button>`).join('')}
                 </div>
-                <button onclick="this.parentElement.remove()"
-                    style="width: 100%; margin-top: 16px; padding: 10px; border: 1px solid #ffe2f0; border-radius: 16px; background: rgba(200, 160, 200, 0.1); cursor: pointer;">取消</button>
-            </div>`;
+                <button onclick="this.closest('[data-emotion-popup]').remove()" style="width: 100%; margin-top: 14px; padding: 9px; border: 1px solid var(--border, #dce2ea); border-radius: 10px; background: transparent; color: var(--text, #18202c); cursor: pointer;">取消</button>
+            `;
             document.body.appendChild(selector);
         }
 
@@ -4110,9 +2724,12 @@ var define = undefined;
             const happiness = JSON.parse(localStorage.getItem('vitaflow_happiness') || '{}');
             happiness[dateStr] = score;
             localStorage.setItem('vitaflow_happiness', JSON.stringify(happiness));
-            btn.parentElement.parentElement.remove();
+            const popup = btn && typeof btn.closest === 'function' ? btn.closest('[data-emotion-popup]') : (btn ? btn.parentElement?.parentElement : null);
+            if (popup) popup.remove();
             renderEmotionBoard();
             renderDefaultEmotionChart();
+            if (typeof renderCalendar === 'function') renderCalendar();
+            if (typeof syncLocalDataNow === 'function') syncLocalDataNow('vitaflow_happiness');
         }
 
         function renderDefaultEmotionChart() {
@@ -4133,15 +2750,12 @@ var define = undefined;
         function renderEmotionChartWithRange() {
             const startDate = document.getElementById('emotionStartDate').value;
             const endDate = document.getElementById('emotionEndDate').value;
-
             if (!startDate || !endDate) {
                 alert('请选择开始和结束日期');
                 return;
             }
-
             const start = parseLocalDate(startDate);
             const end = parseLocalDate(endDate);
-
             if (start > end) {
                 alert('开始日期不能晚于结束日期');
                 return;
@@ -4150,7 +2764,6 @@ var define = undefined;
             const happiness = JSON.parse(localStorage.getItem('vitaflow_happiness') || '{}');
             const labels = [];
             const data = [];
-
             const current = new Date(start);
             while (current <= end) {
                 const dateStr = formatLocalDate(current);
@@ -4158,7 +2771,6 @@ var define = undefined;
                 data.push(happiness[dateStr] ?? null);
                 current.setDate(current.getDate() + 1);
             }
-
             renderEmotionChart(labels, data);
         }
 
@@ -4173,70 +2785,67 @@ var define = undefined;
                 data: {
                     labels: labels,
                     datasets: [{
-                        label: '情感得分',
+                        label: '情绪状态分值',
                         data: data,
-                        borderColor: '#c4679c',
-                        borderWidth: 3,
+                        borderColor: '#0ea5e9',
+                        borderWidth: 2,
                         backgroundColor: 'transparent',
-                        tension: 0.4,
+                        tension: 0.3,
                         fill: false,
-                        pointBackgroundColor: '#c4679c',
-                        pointRadius: 6,
-                        pointBorderWidth: 2,
-                        pointBorderColor: '#fff'
+                        pointBackgroundColor: '#0ea5e9',
+                        pointRadius: 4,
+                        pointBorderWidth: 1,
+                        pointBorderColor: '#ffffff'
                     }]
                 },
                 options: {
                     responsive: true,
                     plugins: { legend: { display: false } },
                     scales: {
-                        x: { ticks: { color: '#8b7a7a', font: { size: 10 } }, grid: { color: 'rgba(200, 160, 200, 0.2)' } },
-                        y: { ticks: { color: '#8b7a7a', stepSize: 2 }, grid: { color: 'rgba(200, 160, 200, 0.2)' }, min: 0, max: 10 }
+                        x: { ticks: { color: '#5c6878', font: { size: 10 } }, grid: { color: 'rgba(148, 163, 184, 0.2)' } },
+                        y: { ticks: { color: '#5c6878', stepSize: 2 }, grid: { color: 'rgba(148, 163, 184, 0.2)' }, min: 0, max: 10 }
                     }
                 }
             });
         }
 
         function saveEmotionNotes() {
-            const notes = document.getElementById('emotionNotes').value.trim();
+            const notesInput = document.getElementById('emotionNotes');
+            const notes = notesInput.value.trim();
             if (!notes) {
-                alert('请输入情绪波动记录');
+                alert('请输入客观诱因记录');
                 return;
             }
             const startDate = document.getElementById('emotionStartDate').value;
             const endDate = document.getElementById('emotionEndDate').value;
-            const timeRange = startDate && endDate ? `${startDate} 至 ${endDate}` : '当前选择的时间范围';
+            const timeRange = startDate && endDate ? `${startDate} 至 ${endDate}` : '未指定区间';
 
             const emotionNotesList = JSON.parse(localStorage.getItem('vitaflow_emotion_notes') || '[]');
-            emotionNotesList.unshift({
-                id: Date.now(),
-                notes: notes,
-                timeRange: timeRange,
-                created: new Date().toISOString()
-            });
+            emotionNotesList.unshift({ id: Date.now(), notes, timeRange, created: new Date().toISOString() });
             localStorage.setItem('vitaflow_emotion_notes', JSON.stringify(emotionNotesList));
-            document.getElementById('emotionNotes').value = '';
-            alert('✅ 记录已保存');
+            notesInput.value = '';
             renderEmotionNotesList();
+            if (typeof syncLocalDataNow === 'function') syncLocalDataNow('vitaflow_emotion_notes');
         }
 
         function renderEmotionNotesList() {
-            const notesList = JSON.parse(localStorage.getItem('vitaflow_emotion_notes') || '[]');
             const el = document.getElementById('emotionNotesList');
+            if (!el) return;
+            const notesList = JSON.parse(localStorage.getItem('vitaflow_emotion_notes') || '[]');
             if (notesList.length === 0) {
-                el.innerHTML = '<div style="text-align: center; color: #aa9a9a; font-size: 0.9rem;">暂无记录</div>';
+                el.innerHTML = '<div style="text-align: center; color: var(--muted); font-size: 0.86rem;">暂无诱因记录</div>';
                 return;
             }
-            el.innerHTML = notesList.slice(0, 5).map(item => `
-                <div style="background: rgba(200, 160, 200, 0.1); border-radius: 12px; padding: 12px; margin-bottom: 10px;">
-                    <div style="font-size: 0.75rem; color: #c4679c; margin-bottom: 6px;">📅 ${escapeHtml(item.timeRange)}</div>
-                    <div style="font-size: 0.9rem; color: #5a3a4a; line-height: 1.5;">${escapeHtml(item.notes)}</div>
-                    <div style="font-size: 0.7rem; color: #aa9a9a; margin-top: 6px;">${new Date(item.created).toLocaleString()}</div>
+            el.innerHTML = notesList.slice(0, 8).map(item => `
+                <div style="background: var(--surface-muted); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;">
+                    <div style="font-size: 0.76rem; color: var(--accent); margin-bottom: 4px;">${escapeHtml(item.timeRange || '')}</div>
+                    <div style="font-size: 0.88rem; color: var(--text); line-height: 1.55; white-space: pre-wrap;">${escapeHtml(item.notes)}</div>
+                    <div style="font-size: 0.72rem; color: var(--muted); margin-top: 4px;">${escapeHtml(new Date(item.created).toLocaleString())}</div>
                 </div>
             `).join('');
         }
 
-        // DeepSeek聊什么模块
+        // 技术对话与排障沉淀模块
         let deepseekCurrentCategory = null;
         let deepseekCurrentPopup = null;
 
@@ -4251,28 +2860,10 @@ var define = undefined;
             document.getElementById('mainPage').style.display = 'none';
             document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
             document.getElementById('ideasPage').classList.add('active');
-
-            const ideasPage = document.getElementById('ideasPage');
-            ideasPage.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            ideasPage.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-
-            const tabButtons = ideasPage.querySelectorAll('.tab-btn');
-            let targetButton = null;
-            tabButtons.forEach(btn => {
-                const onclickStr = btn.getAttribute('onclick');
-                if (onclickStr && onclickStr.includes(tab)) {
-                    targetButton = btn;
-                }
-            });
-            if (targetButton) targetButton.classList.add('active');
-
-            document.getElementById('ideas-' + tab).classList.add('active');
-
-            if (tab === 'analysis') renderAnalysisList();
-            else if (tab === 'ip') renderIPList();
+            switchMediaTab('ideas', tab);
+            if (tab === 'vault') renderIdeaVault();
             else if (tab === 'skills') renderSkillsList();
-            else if (tab === 'vault') renderIdeaVault();
-
+            else if (tab === 'list') renderIdeasDocs();
             updateMediaCounts();
         }
 
@@ -4286,166 +2877,145 @@ var define = undefined;
         }
 
         function renderDeepSeekCategories() {
+            const el = document.getElementById('deepseekCategories');
+            if (!el) return;
             const categories = JSON.parse(localStorage.getItem('vitaflow_deepseek_categories') || '[]');
             const docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
 
             let html = `
-                <div onclick="selectDeepseekCategory(null)" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${deepseekCurrentCategory === null ? 'background: linear-gradient(135deg, #667eea, #764ba2); color: white;' : 'background: rgba(102, 126, 234, 0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(102,126,234,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(102,126,234,0.1)'">
-                    📂 全部文档 <span style="float: right; font-size: 0.8rem;">${docs.length}</span>
+                <div onclick="selectDeepseekCategory(null)" style="padding: 9px 10px; border-radius: 10px; cursor: pointer; margin-bottom: 6px; ${deepseekCurrentCategory === null ? 'background: var(--accent); color: var(--accent-contrast);' : 'background: var(--surface-muted); color: var(--text);'}">
+                    全部文档 <span style="float: right; font-size: 0.8rem;">${docs.length}</span>
                 </div>
             `;
-
             categories.forEach(cat => {
                 const count = docs.filter(d => d.category === cat.id).length;
+                const label = (cat.emoji ? escapeHtml(cat.emoji) + ' ' : '') + escapeHtml(cat.name);
                 html += `
-                    <div onclick="selectDeepseekCategory(${inlineHandlerArg(cat.id)})" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${deepseekCurrentCategory === cat.id ? 'background: linear-gradient(135deg, #667eea, #764ba2); color: white;' : 'background: rgba(102,126,234,0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(102,126,234,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(102,126,234,0.1)'">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span>${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</span>
-                            <div style="display: flex; gap: 4px;">
+                    <div onclick="selectDeepseekCategory(${inlineHandlerArg(cat.id)})" style="padding: 9px 10px; border-radius: 10px; cursor: pointer; margin-bottom: 6px; ${deepseekCurrentCategory === cat.id ? 'background: var(--accent); color: var(--accent-contrast);' : 'background: var(--surface-muted); color: var(--text);'}">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                            <span>${label}</span>
+                            <div style="display: flex; gap: 6px; align-items: center;">
                                 <span style="font-size: 0.8rem;">${count}</span>
-                                <button onclick="event.stopPropagation(); deleteDeepseekCategory(${inlineHandlerArg(cat.id)})" style="background: none; border: none; cursor: pointer; opacity: 0.6;" title="删除">×</button>
+                                <button onclick="event.stopPropagation(); deleteDeepseekCategory(${inlineHandlerArg(cat.id)})" style="background: none; border: none; color: inherit; cursor: pointer; opacity: 0.8; padding: 0 3px;" title="删除分类">×</button>
                             </div>
                         </div>
                     </div>
                 `;
             });
-
-            document.getElementById('deepseekCategories').innerHTML = html;
+            el.innerHTML = html;
         }
 
         function selectDeepseekCategory(catId) {
             deepseekCurrentCategory = catId;
             const categories = JSON.parse(localStorage.getItem('vitaflow_deepseek_categories') || '[]');
-            if (catId === null) {
-                document.getElementById('deepseekCurrentTitle').textContent = '📝 全部文档';
-            } else {
-                const cat = categories.find(c => c.id === catId);
-                document.getElementById('deepseekCurrentTitle').textContent = `📝 ${cat ? cat.name : ''}`;
+            const titleEl = document.getElementById('deepseekCurrentTitle');
+            if (titleEl) {
+                const cat = catId === null ? null : categories.find(c => c.id === catId);
+                titleEl.textContent = cat ? cat.name : '全部文档';
             }
             renderDeepSeekCategories();
             renderDeepSeekDocs();
         }
 
         function addDeepSeekCategory() {
-            const name = prompt('请输入合集名称：');
-            if (!name) return;
-            const emoji = prompt('请输入一个表情（可选，默认📁）：') || '📁';
-
+            const name = prompt('请输入分类名称（如：CUDA 排障、Prompt 模板、模型选型）：');
+            if (!name || !name.trim()) return;
             const categories = JSON.parse(localStorage.getItem('vitaflow_deepseek_categories') || '[]');
-            categories.push({
-                id: Date.now().toString(),
-                name: name,
-                emoji: emoji
-            });
+            categories.push({ id: Date.now().toString(), name: name.trim(), emoji: '' });
             localStorage.setItem('vitaflow_deepseek_categories', JSON.stringify(categories));
             renderDeepSeekCategories();
         }
 
         function deleteDeepseekCategory(catId) {
-            if (!confirm('确定要删除这个合集吗？文档不会被删除，只是会移出这个合集。')) return;
-
             const categories = JSON.parse(localStorage.getItem('vitaflow_deepseek_categories') || '[]');
+            const categoryIndex = categories.findIndex(c => c.id === catId);
+            if (categoryIndex < 0) return;
+            if (!confirm('确定要删除这个分类吗？文档不会被删除，只是移出该分类。')) return;
+
             const docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
-
             docs.forEach(doc => {
-                if (doc.category === catId) {
-                    doc.category = null;
-                }
+                if (doc.category === catId) doc.category = null;
             });
-
-            const newCategories = categories.filter(c => c.id !== catId);
-            localStorage.setItem('vitaflow_deepseek_categories', JSON.stringify(newCategories));
+            categories.splice(categoryIndex, 1);
+            localStorage.setItem('vitaflow_deepseek_categories', JSON.stringify(categories));
             localStorage.setItem('vitaflow_deepseek_docs', JSON.stringify(docs));
 
             if (deepseekCurrentCategory === catId) {
                 deepseekCurrentCategory = null;
-                document.getElementById('deepseekCurrentTitle').textContent = '📝 全部文档';
+                const titleEl = document.getElementById('deepseekCurrentTitle');
+                if (titleEl) titleEl.textContent = '全部文档';
             }
-
             renderDeepSeekCategories();
             renderDeepSeekDocs();
         }
 
         function renderDeepSeekDocs(searchTerm = '') {
+            const el = document.getElementById('deepseekDocs');
+            if (!el) return;
             let docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
-
-            if (deepseekCurrentCategory !== null) {
-                docs = docs.filter(d => d.category === deepseekCurrentCategory);
-            }
-
+            if (deepseekCurrentCategory !== null) docs = docs.filter(d => d.category === deepseekCurrentCategory);
             if (searchTerm) {
                 const term = searchTerm.toLowerCase();
-                docs = docs.filter(d =>
-                    d.title.toLowerCase().includes(term) ||
-                    d.content.toLowerCase().includes(term)
-                );
+                docs = docs.filter(d => (d.title || '').toLowerCase().includes(term) || (d.content || '').toLowerCase().includes(term));
             }
-
             docs.sort((a, b) => new Date(b.date) - new Date(a.date));
-
             const categories = JSON.parse(localStorage.getItem('vitaflow_deepseek_categories') || '[]');
 
-            let html = '';
             if (docs.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 40px; grid-column: 1 / -1;">还没有文档哦，快写点什么吧！</div>';
-            } else {
-                docs.forEach(doc => {
-                    const cat = categories.find(c => c.id === doc.category);
-                    const date = new Date(doc.date);
-                    const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-                    const preview = doc.content.slice(0, 80) + (doc.content.length > 80 ? '...' : '');
-
-                    html += `
-                        <div onclick="openDeepseekDocDetail(${inlineHandlerArg(doc.id)})" style="background: rgba(255,255,255,0.7); border-radius: 16px; padding: 16px; cursor: pointer; border: 1px solid rgba(102, 126, 234, 0.2);" onmouseover="this.style.background='rgba(102,126,234,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                            <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 8px; font-size: 1rem;">${escapeHtml(doc.title)}</div>
-                            <div style="font-size: 0.85rem; color: #5a4a5a; line-height: 1.5; margin-bottom: 10px; white-space: pre-wrap;">${escapeHtml(preview)}</div>
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <div style="font-size: 0.75rem; color: #8b7a7a;">${dateStr}</div>
-                                ${cat ? `<div style="font-size: 0.75rem; background: rgba(102,126,234,0.2); padding: 2px 8px; border-radius: 8px;">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</div>` : ''}
-                            </div>
-                        </div>
-                    `;
-                });
+                el.innerHTML = '<div style="color: var(--muted); padding: 28px; grid-column: 1 / -1; text-align: center;">暂无沉淀文档，点击「新建沉淀」记录关键对话或排障结论。</div>';
+                return;
             }
-
-            document.getElementById('deepseekDocs').innerHTML = html;
+            el.innerHTML = docs.map(doc => {
+                const cat = categories.find(c => c.id === doc.category);
+                const date = new Date(doc.date);
+                const dateStr = isNaN(date.getTime()) ? '' : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                const content = String(doc.content || '');
+                const preview = content.slice(0, 90) + (content.length > 90 ? '...' : '');
+                return `
+                    <div class="doc-card" onclick="openDeepseekDocDetail(${inlineHandlerArg(doc.id)})" style="margin-bottom: 0;">
+                        <div class="doc-title"><span>${escapeHtml(doc.title)}</span></div>
+                        <div class="doc-preview" style="white-space: pre-wrap;">${escapeHtml(preview)}</div>
+                        <div class="doc-meta" style="display: flex; justify-content: space-between; gap: 8px;">
+                            <span>${dateStr}</span>
+                            ${cat ? `<span style="color: var(--accent);">${escapeHtml(cat.name)}</span>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function openDeepSeekEditor(docId = null) {
+            closeDeepseekPopup();
             const docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
             const categories = JSON.parse(localStorage.getItem('vitaflow_deepseek_categories') || '[]');
-
-            let doc = null;
-            if (docId) {
-                doc = docs.find(d => d.id === docId);
-            }
+            const doc = docId ? docs.find(d => d.id === docId) : null;
 
             deepseekCurrentPopup = document.createElement('div');
+            deepseekCurrentPopup.style.cssText = 'position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 3000;';
             deepseekCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000;"></div>
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 700px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.3rem; color: #6a4a7a;">${doc ? '✏️ 编辑文档' : '📝 新建文档'}</div>
-                        <button onclick="closeDeepseekPopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
+                <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--surface, #fff); border: 1px solid var(--border, #dce2ea); border-radius: 14px; padding: 22px; max-width: 700px; width: 92%; max-height: 90vh; overflow-y: auto; color: var(--text, #18202c);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                        <div style="font-weight: 700; font-size: 1.1rem;">${doc ? '编辑沉淀' : '新建沉淀'}</div>
+                        <button onclick="closeDeepseekPopup()" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--muted, #5c6878);">×</button>
                     </div>
                     <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">标题</label>
-                        <input type="text" id="deepseekDocTitle" placeholder="输入文档标题..." style="width: 100%; padding: 12px; border: 2px solid rgba(102,126,234,0.3); border-radius: 12px; font-size: 1rem;" value="${doc ? escapeHtml(doc.title) : ''}">
+                        <label class="form-label">标题</label>
+                        <input type="text" class="form-input" id="deepseekDocTitle" placeholder="如：CUDA OOM 排障记录 / 模型选型对比结论" style="width: 100%;" value="${doc ? escapeHtml(doc.title) : ''}">
                     </div>
                     <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">归类（可选）</label>
-                        <select id="deepseekDocCategory" style="width: 100%; padding: 12px; border: 2px solid rgba(102,126,234,0.3); border-radius: 12px; font-size: 1rem;">
+                        <label class="form-label">归类（可选）</label>
+                        <select class="form-select" id="deepseekDocCategory" style="width: 100%;">
                             <option value="">不归类</option>
-                            ${categories.map(cat => `<option value="${escapeHtml(cat.id)}" ${doc && doc.category === cat.id ? 'selected' : ''}>${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</option>`).join('')}
+                            ${categories.map(cat => `<option value="${escapeHtml(cat.id)}" ${doc && doc.category === cat.id ? 'selected' : ''}>${escapeHtml(cat.name)}</option>`).join('')}
                         </select>
                     </div>
                     <div style="margin-bottom: 16px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">内容</label>
-                        <textarea id="deepseekDocContent" placeholder="在这里写下你和DeepSeek聊的内容..." style="width: 100%; height: 300px; padding: 12px; border: 2px solid rgba(102,126,234,0.3); border-radius: 12px; font-size: 1rem; resize: vertical;">${doc ? escapeHtml(doc.content) : ''}</textarea>
+                        <label class="form-label">内容</label>
+                        <textarea class="text-editor" id="deepseekDocContent" placeholder="记录关键 Prompt、报错栈、根因分析、模型对比数据与最终结论..." style="width: 100%; height: 280px;">${doc ? escapeHtml(doc.content) : ''}</textarea>
                     </div>
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeDeepseekPopup()">取消</button>
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #667eea, #764ba2);" onclick="saveDeepseekDoc(${inlineHandlerArg(docId)})">保存</button>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="add-btn" onclick="saveDeepseekDoc(${inlineHandlerArg(docId)})">保存</button>
+                        <button class="add-btn" style="background: var(--surface-muted); color: var(--text); border-color: var(--border);" onclick="closeDeepseekPopup()">取消</button>
                     </div>
                 </div>
             `;
@@ -4456,71 +3026,55 @@ var define = undefined;
             const title = document.getElementById('deepseekDocTitle').value.trim();
             const content = document.getElementById('deepseekDocContent').value.trim();
             const category = document.getElementById('deepseekDocCategory').value;
-
             if (!title || !content) {
-                alert('请填写标题和内容！');
+                alert('请填写标题和内容。');
                 return;
             }
 
-            let docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
-
+            const docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
             if (docId && docId !== 'null') {
                 const index = docs.findIndex(d => d.id === docId);
                 if (index >= 0) {
-                    docs[index] = {
-                        ...docs[index],
-                        title: title,
-                        content: content,
-                        category: category || null,
-                        date: new Date().toISOString()
-                    };
+                    docs[index] = { ...docs[index], title, content, category: category || null, date: new Date().toISOString() };
                 }
             } else {
-                docs.push({
-                    id: Date.now().toString(),
-                    title: title,
-                    content: content,
-                    category: category || null,
-                    date: new Date().toISOString()
-                });
+                docs.push({ id: Date.now().toString(), title, content, category: category || null, date: new Date().toISOString() });
             }
 
             localStorage.setItem('vitaflow_deepseek_docs', JSON.stringify(docs));
-
             closeDeepseekPopup();
-
             renderDeepSeekDocs();
             renderDeepSeekCategories();
             updateDeepseekCount();
         }
 
         function openDeepseekDocDetail(docId) {
+            closeDeepseekPopup();
             const docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
             const categories = JSON.parse(localStorage.getItem('vitaflow_deepseek_categories') || '[]');
             const doc = docs.find(d => d.id === docId);
             if (!doc) return;
-
             const cat = categories.find(c => c.id === doc.category);
             const date = new Date(doc.date);
-            const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
+            const dateStr = isNaN(date.getTime()) ? '' : date.toLocaleString();
 
             deepseekCurrentPopup = document.createElement('div');
+            deepseekCurrentPopup.style.cssText = 'position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 3000;';
             deepseekCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000;"></div>
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 700px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                        <div style="font-weight: 700; font-size: 1.3rem; color: #6a4a7a;">${escapeHtml(doc.title)}</div>
-                        <button onclick="closeDeepseekPopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
+                <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--surface, #fff); border: 1px solid var(--border, #dce2ea); border-radius: 14px; padding: 22px; max-width: 720px; width: 92%; max-height: 88vh; overflow-y: auto; color: var(--text, #18202c);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <div style="font-weight: 700; font-size: 1.1rem;">${escapeHtml(doc.title)}</div>
+                        <button onclick="closeDeepseekPopup()" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--muted, #5c6878);">×</button>
                     </div>
-                    <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 16px; font-size: 0.85rem; color: #8b7a7a;">
-                        <span>📅 ${dateStr}</span>
-                        ${cat ? `<span style="background: rgba(102,126,234,0.2); padding: 4px 10px; border-radius: 10px;">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</span>` : ''}
+                    <div style="display: flex; gap: 10px; font-size: 0.8rem; color: var(--muted, #5c6878); margin-bottom: 14px;">
+                        <span>${dateStr}</span>
+                        ${cat ? `<span style="color: var(--accent);">${escapeHtml(cat.name)}</span>` : ''}
                     </div>
-                    <div style="background: rgba(102,126,234,0.05); padding: 16px; border-radius: 12px; line-height: 1.8; white-space: pre-wrap; color: #4a3a4a; margin-bottom: 16px;">${escapeHtml(doc.content)}</div>
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeDeepseekPopup()">关闭</button>
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #8b5e9e, #6a4a7a);" onclick="deleteDeepseekDoc(${inlineHandlerArg(doc.id)})">删除</button>
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #667eea, #764ba2);" onclick="closeDeepseekPopup(); openDeepSeekEditor(${inlineHandlerArg(doc.id)});">编辑</button>
+                    <div style="background: var(--surface-muted, #f0f3f7); padding: 14px; border-radius: 10px; line-height: 1.7; white-space: pre-wrap; margin-bottom: 16px;">${escapeHtml(doc.content)}</div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button class="add-btn" onclick="closeDeepseekPopup(); openDeepSeekEditor(${inlineHandlerArg(doc.id)})">编辑</button>
+                        <button class="add-btn" style="background: var(--surface); color: #b91c1c; border-color: var(--border);" onclick="deleteDeepseekDoc(${inlineHandlerArg(doc.id)})">删除</button>
+                        <button class="add-btn" style="background: var(--surface-muted); color: var(--text); border-color: var(--border);" onclick="closeDeepseekPopup()">关闭</button>
                     </div>
                 </div>
             `;
@@ -4528,1625 +3082,26 @@ var define = undefined;
         }
 
         function deleteDeepseekDoc(docId) {
-            if (!confirm('确定要删除这个文档吗？')) return;
-
+            if (!confirm('确定要删除这条沉淀文档吗？')) return;
             let docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
             docs = docs.filter(d => d.id !== docId);
             localStorage.setItem('vitaflow_deepseek_docs', JSON.stringify(docs));
-
             closeDeepseekPopup();
-
             renderDeepSeekDocs();
             renderDeepSeekCategories();
             updateDeepseekCount();
         }
 
         function searchDeepSeekDocs() {
-            const term = document.getElementById('deepseekSearch').value.trim();
-            renderDeepSeekDocs(term);
+            const input = document.getElementById('deepseekSearch');
+            renderDeepSeekDocs(input ? input.value.trim() : '');
         }
 
         function updateDeepseekCount() {
-            const docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
             const el = document.getElementById('deepseekCount');
-            if (el) {
-                el.textContent = docs.length + ' 个文档';
-            }
-        }
-
-        // 文学创作类中心
-        let literatureCurrentCategory = null;
-        let literatureCurrentPopup = null;
-
-        function closeLiteraturePopup() {
-            if (literatureCurrentPopup) {
-                literatureCurrentPopup.remove();
-                literatureCurrentPopup = null;
-            }
-        }
-
-        function openLiteratureDetail() {
-            document.getElementById('mainPage').style.display = 'none';
-            document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
-            document.getElementById('literaturePage').classList.add('active');
-            renderLiteratureCategories();
-            renderLiteratureDocs();
-            updateLiteratureCount();
-        }
-
-        function renderLiteratureCategories() {
-            const categories = JSON.parse(localStorage.getItem('vitaflow_literature_categories') || '[]');
-            const docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-
-            let html = `
-                <div onclick="selectLiteratureCategory(null)" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${literatureCurrentCategory === null ? 'background: linear-gradient(135deg, #e88a4c, #d470a0); color: white;' : 'background: rgba(232,138,76,0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(232,138,76,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(232,138,76,0.1)'">
-                    📂 全部文档 <span style="float: right; font-size: 0.8rem;">${docs.length}</span>
-                </div>
-            `;
-
-            categories.forEach(cat => {
-                const count = docs.filter(d => d.category === cat.id).length;
-                html += `
-                    <div onclick="selectLiteratureCategory(${inlineHandlerArg(cat.id)})" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${literatureCurrentCategory === cat.id ? 'background: linear-gradient(135deg, #e88a4c, #d470a0); color: white;' : 'background: rgba(232,138,76,0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(232,138,76,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(232,138,76,0.1)'">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span>${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</span>
-                            <div style="display: flex; gap: 4px;">
-                                <span style="font-size: 0.8rem;">${count}</span>
-                                <button onclick="event.stopPropagation(); deleteLiteratureCategory(${inlineHandlerArg(cat.id)})" style="background: none; border: none; cursor: pointer; opacity: 0.6;" title="删除">×</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            });
-
-            document.getElementById('literatureCategories').innerHTML = html;
-        }
-
-        function selectLiteratureCategory(catId) {
-            literatureCurrentCategory = catId;
-            const categories = JSON.parse(localStorage.getItem('vitaflow_literature_categories') || '[]');
-            if (catId === null) {
-                document.getElementById('literatureCurrentTitle').textContent = '📝 全部文档';
-            } else {
-                const cat = categories.find(c => c.id === catId);
-                document.getElementById('literatureCurrentTitle').textContent = `📝 ${cat ? cat.name : ''}`;
-            }
-            renderLiteratureCategories();
-            renderLiteratureDocs();
-        }
-
-        function addLiteratureCategory() {
-            const name = prompt('请输入合集名称：');
-            if (!name) return;
-            const emoji = prompt('请输入一个表情（可选，默认📁）：') || '📁';
-
-            const categories = JSON.parse(localStorage.getItem('vitaflow_literature_categories') || '[]');
-            categories.push({
-                id: Date.now().toString(),
-                name: name,
-                emoji: emoji
-            });
-            localStorage.setItem('vitaflow_literature_categories', JSON.stringify(categories));
-            renderLiteratureCategories();
-        }
-
-        function deleteLiteratureCategory(catId) {
-            if (!confirm('确定要删除这个合集吗？文档不会被删除。')) return;
-
-            const categories = JSON.parse(localStorage.getItem('vitaflow_literature_categories') || '[]');
-            const docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-
-            docs.forEach(doc => {
-                if (doc.category === catId) {
-                    doc.category = null;
-                }
-            });
-
-            const newCategories = categories.filter(c => c.id !== catId);
-            localStorage.setItem('vitaflow_literature_categories', JSON.stringify(newCategories));
-            localStorage.setItem('vitaflow_literature_docs', JSON.stringify(docs));
-
-            if (literatureCurrentCategory === catId) {
-                literatureCurrentCategory = null;
-                document.getElementById('literatureCurrentTitle').textContent = '📝 全部文档';
-            }
-
-            renderLiteratureCategories();
-            renderLiteratureDocs();
-        }
-
-        function renderLiteratureDocs(searchTerm = '') {
-            let docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-
-            if (literatureCurrentCategory !== null) {
-                docs = docs.filter(d => d.category === literatureCurrentCategory);
-            }
-
-            if (searchTerm) {
-                const term = searchTerm.toLowerCase();
-                docs = docs.filter(d =>
-                    d.title.toLowerCase().includes(term) ||
-                    d.content.toLowerCase().includes(term)
-                );
-            }
-
-            docs.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-            const categories = JSON.parse(localStorage.getItem('vitaflow_literature_categories') || '[]');
-
-            let html = '';
-            if (docs.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 40px; grid-column: 1 / -1;">还没有文档哦，快写点什么吧！</div>';
-            } else {
-                docs.forEach(doc => {
-                    const cat = categories.find(c => c.id === doc.category);
-                    const date = new Date(doc.date);
-                    const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-                    const preview = doc.content.slice(0, 80) + (doc.content.length > 80 ? '...' : '');
-
-                    html += `
-                        <div onclick="openLiteratureDocDetail(${inlineHandlerArg(doc.id)})" style="background: rgba(255,255,255,0.7); border-radius: 16px; padding: 16px; cursor: pointer; border: 1px solid rgba(232,138,76,0.2);" onmouseover="this.style.background='rgba(232,138,76,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                            <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 8px; font-size: 1rem;">${escapeHtml(doc.title)}</div>
-                            <div style="font-size: 0.85rem; color: #5a4a5a; line-height: 1.5; margin-bottom: 10px; white-space: pre-wrap;">${escapeHtml(preview)}</div>
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <div style="font-size: 0.75rem; color: #8b7a7a;">${dateStr}</div>
-                                ${cat ? `<div style="font-size: 0.75rem; background: rgba(232,138,76,0.2); padding: 2px 8px; border-radius: 8px;">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</div>` : ''}
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-
-            document.getElementById('literatureDocs').innerHTML = html;
-        }
-
-        function openLiteratureEditor(docId = null) {
-            const docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_literature_categories') || '[]');
-
-            let doc = null;
-            if (docId) {
-                doc = docs.find(d => d.id === docId);
-            }
-
-            literatureCurrentPopup = document.createElement('div');
-            literatureCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000;"></div>
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 700px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.3rem; color: #6a4a7a;">${doc ? '✏️ 编辑文档' : '📝 新建文档'}</div>
-                        <button onclick="closeLiteraturePopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">标题</label>
-                        <input type="text" id="literatureDocTitle" placeholder="输入文档标题..." style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;" value="${doc ? escapeHtml(doc.title) : ''}">
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">归类（可选）</label>
-                        <select id="literatureDocCategory" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;">
-                            <option value="">不归类</option>
-                            ${categories.map(cat => `<option value="${escapeHtml(cat.id)}" ${doc && doc.category === cat.id ? 'selected' : ''}>${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</option>`).join('')}
-                        </select>
-                    </div>
-                    <div style="margin-bottom: 16px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">内容</label>
-                        <textarea id="literatureDocContent" placeholder="在这里记录你的创作灵感..." style="width: 100%; height: 300px; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem; resize: vertical;">${doc ? escapeHtml(doc.content) : ''}</textarea>
-                    </div>
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeLiteraturePopup()">取消</button>
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #e88a4c, #d470a0);" onclick="saveLiteratureDoc(${inlineHandlerArg(docId)})">保存</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(literatureCurrentPopup);
-        }
-
-        function saveLiteratureDoc(docId) {
-            const title = document.getElementById('literatureDocTitle').value.trim();
-            const content = document.getElementById('literatureDocContent').value.trim();
-            const category = document.getElementById('literatureDocCategory').value;
-
-            if (!title || !content) {
-                alert('请填写标题和内容！');
-                return;
-            }
-
-            let docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-
-            if (docId && docId !== 'null') {
-                const index = docs.findIndex(d => d.id === docId);
-                if (index >= 0) {
-                    docs[index] = {
-                        ...docs[index],
-                        title: title,
-                        content: content,
-                        category: category || null,
-                        date: new Date().toISOString()
-                    };
-                }
-            } else {
-                docs.push({
-                    id: Date.now().toString(),
-                    title: title,
-                    content: content,
-                    category: category || null,
-                    date: new Date().toISOString()
-                });
-            }
-
-            localStorage.setItem('vitaflow_literature_docs', JSON.stringify(docs));
-
-            closeLiteraturePopup();
-
-            renderLiteratureDocs();
-            renderLiteratureCategories();
-            updateLiteratureCount();
-        }
-
-        function openLiteratureDocDetail(docId) {
-            const docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_literature_categories') || '[]');
-            const doc = docs.find(d => d.id === docId);
-            if (!doc) return;
-
-            const cat = categories.find(c => c.id === doc.category);
-            const date = new Date(doc.date);
-            const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-
-            literatureCurrentPopup = document.createElement('div');
-            literatureCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000;"></div>
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 700px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                        <div style="font-weight: 700; font-size: 1.3rem; color: #6a4a7a;">${escapeHtml(doc.title)}</div>
-                        <button onclick="closeLiteraturePopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 16px; font-size: 0.85rem; color: #8b7a7a;">
-                        <span>📅 ${dateStr}</span>
-                        ${cat ? `<span style="background: rgba(232,138,76,0.2); padding: 4px 10px; border-radius: 10px;">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</span>` : ''}
-                    </div>
-                    <div style="background: rgba(232,138,76,0.05); padding: 16px; border-radius: 12px; line-height: 1.8; white-space: pre-wrap; color: #4a3a4a; margin-bottom: 16px;">${escapeHtml(doc.content)}</div>
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeLiteraturePopup()">关闭</button>
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #8b5e9e, #6a4a7a);" onclick="deleteLiteratureDoc(${inlineHandlerArg(doc.id)})">删除</button>
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #e88a4c, #d470a0);" onclick="closeLiteraturePopup(); openLiteratureEditor(${inlineHandlerArg(doc.id)});">编辑</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(literatureCurrentPopup);
-        }
-
-        function deleteLiteratureDoc(docId) {
-            if (!confirm('确定要删除这个文档吗？')) return;
-
-            let docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-            docs = docs.filter(d => d.id !== docId);
-            localStorage.setItem('vitaflow_literature_docs', JSON.stringify(docs));
-
-            closeLiteraturePopup();
-
-            renderLiteratureDocs();
-            renderLiteratureCategories();
-            updateLiteratureCount();
-        }
-
-        function searchLiteratureDocs() {
-            const term = document.getElementById('literatureSearch').value.trim();
-            renderLiteratureDocs(term);
-        }
-
-        function updateLiteratureCount() {
-            const docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-            const el = document.getElementById('literatureCount');
-            if (el) {
-                el.textContent = docs.length + ' 个文档';
-            }
-        }
-
-        // 小说大纲构建器
-        let novelCurrentPopup = null;
-
-        function closeNovelPopup() {
-            if (novelCurrentPopup) {
-                novelCurrentPopup.remove();
-                novelCurrentPopup = null;
-            }
-        }
-
-        function openNovelOutlineDetail() {
-            document.getElementById('mainPage').style.display = 'none';
-            document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
-            document.getElementById('novelOutlinePage').classList.add('active');
-            renderNovelOutlines();
-            updateNovelOutlineCount();
-        }
-
-        function renderNovelOutlines(searchTerm = '') {
-            let novels = JSON.parse(localStorage.getItem('vitaflow_novel_outlines') || '[]');
-
-            if (searchTerm) {
-                const term = searchTerm.toLowerCase();
-                novels = novels.filter(n =>
-                    n.title.toLowerCase().includes(term) ||
-                    n.genre.toLowerCase().includes(term)
-                );
-            }
-
-            novels.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-            let html = '';
-            if (novels.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 40px; grid-column: 1 / -1;">还没有小说大纲哦，开始创作吧！</div>';
-            } else {
-                novels.forEach(novel => {
-                    const date = new Date(novel.date);
-                    const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
-
-                    html += `
-                        <div onclick="openNovelOutlineEditor(${inlineHandlerArg(novel.id)})" style="background: rgba(255,255,255,0.7); border-radius: 16px; padding: 16px; cursor: pointer; border: 1px solid rgba(232,138,76,0.2);" onmouseover="this.style.background='rgba(232,138,76,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                            <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 8px; font-size: 1.1rem;">${escapeHtml(novel.title)}</div>
-                            <div style="font-size: 0.85rem; color: #5a4a5a; margin-bottom: 8px;">📖 ${escapeHtml(novel.genre) || '未分类'}</div>
-                            <div style="font-size: 0.75rem; color: #8b7a7a;">📅 ${dateStr}</div>
-                            <div style="margin-top: 10px; font-size: 0.8rem; color: #6a4a5a;">
-                                ${novel.concept ? '💡 有核心创意' : '⚠️ 待完善核心创意'}
-                                ${novel.structure ? ' | 📐 有结构设计' : ''}
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-
-            document.getElementById('novelOutlineList').innerHTML = html;
-        }
-
-        function openNovelOutlineEditor(novelId = null) {
-            const novels = JSON.parse(localStorage.getItem('vitaflow_novel_outlines') || '[]');
-
-            let novel = null;
-            if (novelId) {
-                novel = novels.find(n => n.id === novelId);
-            }
-
-            novelCurrentPopup = document.createElement('div');
-            novelCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; overflow-y: auto;"></div>
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 900px; width: 95%; max-height: 95vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                        <div style="font-weight: 700; font-size: 1.5rem; color: #6a4a7a;">${novel ? '✏️ 编辑小说大纲' : '🗺️ 创建新小说大纲'}</div>
-                        <button onclick="closeNovelPopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-
-                    <div style="margin-bottom: 20px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 8px;">📖 小说标题</label>
-                        <input type="text" id="novelTitle" placeholder="给你的小说起个名字..." style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1.1rem;" value="${novel ? escapeHtml(novel.title) : ''}">
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
-                        <div>
-                            <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 8px;">🏷️ 类型/题材</label>
-                            <select id="novelGenre" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;">
-                                <option value="">选择类型</option>
-                                <option value="都市情感" ${novel && novel.genre === '都市情感' ? 'selected' : ''}>都市情感</option>
-                                <option value="职场商战" ${novel && novel.genre === '职场商战' ? 'selected' : ''}>职场商战</option>
-                                <option value="悬疑推理" ${novel && novel.genre === '悬疑推理' ? 'selected' : ''}>悬疑推理</option>
-                                <option value="科幻未来" ${novel && novel.genre === '科幻未来' ? 'selected' : ''}>科幻未来</option>
-                                <option value="历史穿越" ${novel && novel.genre === '历史穿越' ? 'selected' : ''}>历史穿越</option>
-                                <option value="校园青春" ${novel && novel.genre === '校园青春' ? 'selected' : ''}>校园青春</option>
-                                <option value="玄幻奇幻" ${novel && novel.genre === '玄幻奇幻' ? 'selected' : ''}>玄幻奇幻</option>
-                                <option value="武侠江湖" ${novel && novel.genre === '武侠江湖' ? 'selected' : ''}>武侠江湖</option>
-                                <option value="现实主义" ${novel && novel.genre === '现实主义' ? 'selected' : ''}>现实主义</option>
-                                <option value="其他" ${novel && novel.genre === '其他' ? 'selected' : ''}>其他</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 8px;">📏 预计篇幅</label>
-                            <select id="novelLength" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;">
-                                <option value="">选择篇幅</option>
-                                <option value="短篇 (1-3万字)" ${novel && novel.length === '短篇 (1-3万字)' ? 'selected' : ''}>短篇 (1-3万字)</option>
-                                <option value="中篇 (3-10万字)" ${novel && novel.length === '中篇 (3-10万字)' ? 'selected' : ''}>中篇 (3-10万字)</option>
-                                <option value="长篇 (10-30万字)" ${novel && novel.length === '长篇 (10-30万字)' ? 'selected' : ''}>长篇 (10-30万字)</option>
-                                <option value="超长篇 (30万字以上)" ${novel && novel.length === '超长篇 (30万字以上)' ? 'selected' : ''}>超长篇 (30万字以上)</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div style="background: linear-gradient(135deg, rgba(232,138,76,0.1), rgba(212,112,160,0.1)); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">💡 核心创意概念</div>
-                        <textarea id="novelConcept" placeholder="用一个简洁的句子描述你的故事核心：&#10;例如：'一个被困在时间循环里的社畜，必须在每天结束时拯救一个人才能逃脱'&#10;&#10;思考：&#10;• 什么东西让这个故事独特？&#10;• 读者为什么会想看这个故事？&#10;• 有什么新意或反转？" style="width: 100%; height: 120px; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${novel ? escapeHtml(novel.concept) : ''}</textarea>
-                    </div>
-
-                    <div style="background: rgba(255,255,255,0.8); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">👤 人物设定</div>
-                        <div style="margin-bottom: 16px;">
-                            <div style="font-size: 0.9rem; color: #8b7a7a; margin-bottom: 8px;">🎭 主角</div>
-                            <textarea id="novelProtagonist" placeholder="主角是谁？&#10;• 性格特点&#10;• 外貌特征&#10;• 核心欲望/恐惧&#10;• 与故事的关联" style="width: 100%; height: 100px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.9rem; resize: vertical;">${novel ? escapeHtml(novel.protagonist) : ''}</textarea>
-                        </div>
-                        <div style="margin-bottom: 16px;">
-                            <div style="font-size: 0.9rem; color: #8b7a7a; margin-bottom: 8px;">⚡ 核心冲突人物（反派/对手）</div>
-                            <textarea id="novelAntagonist" placeholder="主角面临的主要对手或障碍是什么？&#10;• 他们想要什么？&#10;• 与主角的核心矛盾是什么？&#10;• 为什么会形成冲突？" style="width: 100%; height: 100px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.9rem; resize: vertical;">${novel ? escapeHtml(novel.antagonist) : ''}</textarea>
-                        </div>
-                        <div>
-                            <div style="font-size: 0.9rem; color: #8b7a7a; margin-bottom: 8px;">👥 关键配角</div>
-                            <textarea id="novelSupporting" placeholder="其他重要角色（导师、朋友、情人等）：&#10;• 他们的作用是什么？&#10;• 如何推动主线或制造转折？" style="width: 100%; height: 80px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.9rem; resize: vertical;">${novel ? escapeHtml(novel.supporting) : ''}</textarea>
-                        </div>
-                    </div>
-
-                    <div style="background: rgba(255,255,255,0.8); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">📐 结构设计</div>
-                        <div style="margin-bottom: 16px;">
-                            <div style="font-size: 0.9rem; color: #8b7a7a; margin-bottom: 8px;">🎬 三幕结构概览</div>
-                            <textarea id="novelStructure" placeholder="第一幕 (建置)：&#10;• 世界观/背景设定&#10;• 主角的日常状态&#10;• 催化事件是什么？&#10;&#10;第二幕 (对抗)：&#10;• 主要冲突展开&#10;• 主角遭遇的障碍&#10;• 中点转折是什么？&#10;• 最低谷/最大危机？&#10;&#10;第三幕 (解决)：&#10;• 如何高潮对决？&#10;• 如何收尾？" style="width: 100%; height: 180px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.9rem; resize: vertical;">${novel ? escapeHtml(novel.structure) : ''}</textarea>
-                        </div>
-                        <div>
-                            <div style="font-size: 0.9rem; color: #8b7a7a; margin-bottom: 8px;">🔑 关键情节点</div>
-                            <textarea id="novelPlotPoints" placeholder="列出3-5个核心情节点：&#10;1. 开端钩子：&#10;2. 第一个转折：&#10;3. 中点高潮：&#10;4. 第二个转折：&#10;5. 最终高潮：" style="width: 100%; height: 120px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.9rem; resize: vertical;">${novel ? escapeHtml(novel.plotPoints) : ''}</textarea>
-                        </div>
-                    </div>
-
-                    <div style="background: linear-gradient(135deg, rgba(232,138,76,0.1), rgba(212,112,160,0.1)); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">🎯 主题与意义</div>
-                        <textarea id="novelTheme" placeholder="这个故事想要表达什么？&#10;• 核心主题是什么？（如：救赎、成长、复仇）&#10;• 希望读者看完后有什么感受？&#10;• 有什么现实意义或思考？" style="width: 100%; height: 100px; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${novel ? escapeHtml(novel.theme) : ''}</textarea>
-                    </div>
-
-                    <div style="background: rgba(255,255,255,0.8); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">💭 灵感笔记</div>
-                        <textarea id="novelNotes" placeholder="记录任何灵感碎片：&#10;• 场景描写&#10;• 对话片段&#10;• 想要埋下的伏笔&#10;• 参考素材" style="width: 100%; height: 100px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.9rem; resize: vertical;">${novel ? escapeHtml(novel.notes) : ''}</textarea>
-                    </div>
-
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeNovelPopup()">取消</button>
-                        ${novel ? `<button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #c4679c, #8b5e9e);" onclick="deleteNovelOutline(${inlineHandlerArg(novel.id)})">删除</button>` : ''}
-                        <button class="add-btn" style="flex: 2; background: linear-gradient(135deg, #e88a4c, #d470a0);" onclick="saveNovelOutline(${inlineHandlerArg(novelId)})">保存大纲</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(novelCurrentPopup);
-        }
-
-        function saveNovelOutline(novelId) {
-            const title = document.getElementById('novelTitle').value.trim();
-            const genre = document.getElementById('novelGenre').value;
-            const length = document.getElementById('novelLength').value;
-            const concept = document.getElementById('novelConcept').value.trim();
-            const protagonist = document.getElementById('novelProtagonist').value.trim();
-            const antagonist = document.getElementById('novelAntagonist').value.trim();
-            const supporting = document.getElementById('novelSupporting').value.trim();
-            const structure = document.getElementById('novelStructure').value.trim();
-            const plotPoints = document.getElementById('novelPlotPoints').value.trim();
-            const theme = document.getElementById('novelTheme').value.trim();
-            const notes = document.getElementById('novelNotes').value.trim();
-
-            if (!title) {
-                alert('请填写小说标题！');
-                return;
-            }
-
-            let novels = JSON.parse(localStorage.getItem('vitaflow_novel_outlines') || '[]');
-
-            if (novelId && novelId !== 'null') {
-                const index = novels.findIndex(n => n.id === novelId);
-                if (index >= 0) {
-                    novels[index] = {
-                        ...novels[index],
-                        title,
-                        genre,
-                        length,
-                        concept,
-                        protagonist,
-                        antagonist,
-                        supporting,
-                        structure,
-                        plotPoints,
-                        theme,
-                        notes,
-                        date: new Date().toISOString()
-                    };
-                }
-            } else {
-                novels.push({
-                    id: Date.now().toString(),
-                    title,
-                    genre,
-                    length,
-                    concept,
-                    protagonist,
-                    antagonist,
-                    supporting,
-                    structure,
-                    plotPoints,
-                    theme,
-                    notes,
-                    date: new Date().toISOString()
-                });
-            }
-
-            localStorage.setItem('vitaflow_novel_outlines', JSON.stringify(novels));
-
-            closeNovelPopup();
-
-            renderNovelOutlines();
-            updateNovelOutlineCount();
-        }
-
-        function deleteNovelOutline(novelId) {
-            if (!confirm('确定要删除这个小说大纲吗？')) return;
-
-            let novels = JSON.parse(localStorage.getItem('vitaflow_novel_outlines') || '[]');
-            novels = novels.filter(n => n.id !== novelId);
-            localStorage.setItem('vitaflow_novel_outlines', JSON.stringify(novels));
-
-            closeNovelPopup();
-
-            renderNovelOutlines();
-            updateNovelOutlineCount();
-        }
-
-        function searchNovelOutlines() {
-            const term = document.getElementById('novelSearch').value.trim();
-            renderNovelOutlines(term);
-        }
-
-        function updateNovelOutlineCount() {
-            const novels = JSON.parse(localStorage.getItem('vitaflow_novel_outlines') || '[]');
-            const el = document.getElementById('novelOutlineCount');
-            if (el) {
-                el.textContent = novels.length + ' 个大纲';
-            }
-        }
-
-        // 学习模块（对标分析/IP商业分析/新技能学习）
-        let learningCurrentCategory = null;
-        let learningCurrentType = null;
-        let learningCurrentPopup = null;
-
-        function closeLearningPopup() {
-            if (learningCurrentPopup) {
-                learningCurrentPopup.remove();
-                learningCurrentPopup = null;
-            }
-        }
-
-        function openLearningDetail(type) {
-            learningCurrentType = type;
-            document.getElementById('mainPage').style.display = 'none';
-            document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
-            document.getElementById('learningPage').classList.add('active');
-
-            const titles = { benchmark: '🎯 对标分析', business: '💼 IP商业分析', skills: '🎨 新技能学习' };
-            const icons = { benchmark: '🎯', business: '💼', skills: '🎨' };
-            document.getElementById('learningPageTitle').textContent = titles[type] || '学习笔记';
-            document.getElementById('learningIcon').textContent = icons[type] || '📚';
-
-            learningCurrentCategory = null;
-            document.getElementById('learningCurrentTitle').textContent = '📝 全部笔记';
-            renderLearningCategories();
-            renderLearningNotes();
-            updateLearningCount();
-        }
-
-        function renderLearningCategories() {
-            const categories = JSON.parse(localStorage.getItem('vitaflow_learning_categories') || '[]');
-            const notes = JSON.parse(localStorage.getItem('vitaflow_learning_notes') || '[]');
-            const typeCategories = categories.filter(c => c.type === learningCurrentType);
-
-            let html = `
-                <div onclick="selectLearningCategory(null)" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${learningCurrentCategory === null ? 'background: linear-gradient(135deg, #667eea, #764ba2); color: white;' : 'background: rgba(102, 126, 234, 0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(102,126,234,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(102,126,234,0.1)'">
-                    📂 全部笔记 <span style="float: right; font-size: 0.8rem;">${notes.filter(n => n.type === learningCurrentType).length}</span>
-                </div>
-            `;
-
-            typeCategories.forEach(cat => {
-                const count = notes.filter(n => n.category === cat.id && n.type === learningCurrentType).length;
-                html += `
-                    <div onclick="selectLearningCategory(${inlineHandlerArg(cat.id)})" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${learningCurrentCategory === cat.id ? 'background: linear-gradient(135deg, #667eea, #764ba2); color: white;' : 'background: rgba(102,126,234,0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(102,126,234,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(102,126,234,0.1)'">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span>${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</span>
-                            <div style="display: flex; gap: 4px;">
-                                <span style="font-size: 0.8rem;">${count}</span>
-                                <button onclick="event.stopPropagation(); deleteLearningCategory(${inlineHandlerArg(cat.id)})" style="background: none; border: none; cursor: pointer; opacity: 0.6;" title="删除">×</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            });
-
-            document.getElementById('learningCategories').innerHTML = html;
-        }
-
-        function selectLearningCategory(catId) {
-            learningCurrentCategory = catId;
-            const categories = JSON.parse(localStorage.getItem('vitaflow_learning_categories') || '[]');
-            if (catId === null) {
-                document.getElementById('learningCurrentTitle').textContent = '📝 全部笔记';
-            } else {
-                const cat = categories.find(c => c.id === catId);
-                document.getElementById('learningCurrentTitle').textContent = `📝 ${cat ? cat.emoji + ' ' + cat.name : ''}`;
-            }
-            renderLearningCategories();
-            renderLearningNotes();
-        }
-
-        function addLearningCategory() {
-            const name = prompt('请输入分类名称：');
-            if (!name) return;
-            const emoji = prompt('请输入表情符号：') || '📌';
-
-            const categories = JSON.parse(localStorage.getItem('vitaflow_learning_categories') || '[]');
-            categories.push({ id: Date.now().toString(), name, emoji, type: learningCurrentType });
-            localStorage.setItem('vitaflow_learning_categories', JSON.stringify(categories));
-
-            renderLearningCategories();
-        }
-
-	        function deleteLearningCategory(catId) {
-	            const categories = JSON.parse(localStorage.getItem('vitaflow_learning_categories') || '[]');
-	            const categoryIndex = categories.findIndex(c => c.id === catId);
-	            if (categoryIndex < 0) return;
-	            if (!confirm('确定要删除这个分类吗？笔记不会被删除。')) return;
-
-            const notes = JSON.parse(localStorage.getItem('vitaflow_learning_notes') || '[]');
-            notes.forEach(note => {
-                if (note.category === catId) note.category = null;
-            });
-            localStorage.setItem('vitaflow_learning_notes', JSON.stringify(notes));
-
-	            categories.splice(categoryIndex, 1);
-            localStorage.setItem('vitaflow_learning_categories', JSON.stringify(categories));
-
-            renderLearningCategories();
-            renderLearningNotes();
-        }
-
-        function renderLearningNotes(searchTerm = '') {
-            const notes = JSON.parse(localStorage.getItem('vitaflow_learning_notes') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_learning_categories') || '[]');
-
-            let filtered = notes.filter(n => n.type === learningCurrentType);
-            if (learningCurrentCategory) {
-                filtered = filtered.filter(n => n.category === learningCurrentCategory);
-            }
-            if (searchTerm) {
-                filtered = filtered.filter(n => n.title.includes(searchTerm) || n.content.includes(searchTerm));
-            }
-
-            if (filtered.length === 0) {
-                document.getElementById('learningNotes').innerHTML = `
-                    <div style="text-align: center; padding: 40px; color: #8b7a7a;">
-                        <div style="font-size: 3rem; margin-bottom: 12px;">📝</div>
-                        <div>暂无笔记</div>
-                    </div>
-                `;
-                return;
-            }
-
-            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-            let html = '';
-            filtered.forEach(note => {
-                const cat = categories.find(c => c.id === note.category);
-                const dateStr = new Date(note.date).toLocaleDateString('zh-CN');
-                const preview = note.content.slice(0, 80) + (note.content.length > 80 ? '...' : '');
-
-                html += `
-                    <div onclick="openLearningEditor(${inlineHandlerArg(note.id)})" style="background: rgba(255,255,255,0.7); border-radius: 16px; padding: 16px; cursor: pointer; border: 1px solid rgba(102, 126, 234, 0.2);" onmouseover="this.style.background='rgba(102,126,234,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 8px; font-size: 1rem;">${escapeHtml(note.title)}</div>
-                        <div style="font-size: 0.85rem; color: #5a4a5a; line-height: 1.5; margin-bottom: 10px; white-space: pre-wrap;">${escapeHtml(preview)}</div>
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div style="font-size: 0.75rem; color: #8b7a7a;">${dateStr}</div>
-                            ${cat ? `<div style="font-size: 0.75rem; background: rgba(102,126,234,0.2); padding: 2px 8px; border-radius: 8px;">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</div>` : ''}
-                        </div>
-                    </div>
-                `;
-            });
-
-            document.getElementById('learningNotes').innerHTML = html;
-        }
-
-        function openLearningEditor(noteId = null) {
-            closeLearningPopup();
-
-            const notes = JSON.parse(localStorage.getItem('vitaflow_learning_notes') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_learning_categories') || '[]');
-            const note = noteId ? notes.find(n => n.id === noteId) : null;
-
-            const typeLabels = { benchmark: '对标分析', business: 'IP商业分析', skills: '新技能学习' };
-
-            learningCurrentPopup = document.createElement('div');
-            learningCurrentPopup.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: flex; align-items: center; justify-content: center;';
-            learningCurrentPopup.onclick = function(e) { if (e.target === this) closeLearningPopup(); };
-
-            const saveFunc = 'saveLearningNote(' + inlineHandlerArg(note ? note.id : null) + ')';
-
-            learningCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 700px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.3rem; color: #6a4a7a;">${note ? '✏️ 编辑笔记' : '📝 新建笔记'} - ${typeLabels[learningCurrentType]}</div>
-                        <button onclick="closeLearningPopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">标题</label>
-                        <input type="text" id="learningNoteTitle" placeholder="输入笔记标题..." style="width: 100%; padding: 12px; border: 2px solid rgba(102,126,234,0.3); border-radius: 12px; font-size: 1rem;" value="${note ? escapeHtml(note.title) : ''}">
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">归类（可选）</label>
-                        <select id="learningCategory" style="width: 100%; padding: 12px; border: 2px solid rgba(102,126,234,0.3); border-radius: 12px; font-size: 1rem;">
-                            <option value="">不归类</option>
-                            ${categories.filter(c => c.type === learningCurrentType).map(c => `<option value="${escapeHtml(c.id)}" ${note && note.category === c.id ? 'selected' : ''}>${escapeHtml(c.emoji)} ${escapeHtml(c.name)}</option>`).join('')}
-                        </select>
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">笔记内容</label>
-                        <textarea id="learningContent" placeholder="输入笔记内容..." style="width: 100%; height: 200px; padding: 12px; border: 2px solid rgba(102,126,234,0.3); border-radius: 12px; font-size: 1rem; resize: vertical;">${note ? escapeHtml(note.content) : ''}</textarea>
-                    </div>
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeLearningPopup()">取消</button>
-                        ${note ? `<button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #c4679c, #8b5e9e);" onclick="deleteLearningNote(${inlineHandlerArg(note.id)})">删除</button>` : ''}
-                        <button class="add-btn" style="flex: 2; background: linear-gradient(135deg, #667eea, #764ba2);" onclick="${saveFunc}">保存笔记</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(learningCurrentPopup);
-        }
-
-        function saveLearningNote(noteId) {
-            const title = document.getElementById('learningNoteTitle').value.trim();
-            const content = document.getElementById('learningContent').value.trim();
-            const category = document.getElementById('learningCategory').value;
-
-            if (!title) { alert('请输入笔记标题！'); return; }
-
-            let notes = JSON.parse(localStorage.getItem('vitaflow_learning_notes') || '[]');
-
-            if (noteId !== null && noteId !== undefined && noteId !== 'null') {
-                const index = notes.findIndex(n => n.id === noteId);
-                if (index >= 0) {
-                    notes[index] = { ...notes[index], title, content, category: category || null, date: new Date().toISOString() };
-                }
-            } else {
-                notes.push({ id: Date.now().toString(), title, content, category: category || null, type: learningCurrentType, date: new Date().toISOString() });
-            }
-
-            localStorage.setItem('vitaflow_learning_notes', JSON.stringify(notes));
-            closeLearningPopup();
-            renderLearningNotes();
-            renderLearningCategories();
-            updateLearningCount();
-        }
-
-        function deleteLearningNote(noteId) {
-            if (!confirm('确定要删除这条笔记吗？')) return;
-            let notes = JSON.parse(localStorage.getItem('vitaflow_learning_notes') || '[]');
-            notes = notes.filter(n => n.id !== noteId);
-            localStorage.setItem('vitaflow_learning_notes', JSON.stringify(notes));
-            closeLearningPopup();
-            renderLearningNotes();
-            renderLearningCategories();
-            updateLearningCount();
-        }
-
-        function searchLearningNotes() {
-            const term = document.getElementById('learningSearch').value.trim();
-            renderLearningNotes(term);
-        }
-
-        function updateLearningCount() {
-            const notes = JSON.parse(localStorage.getItem('vitaflow_learning_notes') || '[]');
-            const counts = { benchmark: 0, business: 0, skills: 0 };
-            notes.forEach(n => { if (counts[n.type] !== undefined) counts[n.type]++; });
-            const ids = { benchmark: 'benchmarkCount', business: 'businessCount', skills: 'skillsCount' };
-            Object.keys(counts).forEach(type => {
-                const el = document.getElementById(ids[type]);
-                if (el) el.textContent = counts[type] + ' 个笔记';
-            });
-        }
-
-        // 读书笔记模块
-        let readingCurrentCategory = null;
-        let readingCurrentPopup = null;
-
-        function closeReadingPopup() {
-            if (readingCurrentPopup) {
-                readingCurrentPopup.remove();
-                readingCurrentPopup = null;
-            }
-        }
-
-        function openReadingNoteDetail() {
-            document.getElementById('mainPage').style.display = 'none';
-            document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
-            document.getElementById('readingNotePage').classList.add('active');
-            readingCurrentCategory = null;
-            document.getElementById('readingCurrentTitle').textContent = '📝 全部书籍';
-            renderReadingCategories();
-            renderReadingNotes();
-            updateReadingNoteCount();
-        }
-
-        function renderReadingCategories() {
-            const categories = JSON.parse(localStorage.getItem('vitaflow_reading_categories') || '[]');
-            const notes = JSON.parse(localStorage.getItem('vitaflow_reading_notes') || '[]');
-
-            let html = `
-                <div onclick="selectReadingCategory(null)" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${readingCurrentCategory === null ? 'background: linear-gradient(135deg, #74ebd5, #9face6); color: white;' : 'background: rgba(116, 235, 213, 0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(116,235,213,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(116,235,213,0.1)'">
-                    📚 全部书籍 <span style="float: right; font-size: 0.8rem;">${notes.length}</span>
-                </div>
-            `;
-
-            categories.forEach(cat => {
-                const count = notes.filter(n => n.category === cat.id).length;
-                html += `
-                    <div onclick="selectReadingCategory(${inlineHandlerArg(cat.id)})" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${readingCurrentCategory === cat.id ? 'background: linear-gradient(135deg, #74ebd5, #9face6); color: white;' : 'background: rgba(116,235,213,0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(116,235,213,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(116,235,213,0.1)'">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span>${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</span>
-                            <div style="display: flex; gap: 4px;">
-                                <span style="font-size: 0.8rem;">${count}</span>
-                                <button onclick="event.stopPropagation(); deleteReadingCategory(${inlineHandlerArg(cat.id)})" style="background: none; border: none; cursor: pointer; opacity: 0.6;" title="删除">×</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            });
-
-            document.getElementById('readingCategories').innerHTML = html;
-        }
-
-        function selectReadingCategory(catId) {
-            readingCurrentCategory = catId;
-            const categories = JSON.parse(localStorage.getItem('vitaflow_reading_categories') || '[]');
-            if (catId === null) {
-                document.getElementById('readingCurrentTitle').textContent = '📚 全部书籍';
-            } else {
-                const cat = categories.find(c => c.id === catId);
-                document.getElementById('readingCurrentTitle').textContent = `📚 ${cat ? cat.emoji + ' ' + cat.name : ''}`;
-            }
-            renderReadingCategories();
-            renderReadingNotes();
-        }
-
-        function addReadingCategory() {
-            const name = prompt('请输入书籍分类名称（如：小说、心理学、技术类）：');
-            if (!name) return;
-            const emoji = prompt('请输入表情符号：') || '📖';
-
-            const categories = JSON.parse(localStorage.getItem('vitaflow_reading_categories') || '[]');
-            categories.push({ id: Date.now().toString(), name, emoji });
-            localStorage.setItem('vitaflow_reading_categories', JSON.stringify(categories));
-
-            renderReadingCategories();
-        }
-
-	        function deleteReadingCategory(catId) {
-	            const categories = JSON.parse(localStorage.getItem('vitaflow_reading_categories') || '[]');
-	            const categoryIndex = categories.findIndex(c => c.id === catId);
-	            if (categoryIndex < 0) return;
-	            if (!confirm('确定要删除这个分类吗？笔记不会被删除。')) return;
-
-            const notes = JSON.parse(localStorage.getItem('vitaflow_reading_notes') || '[]');
-            notes.forEach(note => { if (note.category === catId) note.category = null; });
-            localStorage.setItem('vitaflow_reading_notes', JSON.stringify(notes));
-
-	            categories.splice(categoryIndex, 1);
-            localStorage.setItem('vitaflow_reading_categories', JSON.stringify(categories));
-
-            renderReadingCategories();
-            renderReadingNotes();
-        }
-
-        function renderReadingNotes(searchTerm = '') {
-            const notes = JSON.parse(localStorage.getItem('vitaflow_reading_notes') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_reading_categories') || '[]');
-
-            let filtered = [...notes];
-            if (readingCurrentCategory) {
-                filtered = filtered.filter(n => n.category === readingCurrentCategory);
-            }
-            if (searchTerm) {
-                filtered = filtered.filter(n => n.bookTitle.includes(searchTerm) || n.thoughts.includes(searchTerm) || n.summary.includes(searchTerm));
-            }
-
-            if (filtered.length === 0) {
-                document.getElementById('readingNotes').innerHTML = `
-                    <div style="text-align: center; padding: 40px; color: #8b7a7a;">
-                        <div style="font-size: 3rem; margin-bottom: 12px;">📖</div>
-                        <div>暂无读书笔记</div>
-                    </div>
-                `;
-                return;
-            }
-
-            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-            let html = '';
-            filtered.forEach(note => {
-                const cat = categories.find(c => c.id === note.category);
-                const dateStr = new Date(note.date).toLocaleDateString('zh-CN');
-                const progress = Math.max(0, Math.min(100, Number(note.progress) || 0));
-
-                html += `
-                    <div onclick="openReadingEditor(${inlineHandlerArg(note.id)})" style="background: rgba(255,255,255,0.7); border-radius: 16px; padding: 16px; cursor: pointer; border: 1px solid rgba(116, 235, 213, 0.3);" onmouseover="this.style.background='rgba(116,235,213,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 8px; font-size: 1rem;">📖 ${escapeHtml(note.bookTitle)}</div>
-                        <div style="font-size: 0.85rem; color: #5a4a5a; margin-bottom: 8px;">章节：${escapeHtml(note.chapter) || '未设置'}</div>
-                        <div style="background: rgba(116,235,213,0.2); border-radius: 8px; height: 6px; margin-bottom: 8px;">
-                            <div style="background: linear-gradient(135deg, #74ebd5, #9face6); height: 100%; border-radius: 8px; width: ${progress}%;"></div>
-                        </div>
-                        <div style="font-size: 0.75rem; color: #8b7a7a; margin-bottom: 8px;">阅读进度：${progress}%</div>
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div style="font-size: 0.75rem; color: #8b7a7a;">${dateStr}</div>
-                            ${cat ? `<div style="font-size: 0.75rem; background: rgba(116,235,213,0.3); padding: 2px 8px; border-radius: 8px;">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</div>` : ''}
-                        </div>
-                    </div>
-                `;
-            });
-
-            document.getElementById('readingNotes').innerHTML = html;
-        }
-
-        function openReadingEditor(noteId = null) {
-            closeReadingPopup();
-
-            const notes = JSON.parse(localStorage.getItem('vitaflow_reading_notes') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_reading_categories') || '[]');
-            const note = noteId ? notes.find(n => n.id === noteId) : null;
-            const progress = note ? Math.max(0, Math.min(100, Number(note.progress) || 0)) : 0;
-
-            readingCurrentPopup = document.createElement('div');
-            readingCurrentPopup.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: flex; align-items: center; justify-content: center;';
-            readingCurrentPopup.onclick = function(e) { if (e.target === this) closeReadingPopup(); };
-
-            readingCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 800px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.3rem; color: #6a4a7a;">${note ? '✏️ 编辑读书笔记' : '📖 新建读书笔记'}</div>
-                        <button onclick="closeReadingPopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-
-                    <div style="background: linear-gradient(135deg, rgba(116,235,213,0.1), rgba(159,206,230,0.1)); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">📚 书籍信息</div>
-                        <div style="margin-bottom: 12px;">
-                            <input type="text" id="readingBookTitle" placeholder="书名：《...》" style="width: 100%; padding: 12px; border: 2px solid rgba(116,235,213,0.3); border-radius: 12px; font-size: 1rem;" value="${note ? escapeHtml(note.bookTitle) : ''}">
-                        </div>
-                        <div style="display: flex; gap: 12px;">
-                            <div style="flex: 1;">
-                                <input type="text" id="readingChapter" placeholder="当前章节" style="width: 100%; padding: 12px; border: 2px solid rgba(116,235,213,0.3); border-radius: 12px; font-size: 1rem;" value="${note ? escapeHtml(note.chapter) : ''}">
-                            </div>
-                            <div style="flex: 1;">
-                                <select id="readingCategorySelect" style="width: 100%; padding: 12px; border: 2px solid rgba(116,235,213,0.3); border-radius: 12px; font-size: 1rem;">
-                                    <option value="">选择分类</option>
-                                    ${categories.map(c => `<option value="${escapeHtml(c.id)}" ${note && note.category === c.id ? 'selected' : ''}>${escapeHtml(c.emoji)} ${escapeHtml(c.name)}</option>`).join('')}
-                                </select>
-                            </div>
-                        </div>
-                        <div style="margin-top: 12px;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 8px;">阅读进度：<span id="readingProgressValue">${progress}</span>%</div>
-                            <input type="range" id="readingProgress" min="0" max="100" value="${progress}" oninput="document.getElementById('readingProgressValue').textContent = this.value" style="width: 100%;">
-                        </div>
-                    </div>
-
-                    <div style="background: rgba(255,255,255,0.8); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">📝 章节小结</div>
-                        <textarea id="readingSummary" placeholder="用自己的话总结这一章节/部分的核心内容..." style="width: 100%; height: 100px; padding: 12px; border: 2px solid rgba(116,235,213,0.2); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.summary) : ''}</textarea>
-                    </div>
-
-                    <div style="background: linear-gradient(135deg, rgba(116,235,213,0.1), rgba(159,206,230,0.1)); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">💡 思考与感悟</div>
-                        <textarea id="readingThoughts" placeholder="这一章节引发了哪些思考？&#10;• 与已有知识有什么联系？&#10;• 有什么疑问或困惑？&#10;• 对实际生活有什么启发？" style="width: 100%; height: 120px; padding: 12px; border: 2px solid rgba(116,235,213,0.3); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.thoughts) : ''}</textarea>
-                    </div>
-
-                    <div style="background: rgba(255,255,255,0.8); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">📒 摘录与笔记</div>
-                        <textarea id="readingQuotes" placeholder="记录喜欢的段落、金句或重要知识点..." style="width: 100%; height: 100px; padding: 12px; border: 2px solid rgba(116,235,213,0.2); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.quotes) : ''}</textarea>
-                    </div>
-
-                    <div style="background: linear-gradient(135deg, rgba(116,235,213,0.1), rgba(159,206,230,0.1)); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">🎯 下一步行动</div>
-                        <textarea id="readingAction" placeholder="基于阅读内容，接下来要做什么？&#10;• 继续阅读下一章节&#10;• 查找相关资料&#10;• 实践书中的方法" style="width: 100%; height: 80px; padding: 12px; border: 2px solid rgba(116,235,213,0.3); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.action) : ''}</textarea>
-                    </div>
-
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeReadingPopup()">取消</button>
-                        ${note ? `<button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #c4679c, #8b5e9e);" onclick="deleteReadingNote(${inlineHandlerArg(note.id)})">删除</button>` : ''}
-                        <button class="add-btn" style="flex: 2; background: linear-gradient(135deg, #74ebd5, #9face6);" onclick="saveReadingNote(${inlineHandlerArg(note ? note.id : null)})">保存笔记</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(readingCurrentPopup);
-        }
-
-        function saveReadingNote(noteId) {
-            const bookTitle = document.getElementById('readingBookTitle').value.trim();
-            const chapter = document.getElementById('readingChapter').value.trim();
-            const category = document.getElementById('readingCategorySelect').value;
-            const progress = parseInt(document.getElementById('readingProgress').value);
-            const summary = document.getElementById('readingSummary').value.trim();
-            const thoughts = document.getElementById('readingThoughts').value.trim();
-            const quotes = document.getElementById('readingQuotes').value.trim();
-            const action = document.getElementById('readingAction').value.trim();
-
-            if (!bookTitle) { alert('请输入书名！'); return; }
-
-            let notes = JSON.parse(localStorage.getItem('vitaflow_reading_notes') || '[]');
-
-            if (noteId && noteId !== 'null') {
-                const index = notes.findIndex(n => n.id === noteId);
-                if (index >= 0) {
-                    notes[index] = { ...notes[index], bookTitle, chapter, category: category || null, progress, summary, thoughts, quotes, action, date: new Date().toISOString() };
-                }
-            } else {
-                notes.push({ id: Date.now().toString(), bookTitle, chapter, category: category || null, progress, summary, thoughts, quotes, action, date: new Date().toISOString() });
-            }
-
-            localStorage.setItem('vitaflow_reading_notes', JSON.stringify(notes));
-            closeReadingPopup();
-            renderReadingNotes();
-            renderReadingCategories();
-            updateReadingNoteCount();
-        }
-
-        function deleteReadingNote(noteId) {
-            if (!confirm('确定要删除这条读书笔记吗？')) return;
-            let notes = JSON.parse(localStorage.getItem('vitaflow_reading_notes') || '[]');
-            notes = notes.filter(n => n.id !== noteId);
-            localStorage.setItem('vitaflow_reading_notes', JSON.stringify(notes));
-            closeReadingPopup();
-            renderReadingNotes();
-            renderReadingCategories();
-            updateReadingNoteCount();
-        }
-
-        function searchReadingNotes() {
-            const term = document.getElementById('readingSearch').value.trim();
-            renderReadingNotes(term);
-        }
-
-        function updateReadingNoteCount() {
-            const notes = JSON.parse(localStorage.getItem('vitaflow_reading_notes') || '[]');
-            const el = document.getElementById('readingNoteCount');
-            if (el) el.textContent = notes.length + ' 个笔记';
-        }
-
-        // 电影鉴赏模块
-        let filmCurrentCategory = null;
-        let filmCurrentPopup = null;
-        let filmImageData = [];
-
-        function closeFilmPopup() {
-            if (filmCurrentPopup) {
-                filmCurrentPopup.remove();
-                filmCurrentPopup = null;
-                filmImageData = [];
-            }
-        }
-
-        function openFilmDetail() {
-            document.getElementById('mainPage').style.display = 'none';
-            document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
-            document.getElementById('filmPage').classList.add('active');
-            filmCurrentCategory = null;
-            document.getElementById('filmCurrentTitle').textContent = '🎬 全部电影';
-            renderFilmCategories();
-            renderFilmNotes();
-            updateFilmCount();
-        }
-
-        function renderFilmCategories() {
-            const categories = JSON.parse(localStorage.getItem('vitaflow_film_categories') || '[]');
-            const notes = JSON.parse(localStorage.getItem('vitaflow_film_notes') || '[]');
-
-            let html = `
-                <div onclick="selectFilmCategory(null)" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${filmCurrentCategory === null ? 'background: linear-gradient(135deg, #e88a4c, #d470a0); color: white;' : 'background: rgba(232,138,76,0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(232,138,76,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(232,138,76,0.1)'">
-                    🎬 全部电影 <span style="float: right; font-size: 0.8rem;">${notes.length}</span>
-                </div>
-            `;
-
-            categories.forEach(cat => {
-                const count = notes.filter(n => n.category === cat.id).length;
-                html += `
-                    <div onclick="selectFilmCategory(${inlineHandlerArg(cat.id)})" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${filmCurrentCategory === cat.id ? 'background: linear-gradient(135deg, #e88a4c, #d470a0); color: white;' : 'background: rgba(232,138,76,0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(232,138,76,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(232,138,76,0.1)'">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span>${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</span>
-                            <div style="display: flex; gap: 4px;">
-                                <span style="font-size: 0.8rem;">${count}</span>
-                                <button onclick="event.stopPropagation(); deleteFilmCategory(${inlineHandlerArg(cat.id)})" style="background: none; border: none; cursor: pointer; opacity: 0.6;" title="删除">×</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            });
-
-            document.getElementById('filmCategories').innerHTML = html;
-        }
-
-        function selectFilmCategory(catId) {
-            filmCurrentCategory = catId;
-            const categories = JSON.parse(localStorage.getItem('vitaflow_film_categories') || '[]');
-            if (catId === null) {
-                document.getElementById('filmCurrentTitle').textContent = '🎬 全部电影';
-            } else {
-                const cat = categories.find(c => c.id === catId);
-                document.getElementById('filmCurrentTitle').textContent = `🎬 ${cat ? cat.emoji + ' ' + cat.name : ''}`;
-            }
-            renderFilmCategories();
-            renderFilmNotes();
-        }
-
-        function addFilmCategory() {
-            const name = prompt('请输入电影分类名称（如：剧情片、纪录片、科幻片）：');
-            if (!name) return;
-            const emoji = prompt('请输入表情符号：') || '🎬';
-
-            const categories = JSON.parse(localStorage.getItem('vitaflow_film_categories') || '[]');
-            categories.push({ id: Date.now().toString(), name, emoji });
-            localStorage.setItem('vitaflow_film_categories', JSON.stringify(categories));
-
-            renderFilmCategories();
-        }
-
-	        function deleteFilmCategory(catId) {
-	            const categories = JSON.parse(localStorage.getItem('vitaflow_film_categories') || '[]');
-	            const categoryIndex = categories.findIndex(c => c.id === catId);
-	            if (categoryIndex < 0) return;
-	            if (!confirm('确定要删除这个分类吗？笔记不会被删除。')) return;
-
-            const notes = JSON.parse(localStorage.getItem('vitaflow_film_notes') || '[]');
-            notes.forEach(note => { if (note.category === catId) note.category = null; });
-            localStorage.setItem('vitaflow_film_notes', JSON.stringify(notes));
-
-	            categories.splice(categoryIndex, 1);
-            localStorage.setItem('vitaflow_film_categories', JSON.stringify(categories));
-
-            renderFilmCategories();
-            renderFilmNotes();
-        }
-
-        function renderFilmNotes(searchTerm = '') {
-            const notes = JSON.parse(localStorage.getItem('vitaflow_film_notes') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_film_categories') || '[]');
-
-            let filtered = [...notes];
-            if (filmCurrentCategory) {
-                filtered = filtered.filter(n => n.category === filmCurrentCategory);
-            }
-            if (searchTerm) {
-                filtered = filtered.filter(n => n.filmTitle.includes(searchTerm) || n.director.includes(searchTerm) || n.reflection.includes(searchTerm));
-            }
-
-            if (filtered.length === 0) {
-                document.getElementById('filmNotes').innerHTML = `
-                    <div style="text-align: center; padding: 40px; color: #8b7a7a;">
-                        <div style="font-size: 3rem; margin-bottom: 12px;">🎬</div>
-                        <div>暂无电影笔记</div>
-                    </div>
-                `;
-                return;
-            }
-
-            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-            let html = '';
-            filtered.forEach(note => {
-                const cat = categories.find(c => c.id === note.category);
-                const dateStr = new Date(note.date).toLocaleDateString('zh-CN');
-                const preview = note.reflection ? note.reflection.slice(0, 60) + (note.reflection.length > 60 ? '...' : '') : '';
-                const rating = Math.max(0, Math.min(10, Number.parseInt(note.rating, 10) || 0));
-
-                html += `
-                    <div onclick="openFilmEditor(${inlineHandlerArg(note.id)})" style="background: rgba(255,255,255,0.7); border-radius: 16px; padding: 16px; cursor: pointer; border: 1px solid rgba(232,138,76,0.3);" onmouseover="this.style.background='rgba(232,138,76,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                        ${note.images && note.images.length > 0 ? `<div style="width: 100%; height: 100px; border-radius: 12px; overflow: hidden; margin-bottom: 12px; background: rgba(232,138,76,0.1);"><img src="${escapeHtml(note.images[0])}" style="width: 100%; height: 100%; object-fit: cover;"></div>` : ''}
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 8px; font-size: 1rem;">🎬 ${escapeHtml(note.filmTitle)}</div>
-                        <div style="font-size: 0.85rem; color: #5a4a5a; margin-bottom: 8px;">导演：${escapeHtml(note.director) || '未知'}</div>
-                        <div style="font-size: 0.85rem; color: #5a4a5a; margin-bottom: 8px;">评分：${'⭐'.repeat(rating)}</div>
-                        ${preview ? `<div style="font-size: 0.85rem; color: #5a4a5a; line-height: 1.4;">${escapeHtml(preview)}</div>` : ''}
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
-                            <div style="font-size: 0.75rem; color: #8b7a7a;">${dateStr}</div>
-                            ${cat ? `<div style="font-size: 0.75rem; background: rgba(232,138,76,0.2); padding: 2px 8px; border-radius: 8px;">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</div>` : ''}
-                        </div>
-                    </div>
-                `;
-            });
-
-            document.getElementById('filmNotes').innerHTML = html;
-        }
-
-        function openFilmEditor(noteId = null) {
-            closeFilmPopup();
-
-            const notes = JSON.parse(localStorage.getItem('vitaflow_film_notes') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_film_categories') || '[]');
-            const note = noteId ? notes.find(n => n.id === noteId) : null;
-            const rating = note ? Math.max(1, Math.min(10, Number.parseInt(note.rating, 10) || 5)) : 5;
-
-            filmImageData = note && note.images ? [...note.images] : [];
-
-            filmCurrentPopup = document.createElement('div');
-            filmCurrentPopup.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: flex; align-items: center; justify-content: center;';
-            filmCurrentPopup.onclick = function(e) { if (e.target === this) closeFilmPopup(); };
-
-            filmCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 900px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.3rem; color: #6a4a7a;">${note ? '✏️ 编辑电影笔记' : '🎬 新建电影笔记'}</div>
-                        <button onclick="closeFilmPopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-
-                    <div style="background: linear-gradient(135deg, rgba(232,138,76,0.1), rgba(212,112,160,0.1)); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">🎬 电影基本信息</div>
-                        <div style="display: flex; gap: 12px; margin-bottom: 12px;">
-                            <div style="flex: 2;">
-                                <input type="text" id="filmTitle" placeholder="电影名称" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;" value="${note ? escapeHtml(note.filmTitle) : ''}">
-                            </div>
-                            <div style="flex: 1;">
-                                <input type="text" id="filmYear" placeholder="年份" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;" value="${note ? escapeHtml(note.year) : ''}">
-                            </div>
-                        </div>
-                        <div style="display: flex; gap: 12px; margin-bottom: 12px;">
-                            <div style="flex: 1;">
-                                <input type="text" id="filmDirector" placeholder="导演" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;" value="${note ? escapeHtml(note.director) : ''}">
-                            </div>
-                            <div style="flex: 1;">
-                                <select id="filmCategory" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;">
-                                    <option value="">选择分类</option>
-                                    ${categories.map(c => `<option value="${escapeHtml(c.id)}" ${note && note.category === c.id ? 'selected' : ''}>${escapeHtml(c.emoji)} ${escapeHtml(c.name)}</option>`).join('')}
-                                </select>
-                            </div>
-                        </div>
-                        <div style="margin-bottom: 12px;">
-                            <select id="filmGenre" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;">
-                                <option value="">选择类型</option>
-                                <option value="剧情" ${note && note.genre === '剧情' ? 'selected' : ''}>剧情</option>
-                                <option value="喜剧" ${note && note.genre === '喜剧' ? 'selected' : ''}>喜剧</option>
-                                <option value="动作" ${note && note.genre === '动作' ? 'selected' : ''}>动作</option>
-                                <option value="科幻" ${note && note.genre === '科幻' ? 'selected' : ''}>科幻</option>
-                                <option value="悬疑" ${note && note.genre === '悬疑' ? 'selected' : ''}>悬疑</option>
-                                <option value="恐怖" ${note && note.genre === '恐怖' ? 'selected' : ''}>恐怖</option>
-                                <option value="爱情" ${note && note.genre === '爱情' ? 'selected' : ''}>爱情</option>
-                                <option value="纪录片" ${note && note.genre === '纪录片' ? 'selected' : ''}>纪录片</option>
-                                <option value="动画" ${note && note.genre === '动画' ? 'selected' : ''}>动画</option>
-                            </select>
-                        </div>
-                        <div style="margin-bottom: 12px;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 8px;">个人评分：<span id="filmRatingValue">${rating}</span>/10</div>
-                            <input type="range" id="filmRating" min="1" max="10" value="${rating}" oninput="document.getElementById('filmRatingValue').textContent = this.value" style="width: 100%;">
-                        </div>
-                        <div style="margin-bottom: 16px;">
-                            <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 8px;">🖼️ 海报/截图上传</label>
-                            <input type="file" id="filmImage" accept="image/*" style="display: none;" onchange="previewFilmImage(event)">
-                            <button class="add-btn" style="background: rgba(232,138,76,0.2); color: #6a4a7a; border: 1px dashed rgba(232,138,76,0.4);" onclick="document.getElementById('filmImage').click()">上传图片</button>
-                            <div id="filmImagePreview" style="margin-top: 12px; display: flex; flex-wrap: wrap; gap: 12px;"></div>
-                        </div>
-                    </div>
-
-                    <div style="background: rgba(255,255,255,0.8); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">🎬 导演视角分析</div>
-                        <div style="margin-bottom: 12px;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 6px;">导演想要表达什么？叙事风格有何特点？</div>
-                            <textarea id="filmDirectorView" placeholder="从编导角度分析：&#10;• 导演的创作意图&#10;• 叙事结构与节奏把控&#10;• 镜头语言的运用" style="width: 100%; height: 80px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.directorView) : ''}</textarea>
-                        </div>
-                        <div>
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 6px;">技术层面的评价（摄影、剪辑、配乐等）</div>
-                            <textarea id="filmTechnical" placeholder="技术分析：&#10;• 摄影风格与画面构图&#10;• 剪辑节奏与转场效果&#10;• 配乐与声音设计" style="width: 100%; height: 80px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.technical) : ''}</textarea>
-                        </div>
-                    </div>
-
-                    <div style="background: linear-gradient(135deg, rgba(232,138,76,0.1), rgba(212,112,160,0.1)); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">🎭 影视鉴赏视角</div>
-                        <div style="margin-bottom: 12px;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 6px;">主题与内涵解读</div>
-                            <textarea id="filmTheme" placeholder="主题分析：&#10;• 核心主题是什么？&#10;• 表达了什么深层含义？&#10;• 与社会/文化有什么联系？" style="width: 100%; height: 80px; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.theme) : ''}</textarea>
-                        </div>
-                        <div>
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 6px;">符号、隐喻与象征手法</div>
-                            <textarea id="filmSymbolism" placeholder="符号分析：&#10;• 片中有哪些重要符号？&#10;• 有什么隐喻或象征？&#10;• 色彩/场景有何寓意？" style="width: 100%; height: 80px; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.symbolism) : ''}</textarea>
-                        </div>
-                    </div>
-
-                    <div style="background: rgba(255,255,255,0.8); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">💭 个人感受与反思</div>
-                        <textarea id="filmReflection" placeholder="写下你的观影感受：&#10;• 这部电影带给你什么触动？&#10;• 与你之前看过的同类型电影相比如何？&#10;• 会推荐给什么人看？" style="width: 100%; height: 120px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.reflection) : ''}</textarea>
-                    </div>
-
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeFilmPopup()">取消</button>
-                        ${note ? `<button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #c4679c, #8b5e9e);" onclick="deleteFilmNote(${inlineHandlerArg(note.id)})">删除</button>` : ''}
-                        <button class="add-btn" style="flex: 2; background: linear-gradient(135deg, #e88a4c, #d470a0);" onclick="saveFilmNote(${inlineHandlerArg(note ? note.id : null)})">保存笔记</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(filmCurrentPopup);
-
-            if (filmImageData.length > 0) {
-                renderFilmImagePreviews();
-            }
-        }
-
-        function previewFilmImage(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                filmImageData.push(e.target.result);
-                renderFilmImagePreviews();
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function renderFilmImagePreviews() {
-            const container = document.getElementById('filmImagePreview');
-            if (!container) return;
-
-            container.innerHTML = filmImageData.map((img, idx) => `
-                <div style="position: relative; width: 100px; height: 100px;">
-                    <img src="${escapeHtml(img)}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;">
-                    <button onclick="removeFilmImage(${idx})" style="position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; border-radius: 50%; background: #c4679c; color: white; border: none; cursor: pointer; font-size: 14px; line-height: 24px;">×</button>
-                </div>
-            `).join('');
-        }
-
-        function removeFilmImage(idx) {
-            filmImageData.splice(idx, 1);
-            renderFilmImagePreviews();
-        }
-
-        function saveFilmNote(noteId) {
-            const filmTitle = document.getElementById('filmTitle').value.trim();
-            const year = document.getElementById('filmYear').value.trim();
-            const director = document.getElementById('filmDirector').value.trim();
-            const genre = document.getElementById('filmGenre').value;
-            const rating = parseInt(document.getElementById('filmRating').value);
-            const category = document.getElementById('filmCategory').value;
-            const directorView = document.getElementById('filmDirectorView').value.trim();
-            const technical = document.getElementById('filmTechnical').value.trim();
-            const theme = document.getElementById('filmTheme').value.trim();
-            const symbolism = document.getElementById('filmSymbolism').value.trim();
-            const reflection = document.getElementById('filmReflection').value.trim();
-
-            if (!filmTitle) { alert('请输入电影名称！'); return; }
-
-            let notes = JSON.parse(localStorage.getItem('vitaflow_film_notes') || '[]');
-
-            if (noteId && noteId !== 'null') {
-                const index = notes.findIndex(n => n.id === noteId);
-                if (index >= 0) {
-                    notes[index] = { ...notes[index], filmTitle, year, director, genre, rating, category: category || null, directorView, technical, theme, symbolism, reflection, images: filmImageData, date: new Date().toISOString() };
-                }
-            } else {
-                notes.push({ id: Date.now().toString(), filmTitle, year, director, genre, rating, category: category || null, directorView, technical, theme, symbolism, reflection, images: filmImageData, date: new Date().toISOString() });
-            }
-
-            localStorage.setItem('vitaflow_film_notes', JSON.stringify(notes));
-            closeFilmPopup();
-            renderFilmNotes();
-            renderFilmCategories();
-            updateFilmCount();
-        }
-
-        function deleteFilmNote(noteId) {
-            if (!confirm('确定要删除这条电影笔记吗？')) return;
-            let notes = JSON.parse(localStorage.getItem('vitaflow_film_notes') || '[]');
-            notes = notes.filter(n => n.id !== noteId);
-            localStorage.setItem('vitaflow_film_notes', JSON.stringify(notes));
-            closeFilmPopup();
-            renderFilmNotes();
-            renderFilmCategories();
-            updateFilmCount();
-        }
-
-        function searchFilmNotes() {
-            const term = document.getElementById('filmSearch').value.trim();
-            renderFilmNotes(term);
-        }
-
-        function updateFilmCount() {
-            const notes = JSON.parse(localStorage.getItem('vitaflow_film_notes') || '[]');
-            const el = document.getElementById('filmCount');
-            if (el) el.textContent = notes.length + ' 个笔记';
-        }
-
-        // 自媒体运营日历模块
-        let mediaCalendarStatsChart = null;
-
-        function initMediaCalendarStorage() {
-            if (!localStorage.getItem('vitaflow_media_calendar')) {
-                localStorage.setItem('vitaflow_media_calendar', JSON.stringify({}));
-            }
-            const today = new Date();
-            const startDate = new Date(today);
-            startDate.setDate(startDate.getDate() - 6);
-            document.getElementById('mediaCalendarStartDate').value = formatLocalDate(startDate);
-            document.getElementById('mediaCalendarEndDate').value = formatLocalDate(today);
-        }
-
-        function renderMediaCalendar() {
-            const startDate = document.getElementById('mediaCalendarStartDate').value;
-            const endDate = document.getElementById('mediaCalendarEndDate').value;
-
-            if (!startDate || !endDate) {
-                alert('请选择开始和结束日期');
-                return;
-            }
-
-            const start = parseLocalDate(startDate);
-            const end = parseLocalDate(endDate);
-
-            if (start > end) {
-                alert('开始日期不能晚于结束日期');
-                return;
-            }
-
-            const data = JSON.parse(localStorage.getItem('vitaflow_media_calendar') || '{}');
-            const tableEl = document.getElementById('mediaCalendarTable');
-
-            const dates = [];
-            const current = new Date(start);
-            while (current <= end) {
-                dates.push(formatLocalDate(current));
-                current.setDate(current.getDate() + 1);
-            }
-
-            let html = `
-                <table style="width: 100%; border-collapse: separate; border-spacing: 0 12px;">
-                    <thead>
-                        <tr style="background: linear-gradient(135deg, rgba(196, 103, 156, 0.1), rgba(139, 94, 158, 0.1));">
-                            <th style="padding: 12px 16px; border-radius: 12px 0 0 12px; font-weight: 600; color: #6a4a5a; text-align: left; width: 120px;">日期</th>
-                            <th style="padding: 12px 8px; font-weight: 600; color: #ffb347; text-align: center; width: 60px;">抖音</th>
-                            <th style="padding: 12px 8px; font-weight: 600; color: #c4679c; text-align: center; width: 60px;">网易</th>
-                            <th style="padding: 12px 8px; font-weight: 600; color: #8b5e9e; text-align: center; width: 60px;">大号</th>
-                            <th style="padding: 12px 8px; font-weight: 600; color: #a78bfa; text-align: center; width: 60px;">小号</th>
-                            <th style="padding: 12px 8px; font-weight: 600; color: #e88a4c; text-align: center; width: 70px;">小小号</th>
-                            <th style="padding: 12px 16px; border-radius: 0 12px 12px 0; font-weight: 600; color: #6a4a5a; text-align: left;">运营想法</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-            `;
-
-            dates.forEach(dateStr => {
-                const dateObj = parseLocalDate(dateStr);
-                const dayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-                const dayName = dayNames[dateObj.getDay()];
-                const dateDisplay = `${dateObj.getMonth() + 1}/${dateObj.getDate()} ${dayName}`;
-                const isToday = dateStr === formatLocalDate();
-
-                const record = data[dateStr] || { douyin: false, wangyi: false, dahao: false, xiaohao: false, xiaoxiaohao: false, notes: '' };
-
-                html += `
-                    <tr style="background: ${isToday ? 'rgba(196, 103, 156, 0.15)' : 'rgba(255, 250, 252, 0.7)'}; border-radius: 16px;">
-                        <td style="padding: 14px 16px; border-radius: 16px 0 0 16px; font-weight: ${isToday ? '700' : '500'}; color: ${isToday ? '#c4679c' : '#6a4a5a'};">
-                            ${dateDisplay}
-                            ${isToday ? '<span style="font-size: 0.7rem; background: rgba(196,103,156,0.3); padding: 2px 6px; border-radius: 6px; margin-left: 4px;">今天</span>' : ''}
-                        </td>
-                        <td style="padding: 14px 8px; text-align: center;">
-                            <input type="checkbox" ${record.douyin ? 'checked' : ''} onchange="saveMediaCalendarItem('${dateStr}', 'douyin', this.checked)" style="width: 20px; height: 20px; accent-color: #ffb347; cursor: pointer;">
-                        </td>
-                        <td style="padding: 14px 8px; text-align: center;">
-                            <input type="checkbox" ${record.wangyi ? 'checked' : ''} onchange="saveMediaCalendarItem('${dateStr}', 'wangyi', this.checked)" style="width: 20px; height: 20px; accent-color: #c4679c; cursor: pointer;">
-                        </td>
-                        <td style="padding: 14px 8px; text-align: center;">
-                            <input type="checkbox" ${record.dahao ? 'checked' : ''} onchange="saveMediaCalendarItem('${dateStr}', 'dahao', this.checked)" style="width: 20px; height: 20px; accent-color: #8b5e9e; cursor: pointer;">
-                        </td>
-                        <td style="padding: 14px 8px; text-align: center;">
-                            <input type="checkbox" ${record.xiaohao ? 'checked' : ''} onchange="saveMediaCalendarItem('${dateStr}', 'xiaohao', this.checked)" style="width: 20px; height: 20px; accent-color: #a78bfa; cursor: pointer;">
-                        </td>
-                        <td style="padding: 14px 8px; text-align: center;">
-                            <input type="checkbox" ${record.xiaoxiaohao ? 'checked' : ''} onchange="saveMediaCalendarItem('${dateStr}', 'xiaoxiaohao', this.checked)" style="width: 20px; height: 20px; accent-color: #e88a4c; cursor: pointer;">
-                        </td>
-                        <td style="padding: 14px 16px; border-radius: 0 16px 16px 0;">
-                            <input type="text" value="${record.notes ? escapeHtml(record.notes) : ''}" placeholder="记录运营想法..." onchange="saveMediaCalendarNotes('${dateStr}', this.value)" style="width: 100%; background: rgba(255, 245, 252, 0.9); border: 1px solid rgba(200, 160, 200, 0.3); border-radius: 12px; padding: 8px 12px; color: #4a3a4a; font-size: 0.9rem; outline: none;">
-                        </td>
-                    </tr>
-                `;
-            });
-
-            html += '</tbody></table>';
-            tableEl.innerHTML = html;
-            renderMediaCalendarStats();
-        }
-
-        function saveMediaCalendarItem(dateStr, field, value) {
-            const data = JSON.parse(localStorage.getItem('vitaflow_media_calendar') || '{}');
-            if (!data[dateStr]) {
-                data[dateStr] = { douyin: false, wangyi: false, dahao: false, xiaohao: false, xiaoxiaohao: false, notes: '' };
-            }
-            data[dateStr][field] = value;
-            localStorage.setItem('vitaflow_media_calendar', JSON.stringify(data));
-            renderMediaCalendarStats();
-        }
-
-        function saveMediaCalendarNotes(dateStr, notes) {
-            const data = JSON.parse(localStorage.getItem('vitaflow_media_calendar') || '{}');
-            if (!data[dateStr]) {
-                data[dateStr] = { douyin: false, wangyi: false, dahao: false, xiaohao: false, xiaoxiaohao: false, notes: '' };
-            }
-            data[dateStr].notes = notes;
-            localStorage.setItem('vitaflow_media_calendar', JSON.stringify(data));
-        }
-
-        function renderMediaCalendarStats() {
-            const startDate = document.getElementById('mediaCalendarStartDate').value;
-            const endDate = document.getElementById('mediaCalendarEndDate').value;
-
-            if (!startDate || !endDate) return;
-
-            const start = parseLocalDate(startDate);
-            const end = parseLocalDate(endDate);
-
-            const data = JSON.parse(localStorage.getItem('vitaflow_media_calendar') || '{}');
-
-            let stats = { douyin: 0, wangyi: 0, dahao: 0, xiaohao: 0, xiaoxiaohao: 0 };
-            const current = new Date(start);
-            while (current <= end) {
-                const dateStr = formatLocalDate(current);
-                const record = data[dateStr] || { douyin: false, wangyi: false, dahao: false, xiaohao: false, xiaoxiaohao: false };
-
-                if (record.douyin) stats.douyin++;
-                if (record.wangyi) stats.wangyi++;
-                if (record.dahao) stats.dahao++;
-                if (record.xiaohao) stats.xiaohao++;
-                if (record.xiaoxiaohao) stats.xiaoxiaohao++;
-
-                current.setDate(current.getDate() + 1);
-            }
-
-            document.getElementById('mediaStatsDouyin').textContent = stats.douyin;
-            document.getElementById('mediaStatsWangyi').textContent = stats.wangyi;
-            document.getElementById('mediaStatsDahao').textContent = stats.dahao;
-            document.getElementById('mediaStatsXiaohao').textContent = stats.xiaohao;
-            document.getElementById('mediaStatsXiaoxiaohao').textContent = stats.xiaoxiaohao;
-
-            document.getElementById('mediaCalendarStatsContainer').style.display = 'block';
-
-            const ctx = document.getElementById('mediaCalendarStatsChart').getContext('2d');
-            if (mediaCalendarStatsChart) mediaCalendarStatsChart.destroy();
-
-            mediaCalendarStatsChart = createVitaFlowChart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: ['抖音', '网易', '大号', '小号', '小小号'],
-                    datasets: [{
-                        label: '更新次数',
-                        data: [stats.douyin, stats.wangyi, stats.dahao, stats.xiaohao, stats.xiaoxiaohao],
-                        backgroundColor: [
-                            'rgba(255, 179, 71, 0.6)',
-                            'rgba(196, 103, 156, 0.6)',
-                            'rgba(139, 94, 158, 0.6)',
-                            'rgba(167, 139, 250, 0.6)',
-                            'rgba(232, 138, 76, 0.6)'
-                        ],
-                        borderColor: [
-                            '#ffb347',
-                            '#c4679c',
-                            '#8b5e9e',
-                            '#a78bfa',
-                            '#e88a4c'
-                        ],
-                        borderWidth: 2,
-                        borderRadius: 8
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        title: {
-                            display: true,
-                            text: '时间区间内各平台更新统计',
-                            color: '#6a4a5a',
-                            font: { size: 14, weight: '600' }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            ticks: { color: '#8b7a7a', font: { size: 12 } },
-                            grid: { color: 'rgba(200, 160, 200, 0.2)' }
-                        },
-                        y: {
-                            beginAtZero: true,
-                            ticks: { color: '#8b7a7a', stepSize: 1 },
-                            grid: { color: 'rgba(200, 160, 200, 0.2)' }
-                        }
-                    }
-                }
-            });
+            if (!el) return;
+            const docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
+            el.textContent = (Array.isArray(docs) ? docs.length : 0) + ' 个文档';
         }
 
         // ============================================
@@ -6256,7 +3211,7 @@ var define = undefined;
                 // 总台内挂 absolute，避免浮动层飘出原生工作区压到别的 Tab；
                 // 独立页仍用 fixed，保持原来的贴角提示。
                 const anchor = isNativeWorkspace() ? 'absolute' : 'fixed';
-                el.style.cssText = 'position:' + anchor + ';right:14px;bottom:14px;z-index:9999;max-width:280px;padding:9px 12px;border-radius:14px;font-size:12px;line-height:1.4;box-shadow:0 8px 24px rgba(40,20,50,.18);background:rgba(255,255,255,.95);border:1px solid rgba(180,140,190,.35);color:#5a3a66;';
+                el.style.cssText = 'position:' + anchor + ';right:14px;bottom:14px;z-index:9999;max-width:280px;padding:9px 12px;border-radius:14px;font-size:12px;line-height:1.4;box-shadow:0 8px 24px rgba(40,20,50,.18);background:rgba(255,255,255,.96);border:1px solid #dce2ea;color:#18202c;';
                 document.body.appendChild(el);
             }
             if (el) {
@@ -6286,12 +3241,12 @@ var define = undefined;
 	            const keepLocalButton = document.createElement('button');
 	            keepLocalButton.type = 'button';
 	            keepLocalButton.textContent = '保留本机';
-	            keepLocalButton.style.cssText = 'border:1px solid #8db8d8;background:#eaf6ff;color:#245c82;padding:5px 8px;border-radius:6px;cursor:pointer;';
+	            keepLocalButton.style.cssText = 'border:1px solid #8db8d8;background:#eaf6ff;color:#245c82;padding:5px 8px;border-radius:10px;cursor:pointer;';
 	            keepLocalButton.addEventListener('click', () => resolveLocalSyncConflict('local'));
 	            const useRemoteButton = document.createElement('button');
 	            useRemoteButton.type = 'button';
 	            useRemoteButton.textContent = '采用服务器';
-	            useRemoteButton.style.cssText = 'border:1px solid #b7c1c8;background:#fff;color:#46525a;padding:5px 8px;border-radius:6px;cursor:pointer;';
+	            useRemoteButton.style.cssText = 'border:1px solid #b7c1c8;background:#fff;color:#46525a;padding:5px 8px;border-radius:10px;cursor:pointer;';
 	            useRemoteButton.addEventListener('click', () => resolveLocalSyncConflict('remote'));
 	            actions.appendChild(keepLocalButton);
 	            actions.appendChild(useRemoteButton);
@@ -6381,7 +3336,7 @@ var define = undefined;
 	                try {
 	                    writeVitaFlowStorage(previousData);
 	                } catch (rollbackError) {
-	                    console.error('VitaFlow 数据回滚失败:', rollbackError);
+	                    console.error('日程与状态数据回滚失败:', rollbackError);
 	                    error.message += '；自动回滚也失败：' + rollbackError.message;
 	                }
 	                throw error;
@@ -6839,30 +3794,40 @@ var define = undefined;
                 renderCalendar();
                 renderTodoList();
                 renderTodoKanban();
+                renderTasksDistribution();
                 renderEmotionBoard();
                 renderPomodoroGrid();
                 renderReviewList();
                 renderEmotionNotesList();
                 updateMediaCounts();
                 updateDeepseekCount();
-                updateLiteratureCount();
-                updateNovelOutlineCount();
-                updateReadingNoteCount();
-                updateFilmCount();
-                renderMediaCalendar();
 
                 const activePage = document.querySelector('.detail-page.active');
                 if (!activePage) return;
-                if (activePage.id === 'deepseekPage') { renderDeepSeekCategories(); renderDeepSeekDocs(); }
-                if (activePage.id === 'literaturePage') { renderLiteratureCategories(); renderLiteratureDocs(); }
-                if (activePage.id === 'novelOutlinePage') renderNovelOutlines();
-                if (activePage.id === 'readingNotePage') { renderReadingCategories(); renderReadingNotes(); }
-                if (activePage.id === 'filmPage') { renderFilmCategories(); renderFilmNotes(); }
-                if (activePage.id === 'ideasPage') { updateMediaCounts(); renderIdeaVault(); }
+                if (activePage.id === 'deepseekPage') { renderDeepSeekCategories(); renderDeepSeekDocs(searchInputValue()); }
+                if (activePage.id === 'ideasPage') {
+                    const skillsTab = document.getElementById('ideas-skills');
+                    const listTab = document.getElementById('ideas-list');
+                    if (skillsTab && skillsTab.classList.contains('active')) renderSkillsList();
+                    else if (listTab && listTab.classList.contains('active')) renderIdeasDocs();
+                    else renderIdeaVault();
+                }
+                if (activePage.id === 'writingPage') renderWritingDocs();
                 if (activePage.id === 'streakPage') { renderStreakHistory(); renderStreakChart(); renderStreakAnalysis(); }
+                if (activePage.id === 'tasksPage') { renderAllTasks(); renderTasksDistribution(); }
+                if (['physicalPage', 'emotionalPage', 'focusPage', 'meaningPage'].includes(activePage.id)) {
+                    const key = activePage.id.replace('Page', '');
+                    renderAccountChart(key);
+                    renderHistory(key);
+                }
             } catch (e) {
                 console.warn('刷新可见数据失败:', e);
             }
+        }
+
+        function searchInputValue() {
+            const input = document.getElementById('deepseekSearch');
+            return input ? input.value.trim() : '';
         }
 
         // 读取当前 HTML 的源码字符串
@@ -7222,28 +4187,24 @@ var define = undefined;
 
         async function bootVitaFlow() {
             if (vitaflowBooted) return;
-	            vitaflowBooted = true;
-	            installLocalSyncHook();
-	            await initLocalSync();
-	            runInitStep('initData', initData);
+            vitaflowBooted = true;
+            installLocalSyncHook();
+            await initLocalSync();
+            runInitStep('initData', initData);
             runInitStep('initSaveSystem', initSaveSystem);
             runInitStep('startAutoSave', startAutoSave);
             runInitStep('initMediaStorage', initMediaStorage);
-            runInitStep('initMediaCalendarStorage', initMediaCalendarStorage);
             runInitStep('renderCalendar', renderCalendar);
             runInitStep('renderTodoList', renderTodoList);
             runInitStep('renderTodoKanban', renderTodoKanban);
+            runInitStep('renderTasksDistribution', renderTasksDistribution);
             initChartsAfterAssetsReady();
             runInitStep('renderEmotionBoard', renderEmotionBoard);
             runInitStep('renderPomodoroGrid', renderPomodoroGrid);
             runInitStep('renderReviewList', renderReviewList);
             runInitStep('renderEmotionNotesList', renderEmotionNotesList);
             runInitStep('updateDeepseekCount', updateDeepseekCount);
-            runInitStep('updateLiteratureCount', updateLiteratureCount);
-            runInitStep('updateNovelOutlineCount', updateNovelOutlineCount);
-            runInitStep('updateReadingNoteCount', updateReadingNoteCount);
-            runInitStep('updateFilmCount', updateFilmCount);
-            runInitStep('renderMediaCalendar', renderMediaCalendar);
+            runInitStep('updateMediaCounts', updateMediaCounts);
             enableLocalSyncAfterInitialRender();
             window.dispatchEvent(new Event('vitaflow:ready'));
         }
@@ -7270,162 +4231,69 @@ var define = undefined;
         })();
 
 
-  const nativeUi = { addAnalysisItem: addAnalysisItem,
-addDeepSeekCategory: addDeepSeekCategory,
-addFilmCategory: addFilmCategory,
-addFood: addFood,
-addIPItem: addIPItem,
+  const nativeUi = { addDeepSeekCategory: addDeepSeekCategory,
 addIdeaVaultMotif: addIdeaVaultMotif,
-addLearningCategory: addLearningCategory,
-addLiteratureCategory: addLiteratureCategory,
-addReadingCategory: addReadingCategory,
 addSkillItem: addSkillItem,
 addTodo: addTodo,
 addWeeklyReview: addWeeklyReview,
 changeMonth: changeMonth,
 closeDeepseekPopup: closeDeepseekPopup,
-closeFilmPopup: closeFilmPopup,
-closeLearningPopup: closeLearningPopup,
-closeLiteraturePopup: closeLiteraturePopup,
-closeNovelPopup: closeNovelPopup,
-closeReadingPopup: closeReadingPopup,
-createAds: createAds,
 createIdeaVaultAction: createIdeaVaultAction,
 createIdeaVaultFragment: createIdeaVaultFragment,
 createIdeas: createIdeas,
-createLazyy: createLazyy,
 createWriting: createWriting,
 deleteDeepseekCategory: deleteDeepseekCategory,
 deleteDeepseekDoc: deleteDeepseekDoc,
-deleteFilmCategory: deleteFilmCategory,
-deleteFilmNote: deleteFilmNote,
 deleteIdeaVaultAction: deleteIdeaVaultAction,
 deleteIdeaVaultFragment: deleteIdeaVaultFragment,
-deleteLearningCategory: deleteLearningCategory,
-deleteLearningNote: deleteLearningNote,
-deleteLiteratureCategory: deleteLiteratureCategory,
-deleteLiteratureDoc: deleteLiteratureDoc,
-deleteNovelOutline: deleteNovelOutline,
-deleteReadingCategory: deleteReadingCategory,
-deleteReadingNote: deleteReadingNote,
 deleteReview: deleteReview,
 deleteTodo: deleteTodo,
-editFoodRecord: editFoodRecord,
 editMeaningQuizRecord: editMeaningQuizRecord,
-editRitualRecord: editRitualRecord,
-editSandwichRecord: editSandwichRecord,
-editSupportRecord: editSupportRecord,
-editValueRecord: editValueRecord,
-editWaterRecord: editWaterRecord,
 exportHtmlWithData: exportHtmlWithData,
 exportJsonFile: exportJsonFile,
 generateGoalSuggestions: generateGoalSuggestions,
 goBack: goBack,
 importFromHtmlFile: importFromHtmlFile,
 importFromJsonFile: importFromJsonFile,
-openAdsDoc: openAdsDoc,
-openAnalysisDetail: openAnalysisDetail,
 openDeepSeekDetail: openDeepSeekDetail,
 openDeepSeekEditor: openDeepSeekEditor,
 openDeepseekDocDetail: openDeepseekDocDetail,
 openDetail: openDetail,
-openFilmDetail: openFilmDetail,
-openFilmEditor: openFilmEditor,
-openIPDetail: openIPDetail,
 openIdeasDoc: openIdeasDoc,
 openIdeasTab: openIdeasTab,
-openLazyyDoc: openLazyyDoc,
-openLearningEditor: openLearningEditor,
-openLiteratureDetail: openLiteratureDetail,
-openLiteratureDocDetail: openLiteratureDocDetail,
-openLiteratureEditor: openLiteratureEditor,
 openMediaDetail: openMediaDetail,
-openNovelOutlineDetail: openNovelOutlineDetail,
-openNovelOutlineEditor: openNovelOutlineEditor,
-openReadingEditor: openReadingEditor,
-openReadingNoteDetail: openReadingNoteDetail,
 openReviewDetail: openReviewDetail,
+openReviewSection: openReviewSection,
 openSkillDetail: openSkillDetail,
 openWritingDoc: openWritingDoc,
-previewFilmImage: previewFilmImage,
 promoteIdeaVaultFragment: promoteIdeaVaultFragment,
-recordActivity: recordActivity,
 recordStreak: recordStreak,
-removeAnalysisImage: removeAnalysisImage,
-removeFilmImage: removeFilmImage,
-removeIPImage: removeIPImage,
 removeSkillImage: removeSkillImage,
-renderActivityHistory: renderActivityHistory,
 renderAllTrendCharts: renderAllTrendCharts,
-renderAnalysisList: renderAnalysisList,
 renderEmotionBoard: renderEmotionBoard,
-renderFoodHistory: renderFoodHistory,
-renderIPList: renderIPList,
 renderMeaningQuizHistory: renderMeaningQuizHistory,
-renderMediaCalendar: renderMediaCalendar,
-renderMediaCalendarStats: renderMediaCalendarStats,
 renderReflectionHistory: renderReflectionHistory,
-renderRitualList: renderRitualList,
-renderSandwichHistory: renderSandwichHistory,
 renderSkillsList: renderSkillsList,
-renderSupportHistory: renderSupportHistory,
-renderValuesHistory: renderValuesHistory,
-saveAds: saveAds,
-saveAnalysis: saveAnalysis,
 saveDeepseekDoc: saveDeepseekDoc,
 saveEmotionNotes: saveEmotionNotes,
-saveFilmNote: saveFilmNote,
-saveIP: saveIP,
 saveIdeas: saveIdeas,
-saveLazyy: saveLazyy,
-saveLearningNote: saveLearningNote,
-saveLiteratureDoc: saveLiteratureDoc,
 saveMeaningQuiz: saveMeaningQuiz,
-saveMediaCalendarItem: saveMediaCalendarItem,
-saveMediaCalendarNotes: saveMediaCalendarNotes,
-saveNovelOutline: saveNovelOutline,
-saveReadingNote: saveReadingNote,
 saveRecord: saveRecord,
 saveReflection: saveReflection,
 saveReview: saveReview,
-saveRitual: saveRitual,
-saveSandwich: saveSandwich,
 saveSkill: saveSkill,
-saveSupport: saveSupport,
 saveToJsonFile: saveToJsonFile,
 saveToOriginalFile: saveToOriginalFile,
-saveValues: saveValues,
-saveWaterIntake: saveWaterIntake,
 saveWriting: saveWriting,
 searchDeepSeekDocs: searchDeepSeekDocs,
-searchFilmNotes: searchFilmNotes,
-searchLearningNotes: searchLearningNotes,
-searchLiteratureDocs: searchLiteratureDocs,
-searchNovelOutlines: searchNovelOutlines,
-searchReadingNotes: searchReadingNotes,
 selectAddAccount: selectAddAccount,
 selectDeepseekCategory: selectDeepseekCategory,
-selectFilmCategory: selectFilmCategory,
-selectLearningCategory: selectLearningCategory,
-selectLiteratureCategory: selectLiteratureCategory,
-selectReadingCategory: selectReadingCategory,
 setHappiness: setHappiness,
-showActivityFullDetail: showActivityFullDetail,
 showEmojiSelector: showEmojiSelector,
-showFoodDetail: showFoodDetail,
 showMeaningQuizDetail: showMeaningQuizDetail,
-showMeaningQuizFullDetail: showMeaningQuizFullDetail,
 showReflectionDetail: showReflectionDetail,
-showRitualFullDetail: showRitualFullDetail,
-showSandwichDetail: showSandwichDetail,
-showSupportDetail: showSupportDetail,
-showValueDetail: showValueDetail,
-showValueFullDetail: showValueFullDetail,
-startBreathing: startBreathing,
-startIntervalTraining: startIntervalTraining,
 startPomodoro: startPomodoro,
 startSwitchTimer: startSwitchTimer,
-stopIntervalTraining: stopIntervalTraining,
 stopPomodoro: stopPomodoro,
 stopSwitchTimer: stopSwitchTimer,
 switchMediaTab: switchMediaTab,
@@ -7487,6 +4355,7 @@ updateScorePreview: updateScorePreview };
     syncLocalDataNow('vitaflow_todos');
     renderTodoList();
     renderTodoKanban();
+    if (typeof renderTasksDistribution === 'function') renderTasksDistribution();
     nativeNotify();
     return { added: true };
   }

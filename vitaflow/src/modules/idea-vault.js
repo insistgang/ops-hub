@@ -1,6 +1,6 @@
         const ideaVaultStorageKey = 'vitaflow_idea_vault';
-        const ideaVaultDefaultMotifs = ['AI 产品想法', '个人知识管理', '内容创作', '项目灵感', '反复思考的问题'];
-        const ideaVaultActionTypes = ['问题', '假设', '待验证点', '行动任务', '文章/产品/方案骨架'];
+        const ideaVaultDefaultMotifs = ['毕业论文与实验', '工程与架构', 'AI 工具链', '求职与面试', '待验证问题'];
+        const ideaVaultActionTypes = ['问题', '假设', '待验证点', '行动任务', '实验/方案骨架', '文章/产品/方案骨架'];
 
         function generateIdeaVaultId() {
             return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

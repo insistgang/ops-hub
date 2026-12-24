@@ -347,6 +347,15 @@ test('secondary tools fold while navigation targets and chart nodes remain intac
   assert.equal(app.canvas.parentNode, details);
   assert.equal(details.open, false);
   assert.equal(app.get('hub-native-vita-media-0').querySelector('summary').textContent, '学习工具按需展开');
+  const emotionsFold = app.get('hub-native-vita-emotions');
+  assert.match(emotionsFold.querySelector('summary').textContent, /情绪状态与波动记录/);
+  assert.equal(emotionsFold.open, false);
+  const reviewFold = app.get('hub-native-vita-review');
+  assert.ok(reviewFold, 'review section must be foldable');
+  assert.equal(app.get('reviewList').closest('details'), reviewFold);
+  assert.equal(reviewFold.open, false);
+  reviewFold.open = true;
+  assert.equal(app.get('reviewList').closest('details').open, true);
   let resizes = 0;
   app.window.addEventListener('resize', () => {
     resizes += 1;

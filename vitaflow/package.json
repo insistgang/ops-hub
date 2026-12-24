@@ -1,7 +1,7 @@
 {
   "name": "vitaflow",
   "version": "2.1.0",
-  "description": "VitaFlow 维拓流 · 四账户精力管家：Ops-Hub 原生工作区源码与同步服务",
+  "description": "日程与状态工作区：Ops-Hub 原生工作区源码与同步服务",
   "private": true,
   "type": "module",
   "scripts": {

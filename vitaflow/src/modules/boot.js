@@ -18,28 +18,24 @@
 
         async function bootVitaFlow() {
             if (vitaflowBooted) return;
-	            vitaflowBooted = true;
-	            installLocalSyncHook();
-	            await initLocalSync();
-	            runInitStep('initData', initData);
+            vitaflowBooted = true;
+            installLocalSyncHook();
+            await initLocalSync();
+            runInitStep('initData', initData);
             runInitStep('initSaveSystem', initSaveSystem);
             runInitStep('startAutoSave', startAutoSave);
             runInitStep('initMediaStorage', initMediaStorage);
-            runInitStep('initMediaCalendarStorage', initMediaCalendarStorage);
             runInitStep('renderCalendar', renderCalendar);
             runInitStep('renderTodoList', renderTodoList);
             runInitStep('renderTodoKanban', renderTodoKanban);
+            runInitStep('renderTasksDistribution', renderTasksDistribution);
             initChartsAfterAssetsReady();
             runInitStep('renderEmotionBoard', renderEmotionBoard);
             runInitStep('renderPomodoroGrid', renderPomodoroGrid);
             runInitStep('renderReviewList', renderReviewList);
             runInitStep('renderEmotionNotesList', renderEmotionNotesList);
             runInitStep('updateDeepseekCount', updateDeepseekCount);
-            runInitStep('updateLiteratureCount', updateLiteratureCount);
-            runInitStep('updateNovelOutlineCount', updateNovelOutlineCount);
-            runInitStep('updateReadingNoteCount', updateReadingNoteCount);
-            runInitStep('updateFilmCount', updateFilmCount);
-            runInitStep('renderMediaCalendar', renderMediaCalendar);
+            runInitStep('updateMediaCounts', updateMediaCounts);
             enableLocalSyncAfterInitialRender();
             window.dispatchEvent(new Event('vitaflow:ready'));
         }

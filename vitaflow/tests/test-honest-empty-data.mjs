@@ -146,7 +146,7 @@ const compareContext = vm.createContext({
 });
 vm.runInContext(extract('        function renderCompareChart()', '        function recordStreak()'), compareContext);
 vm.runInContext('renderCompareChart()', compareContext);
-assert.deepEqual(JSON.parse(JSON.stringify(compareConfigs[0].data.labels)), ['体能', '思维']);
+assert.deepEqual(JSON.parse(JSON.stringify(compareConfigs[0].data.labels)), ['精力', '专注']);
 assert.deepEqual(JSON.parse(JSON.stringify(compareConfigs[0].data.datasets[0].data)), [0, 91], 'comparison chart should omit missing accounts but preserve zero');
 assert.equal(compareEmptyState.style.display, 'none');
 compareContext.accountsData = {
@@ -172,8 +172,8 @@ const detailContext = vm.createContext({
     physical: { score: null, history: [] }, emotional: { score: null, history: [] },
     focus: { score: null, history: [] }, meaning: { score: null, history: [] },
   },
-  accountNames: { physical: '体能' },
-  accountColors: { physical: '#e88a4c' },
+  accountNames: { physical: '精力' },
+  accountColors: { physical: '#2563eb' },
   document: {
     getElementById: id => detailElements.get(id) || { value: '', textContent: '', innerHTML: '', dataset: {}, style: {} },
     querySelectorAll: () => [],
@@ -207,7 +207,6 @@ const emotionContext = vm.createContext({
   Date: FixedDate,
   formatLocalDate: date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
   inlineHandlerArg: value => JSON.stringify(value),
-  happyEmojis: { 1: '😣', 3: '😕', 5: '😐', 7: '😊', 9: '😄', 10: '🤩' },
   localStorage: new MemoryStorage({ vitaflow_happiness: '{}' }),
   document: { getElementById: id => emotionElements.get(id) },
   renderDefaultEmotionChart() {},
@@ -245,9 +244,49 @@ vm.runInContext('saveMeaningQuiz()', quizContext);
 assert.equal(quizStorage.getItem('vitaflow_meaning_quiz'), null, 'an unselected quiz must not create an assessment');
 for (const index of [1, 2, 3]) vm.runInContext(`updateMeaningScore(document.getElementById('meaningQ${index}'))`, quizContext);
 assert.equal(quizValues.get('meaningTotalScore').textContent, 15);
-assert.equal(quizValues.get('meaningInterpretation').textContent, '⚡ 目标感一般');
+assert.equal(quizValues.get('meaningInterpretation').textContent, '存在阻滞');
 vm.runInContext('saveMeaningQuiz()', quizContext);
 assert.equal(JSON.parse(quizStorage.getItem('vitaflow_meaning_quiz')).length, 1, 'selected answers should retain assessment saving');
+for (const [score, expected] of [[9, '推进流畅'], [7, '推进稳定'], [3, '需拆小起步']]) {
+  for (const index of [1, 2, 3]) quizValues.get('meaningQ' + index).value = String(score);
+  vm.runInContext("updateMeaningScore(document.getElementById('meaningQ1'))", quizContext);
+  assert.equal(quizValues.get('meaningInterpretation').textContent, expected);
+}
+
+const nameMatch = appSource.match(/const accountNames = (\{[^}]+\});/);
+const colorMatch = appSource.match(/const accountColors = (\{[^}]+\});/);
+assert.ok(nameMatch && colorMatch, 'accountNames and accountColors literals should exist');
+assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(' + nameMatch[1] + ')', vm.createContext({}))), {
+  physical: '精力', emotional: '情绪', focus: '专注', meaning: '推进',
+});
+assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(' + colorMatch[1] + ')', vm.createContext({}))), {
+  physical: '#2563eb', emotional: '#0ea5e9', focus: '#10b981', meaning: '#6366f1',
+});
+
+const distEl = { innerHTML: '' };
+const distStorage = new MemoryStorage();
+const distContext = vm.createContext({
+  localStorage: distStorage,
+  document: { getElementById: id => id === 'tasksDistributionList' ? distEl : null },
+});
+vm.runInContext(extract('        function renderTasksDistribution()', '        function renderTasksChart('), distContext);
+vm.runInContext('renderTasksDistribution()', distContext);
+assert.match(distEl.innerHTML, /暂无待办记录/);
+assert.doesNotMatch(distEl.innerHTML, /12\s*个|10\s*个|13\s*个|7\s*个/);
+distStorage.setItem('vitaflow_todos', JSON.stringify([
+  { id: 1, account: 'physical', completed: true },
+  { id: 2, account: 'physical', completed: false, happy: null },
+  { id: 3, account: 'focus', completed: true, happy: null },
+  { id: 4, account: null, completed: false },
+  { id: 5, completed: true },
+]));
+vm.runInContext('renderTasksDistribution()', distContext);
+assert.match(distEl.innerHTML, /精力：共 2 项，已完成 1 项/);
+assert.match(distEl.innerHTML, /专注：共 1 项，已完成 1 项/);
+assert.match(distEl.innerHTML, /情绪：共 0 项，已完成 0 项/);
+assert.match(distEl.innerHTML, /推进：共 0 项，已完成 0 项/);
+assert.match(distEl.innerHTML, /未分类：共 2 项，已完成 1 项/);
+assert.ok(!distEl.innerHTML.includes('undefined') && !distEl.innerHTML.includes('NaN'));
 
 const template = fs.readFileSync('src/schedule-template.html', 'utf8');
 for (const seeded of [
@@ -261,5 +300,100 @@ for (const account of ['physical', 'emotional', 'focus', 'meaning']) {
 }
 assert.match(template, /待记录账户评分后展示趋势/);
 assert.match(template, /待录入账户评分后展示对比/);
+
+// P2-1: renderAllTasks must not display empty-string or whitespace happy as "状态 0", while numeric 0 stays visible.
+const allTasksEl = { innerHTML: '' };
+const allTasksStorage = new MemoryStorage({
+  vitaflow_todos: JSON.stringify([
+    { id: 1, text: '空串状态', happy: '' },
+    { id: 2, text: '空白状态', happy: '   ' },
+    { id: 3, text: '空值状态', happy: null },
+    { id: 4, text: '未设状态' },
+    { id: 5, text: '零状态', happy: 0 },
+    { id: 6, text: '字符串零', happy: '0' },
+    { id: 7, text: '七分状态', happy: 7 },
+  ]),
+});
+const allTasksContext = vm.createContext({
+  localStorage: allTasksStorage,
+  accountNames: { physical: '精力' },
+  escapeHtml: value => String(value ?? ''),
+  document: { getElementById: id => id === 'allTasksList' ? allTasksEl : null },
+});
+vm.runInContext(extract('        function renderAllTasks()', '        function renderTasksDistribution()'), allTasksContext);
+vm.runInContext('renderAllTasks()', allTasksContext);
+const happyBadges = [...allTasksEl.innerHTML.matchAll(/<span class="todo-happy">([^<]+)<\/span>/g)].map(m => m[1]);
+assert.deepEqual(happyBadges, ['状态 7', '状态 0', '状态 0'], `empty/whitespace happy must be hidden and 0 preserved, got ${JSON.stringify(happyBadges)}`);
+
+// P2-2 & P1-2: emotion board and emoji selector share 6 labels and semantic CSS variable colors.
+const selectorEl = { innerHTML: '', style: {}, setAttribute() {} };
+const emotionScoresStorage = new MemoryStorage({
+  vitaflow_happiness: JSON.stringify({
+    '2026-07-01': 1, '2026-07-02': 3, '2026-07-03': 5,
+    '2026-07-04': 7, '2026-07-05': 9, '2026-07-06': 10,
+  }),
+});
+const emotionScoreElements = new Map([
+  ['emotionBoard', { innerHTML: '' }], ['emotionYear', { value: '2026' }], ['emotionMonth', { value: '6' }],
+]);
+const emotionScoreContext = vm.createContext({
+  Date: FixedDate,
+  formatLocalDate: date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
+  inlineHandlerArg: value => JSON.stringify(value),
+  escapeHtml: value => String(value ?? ''),
+  localStorage: emotionScoresStorage,
+  document: {
+    getElementById: id => emotionScoreElements.get(id),
+    createElement: () => selectorEl,
+    body: { appendChild() {} },
+  },
+  renderDefaultEmotionChart() {},
+});
+vm.runInContext(extract('        function renderEmotionBoard()', '        function setHappiness('), emotionScoreContext);
+vm.runInContext('renderEmotionBoard()', emotionScoreContext);
+const boardHtml = emotionScoreElements.get('emotionBoard').innerHTML;
+for (const label of ['低落 1', '偏低 3', '平稳 5', '良好 7', '积极 9', '极佳 10']) {
+  assert.ok(boardHtml.includes(label), `emotion board must render "${label}"`);
+}
+for (const cssVar of ['--danger-text', '--warn-text', '--physical-text', '--emotional-text', '--focus-text', '--success-text']) {
+  assert.ok(boardHtml.includes(`var(${cssVar})`), `emotion board must use var(${cssVar})`);
+}
+assert.ok(!boardHtml.includes('color: #0ea5e9') && !boardHtml.includes('color: #10b981'), 'emotion board text must not inline low-contrast sky/green hex');
+
+vm.runInContext("showEmojiSelector('2026-07-06', 6, null)", emotionScoreContext);
+for (const label of ['低落 1', '偏低 3', '平稳 5', '良好 7', '积极 9', '极佳 10']) {
+  assert.ok(selectorEl.innerHTML.includes(label), `emoji selector must render "${label}"`);
+}
+for (const cssVar of ['--danger-text', '--warn-text', '--physical-text', '--emotional-text', '--focus-text', '--success-text']) {
+  assert.ok(selectorEl.innerHTML.includes(`var(${cssVar})`), `emoji selector must use var(${cssVar})`);
+}
+assert.ok(!selectorEl.innerHTML.includes('color: #0ea5e9') && !selectorEl.innerHTML.includes('color: #10b981'), 'selector buttons must not inline low-contrast sky/green hex');
+
+// P2-3: refreshVisibleData() on ideasPage must follow the active tab.
+for (const [activeTab, expectedFn] of [
+  ['ideas-skills', 'renderSkillsList'],
+  ['ideas-list', 'renderIdeasDocs'],
+  ['ideas-vault', 'renderIdeaVault'],
+]) {
+  const calls = [];
+  const refreshContext = vm.createContext({
+    console: { warn() {} },
+    document: {
+      querySelector: selector => selector === '.detail-page.active' ? { id: 'ideasPage' } : null,
+      getElementById: id => ({
+        classList: { contains: token => token === 'active' && id === activeTab },
+      }),
+    },
+    updateMainScores() {}, renderCalendar() {}, renderTodoList() {}, renderTodoKanban() {},
+    renderTasksDistribution() {}, renderEmotionBoard() {}, renderPomodoroGrid() {},
+    renderReviewList() {}, renderEmotionNotesList() {}, updateMediaCounts() {}, updateDeepseekCount() {},
+    renderSkillsList() { calls.push('renderSkillsList'); },
+    renderIdeasDocs() { calls.push('renderIdeasDocs'); },
+    renderIdeaVault() { calls.push('renderIdeaVault'); },
+  });
+  vm.runInContext(extract('        function refreshVisibleData()', '        function searchInputValue()'), refreshContext);
+  vm.runInContext('refreshVisibleData()', refreshContext);
+  assert.deepEqual(calls, [expectedFn], `refreshVisibleData with ${activeTab} active should only call ${expectedFn}`);
+}
 
 console.log('honest empty data tests passed');

@@ -95,7 +95,7 @@ Desktop/个人工具/ops-hub/
 
 ## 3. 页面模块与接入边界
 
-总台默认暗色主题（`ops_theme` 保存明暗，`ops_style` 保存 `classic/paper/forest/ocean` 四套风格），亮色通过 `css/custom.css` 的 `html:not(.dark)` 覆盖层实现（新增 Tailwind 色阶须同步补亮色规则）。默认入口为「今日」，另有求职、项目、秩序、体重、财务、日程与精力、算力七个工作区 Tab。宿主只操作 `[data-ops-tab][data-tab]` 与 `[data-ops-workspace]`，不得匹配原生工作区内部导航。
+总台默认暗色主题（`ops_theme` 保存明暗，`ops_style` 保存 `classic/paper/forest/ocean` 四套风格），亮色通过 `css/custom.css` 的 `html:not(.dark)` 覆盖层实现（新增 Tailwind 色阶须同步补亮色规则）。默认入口为「今日」，另有求职、项目、秩序、体重、财务、日程与状态、算力七个工作区 Tab。宿主只操作 `[data-ops-tab][data-tab]` 与 `[data-ops-workspace]`，不得匹配原生工作区内部导航。
 
 0. **今日首页 (`#tab-today`)**
    - 首页清单通过 OpsFocus 与 OpsVitaFlowNative 复用原记录。只在明确点击后新增、完成或撤回日程。同一天的同一学习期次须去重，财务任务只存固定提示，不存账本内容。

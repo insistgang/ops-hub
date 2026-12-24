@@ -150,4 +150,11 @@ assert.equal(context.localStorage.getItem('vitaflow_streak'), '15', 'first struc
 assert.equal(migratedStreakRecords.length, 15, 'legacy streak days should be migrated into dated records once');
 assert.equal(new Set(migratedStreakRecords.map(record => record.date)).size, 15, 'repeated same-day check-in should not create duplicates');
 
+const templateSource = fs.readFileSync('src/schedule-template.html', 'utf8');
+const distributionBlockStart = templateSource.indexOf('id="tasks-distribution"');
+const distributionBlockEnd = templateSource.indexOf('id="avgPage"', distributionBlockStart);
+const distributionBlock = templateSource.slice(distributionBlockStart, distributionBlockEnd);
+assert.ok(distributionBlock.includes('<ul class="guide-list" id="tasksDistributionList"></ul>'));
+for (const fake of ['12个', '10个', '13个', '7个']) assert.ok(!distributionBlock.includes(fake), `no hardcoded fake count: ${fake}`);
+
 console.log('dashboard stats tests passed');

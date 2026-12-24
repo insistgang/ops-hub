@@ -72,6 +72,8 @@ class AssistantWorkbenchTests(unittest.TestCase):
         )
         for expected in (
             "OPS Hub 工作区总览",
+            "日程与状态",
+            "精力 / 专注 / 情绪 / 推进",
             "准备 1+7 汇报",
             "下午张总审看",
             "12/12 已完成笔试，成绩待公布",
@@ -81,6 +83,8 @@ class AssistantWorkbenchTests(unittest.TestCase):
             "76.5",
         ):
             self.assertIn(expected, ctx)
+        self.assertNotIn("日程与精力", ctx)
+        self.assertNotIn("VitaFlow", ctx)
 
     def test_context_keeps_all_career_records_and_flags_past_exam_and_stale_sources(self):
         import json
@@ -107,6 +111,10 @@ class AssistantWorkbenchTests(unittest.TestCase):
         for section in ("【一、总原则】", "【二、页面地图与职责】", "【三、统一数据口径与红线】", "【四、回答前自检", "【五、页面专项规则】", "【六、禁止事项】", "【七、输出风格】"):
             self.assertIn(section, p)
         self.assertIn("回退计划（非今日已安排）", p)
+        self.assertIn("日程与状态", p)
+        self.assertIn("精力 / 专注 / 情绪 / 推进", p)
+        self.assertNotIn("日程与精力", p)
+        self.assertNotIn("VitaFlow", p)
 
 
     def test_context_includes_authorized_finance_summary_and_notes(self):
@@ -158,6 +166,9 @@ class AssistantWorkbenchTests(unittest.TestCase):
         ], scope="public")
         self.assertEqual(len(valid), 5)
         self.assertTrue(all(a.get("summary") for a in valid))
+        self.assertIn('"vitaflow_todo_add"', self.wb.PLAN_SYSTEM_GUIDE)
+        self.assertIn('"vitaflow_todo_toggle"', self.wb.PLAN_SYSTEM_GUIDE)
+        self.assertNotIn("VitaFlow", self.wb.PLAN_SYSTEM_GUIDE)
         self.assertEqual(valid[1]["checks"], {"up": True, "write": True})
 
         # Reject private paths/keys in public scope, >3 focus items, bad weight, unknown action

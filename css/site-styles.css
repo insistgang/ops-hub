@@ -247,6 +247,29 @@ html.dark[data-ops-style] #vitaflow-native {
   color-scheme: dark;
 }
 
+html[data-ops-style]:not(.dark) #vitaflow-native {
+  --physical-text: #1d4ed8;
+  --emotional-text: #0369a1;
+  --focus-text: #047857;
+  --meaning-text: #4338ca;
+  --danger-text: #b91c1c;
+  --warn-text: #9a3412;
+  --success-text: #047857;
+  --pending-text: #b45309;
+}
+
+html.dark #vitaflow-native,
+html[data-ops-style].dark #vitaflow-native {
+  --physical-text: #93c5fd;
+  --emotional-text: #7dd3fc;
+  --focus-text: #6ee7b7;
+  --meaning-text: #c4b5fd;
+  --danger-text: #fca5a5;
+  --warn-text: #fdba74;
+  --success-text: #6ee7b7;
+  --pending-text: #fcd34d;
+}
+
 html[data-ops-style] #vitaflow-native :is(.theory-card, .guide-card, .goal-suggestions, .review-card, .doc-card, .idea-vault-panel, .history-item, .pomodoro-item, .media-card) {
   background: var(--ops-surface);
   border-color: var(--ops-border);
@@ -300,37 +323,11 @@ html[data-ops-style] #vitaflow-native :is(.todo-list, .history-list, .idea-vault
 html[data-ops-style] #vitaflow-native .progress-ring .bg { stroke: var(--ops-border); }
 html[data-ops-style] #vitaflow-native .progress-ring .fg { stroke: var(--ops-accent); }
 
-/* These declarations beat inline styles emitted by the legacy templates. They
-   target their old palette, rather than recoloring every descendant. */
-html[data-ops-style] #vitaflow-native :is([style*="color: #6a4a"], [style*="color:#6a4a"], [style*="color: #4a3a"], [style*="color:#4a3a"], [style*="color: #3a2a47"], [style*="color:#3a2a47"]) {
-  color: var(--ops-text) !important;
+html[data-ops-style] #vitaflow-native .cal-status-dot {
+  background: var(--ops-accent);
 }
 
-html[data-ops-style] #vitaflow-native :is([style*="color: #8b7a7a"], [style*="color:#8b7a7a"], [style*="color: #aa9a9a"], [style*="color:#aa9a9a"], [style*="color: #999"], [style*="color:#999"]) {
-  color: var(--ops-muted) !important;
-}
-
-html[data-ops-style] #vitaflow-native :is([style*="color: #8b5e9e"], [style*="color: #c4679c"], [style*="color: #a78bfa"], [style*="color: #8b5cf6"], [style*="color: #ec4899"], [style*="color: #667eea"]) {
-  color: var(--ops-accent) !important;
-}
-
-html[data-ops-style] #vitaflow-native [style*="background-clip: text"][style*="color: transparent"] {
-  background: none !important;
-  color: var(--ops-accent) !important;
-  -webkit-text-fill-color: currentColor;
-}
-
-html[data-ops-style] #vitaflow-native :is([style*="background: rgba(255, 250, 252"], [style*="background: rgba(255,255,255"], [style*="background: rgba(255, 255, 255"], [style*="background: white"], [style*="background: #fff"]) {
-  background: var(--ops-surface) !important;
-  border-color: var(--ops-border) !important;
-}
-
-html[data-ops-style] #vitaflow-native :is([style*="background: rgba(196,103,156"], [style*="background: rgba(196, 103, 156"], [style*="background: rgba(200,160,200"], [style*="background: rgba(200, 160, 200"], [style*="background: rgba(244, 114, 182"], [style*="background: rgba(139,92,246"], [style*="background: rgba(139, 92, 246"], [style*="background: rgba(167,139,250"], [style*="background: rgba(167, 139, 250"], [style*="background: rgba(236,72,153"], [style*="background: rgba(236, 72, 153"], [style*="background: linear-gradient"][style*="rgba(139, 94, 158"], [style*="background: linear-gradient"][style*="rgba(196, 103, 156"], [style*="background: linear-gradient"][style*="rgba(167, 139, 250"]) {
-  background: var(--ops-surface-muted) !important;
-  border-color: var(--ops-border) !important;
-}
-
-html[data-ops-style] #vitaflow-native :is(button[style*="background: linear-gradient"]:not(.danger):not([id^="stop"]):not([onclick*="delete" i]), .backup-actions #saveJsonBtn, .tab-btn.active, .cal-day.selected, .account-add-btn.active) {
+html[data-ops-style] #vitaflow-native :is(.backup-actions #saveJsonBtn, .tab-btn.active, .cal-day.selected, .account-add-btn.active) {
   background: var(--ops-accent) !important;
   border-color: var(--ops-accent) !important;
   color: var(--ops-accent-contrast) !important;

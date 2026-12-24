@@ -49,8 +49,8 @@ test('public reader safely renders accounts, today tasks and notes without visit
   assert.equal(app.requests[0][0], 'https://finance.insistgang.top/api/public');
   assert.equal(app.requests[0][1].credentials, 'omit');
   assert.equal(app.requests[0][1].cache, 'no-store');
-  assert.match(flatten(app.ids['public-vita-accounts']), /体能.*0/);
-  assert.match(flatten(app.ids['public-vita-accounts']), /思维.*—/);
+  assert.match(flatten(app.ids['public-vita-accounts']), /精力.*0/);
+  assert.match(flatten(app.ids['public-vita-accounts']), /专注.*—/);
   assert.equal(app.ids['public-vita-todos'].children.length, 1);
   assert.match(flatten(app.ids['public-vita-todos']), /已完成.*<img src=x onerror=alert\(1\)>/);
   assert.doesNotMatch(flatten(app.ids['public-vita-todos']), /昨日事项/);
@@ -114,4 +114,26 @@ test('day changes filter the retained snapshot and hidden pages do not poll', as
   app.document.hidden = true;
   app.intervals[0][0]();
   assert.equal(app.requests.length, reads);
+});
+
+test('retired note types are never rendered in the public snapshot', async () => {
+  const app = setup({ reply: { data: {
+    vitaflow_lazyy: JSON.stringify([{ title: 'OMG摆烂样例', content: '退役自媒体' }]),
+    vitaflow_film_notes: JSON.stringify([{ filmTitle: '退役电影条目', directorView: '不应出现' }]),
+    vitaflow_novel_outlines: JSON.stringify([{ title: '小说大纲退役条目', concept: '不应出现' }]),
+    vitaflow_literature_docs: JSON.stringify([{ title: '退役文学条目', content: '不应出现' }]),
+    vitaflow_writing: JSON.stringify([{ title: '实验备忘', content: '跑通 baseline' }]),
+    vitaflow_ideas: JSON.stringify([{ title: '架构想法', content: '缓存分层' }]),
+    vitaflow_deepseek_docs: JSON.stringify([{ title: '排障记录', content: 'CUDA OOM 根因' }]),
+    vitaflow_learning_notes: JSON.stringify([{ title: '工具链笔记', content: '构建缓存说明' }]),
+    vitaflow_reading_notes: JSON.stringify([{ bookTitle: '系统设计', summary: '分片策略' }]),
+  } } });
+  await flush();
+  const notesText = flatten(app.ids['public-vita-notes']);
+  for (const retired of ['OMG摆烂', '小说大纲', '电影鉴赏', '退役电影条目', '小说大纲退役条目', '退役文学条目']) {
+    assert.ok(!notesText.includes(retired), `公开快照不得渲染已下线类型：${retired}`);
+  }
+  for (const kept of ['工程与论文备忘', '想法探索', '技术对话沉淀', '学习笔记', '阅读笔记']) {
+    assert.ok(notesText.includes(kept), `公开快照应展示保留类型：${kept}`);
+  }
 });

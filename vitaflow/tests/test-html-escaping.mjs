@@ -29,22 +29,18 @@ assert.ok(
 );
 
 assert.ok(
-  html.includes('value="${record.notes ? escapeHtml(record.notes) : \'\'}"'),
-  'media calendar note input value should escape saved notes'
+  html.includes('value="${doc ? escapeHtml(doc.title) : \'\'}"'),
+  'deepseek document title input value should escape saved titles'
 );
 
 assert.ok(html.includes('src="${escapeHtml(img)}"'), 'saved image sources should be attribute-escaped');
-assert.ok(html.includes('src="${escapeHtml(note.images[0])}"'), 'film cover sources should be attribute-escaped');
 assert.ok(
   html.includes('onclick="${config.openFunctionName}(${inlineHandlerArg(doc.id)})"'),
   'imported document ids should be encoded before entering inline handlers'
 );
+
 assert.ok(
-  html.includes('onclick="openFilmEditor(${inlineHandlerArg(note.id)})"'),
-  'imported film ids should be encoded before entering inline handlers'
-);
-assert.ok(
-  html.includes('<option value="${escapeHtml(c.id)}"'),
+  html.includes('<option value="${escapeHtml(cat.id)}"'),
   'imported category ids should be escaped before entering option values'
 );
 assert.ok(

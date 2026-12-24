@@ -20,7 +20,7 @@ function setup({ ready = true, failSave = false } = {}) {
   document.createElement = () => new Element();
   const events = {};
   const calls = [];
-  const summary = { accounts: [{ key: 'physical', label: '体能', score: 0 }, { key: 'focus', label: '思维', score: null }], todos: [{ id: 101, text: '<img src=x onerror=alert(1)>', completed: false, account: 'physical' }], storage: 'browser' };
+  const summary = { accounts: [{ key: 'physical', label: '精力', score: 0 }, { key: 'focus', label: '专注', score: null }], todos: [{ id: 101, text: '<img src=x onerror=alert(1)>', completed: false, account: 'physical' }], storage: 'browser' };
   let day = '2026-11-07';
   const window = {
     addEventListener: (type, fn) => { events[type] = fn; },
@@ -35,10 +35,10 @@ function setup({ ready = true, failSave = false } = {}) {
   return { ids, summary, calls, document, emit: type => events[type]?.({}), nextDay: () => { day = '2026-11-08'; events['ops:day-changed']?.({}); } };
 }
 
-test('home reads real VitaFlow records, preserves zero, and renders task text without HTML injection', () => {
+test('home reads shared schedule records, preserves zero, and renders task text without HTML injection', () => {
   const app = setup();
-  assert.match(app.ids['vita-today-accounts'].children[0].textContent, /0/);
-  assert.match(app.ids['vita-today-accounts'].children[1].textContent, /—/);
+  assert.match(app.ids['vita-today-accounts'].children[0].textContent, /精力.*0/);
+  assert.match(app.ids['vita-today-accounts'].children[1].textContent, /专注.*—/);
   assert.equal(app.ids['vita-today-todos'].children[0].children[1].textContent, '<img src=x onerror=alert(1)>');
   assert.equal(app.ids['vita-today-count'].textContent, '已完成 0 / 1');
 });

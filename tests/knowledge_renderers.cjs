@@ -157,7 +157,7 @@ test('日记状态作为账户参考展示日期与原始分数，不写入手�
   assert.match(flatten(store.emotionalScore.parentElement), /日记情绪.*8\/10.*2026-11-07/);
   assert.match(flatten(store.focusScore.parentElement), /日记专注.*6\/10.*2026-11-07/);
   assert.match(flatten(store.physicalScore.parentElement), /日记整体精力.*7\/10.*2026-11-07/);
-  assert.equal(store.meaningScore.parentElement.children.length, 0, '没有对应日记指标的意志账户不应被推断');
+  assert.equal(store.meaningScore.parentElement.children.length, 0, '没有对应日记指标的推进账户不应被推断');
   for (const id of ['physicalScore', 'emotionalScore', 'focusScore', 'meaningScore']) assert.equal(store[id].textContent, '手动 6');
 });
 

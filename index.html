@@ -23,10 +23,10 @@
   <!-- Lucide Icons (version pinned) -->
   <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.37.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="css/custom.css?v=1.9.5">
-  <link rel="stylesheet" href="vitaflow/native-workspace.css?v=1.1.0">
+  <link rel="stylesheet" href="vitaflow/native-workspace.css?v=1.1.1">
   <link rel="stylesheet" href="weight-tracker/native-workspace.css?v=1.1.1">
   <link rel="stylesheet" href="finance/native-workspace.css?v=3.3.0">
-  <link rel="stylesheet" href="css/site-styles.css?v=1.3.1">
+  <link rel="stylesheet" href="css/site-styles.css?v=1.3.2">
   <link rel="stylesheet" href="css/assistant.css?v=1.7.0">
   <link rel="stylesheet" href="css/workbench.css?v=3.1.0">
   <link rel="stylesheet" href="css/hub-reader.css?v=3.3.0">
@@ -223,7 +223,7 @@
 
       <button data-ops-tab data-tab="tab-vitaflow" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold border border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all flex items-center gap-2 shrink-0">
         <i data-lucide="activity" class="w-4 h-4"></i>
-        <span>日程与精力</span>
+        <span>日程与状态</span>
       </button>
 
       <button data-ops-tab data-tab="tab-compute" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold border border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all flex items-center gap-2 shrink-0">
@@ -377,7 +377,7 @@
         </div>
         <div class="today-side">
       <section class="today-card today-life" aria-labelledby="vita-today-title">
-        <div class="today-card-heading"><div><p class="today-kicker">DAILY RHYTHM</p><h3 id="vita-today-title">今日的日程与精力</h3></div><span id="vita-today-count" class="today-chip">正在读取</span></div>
+        <div class="today-card-heading"><div><p class="today-kicker">DAILY RHYTHM</p><h3 id="vita-today-title">今日的日程与状态</h3></div><span id="vita-today-count" class="today-chip">正在读取</span></div>
         <p class="today-muted">今天的待办和最近保存的精力状态，与日程页共用同一份记录。</p>
         <div id="vita-today-accounts" class="vita-summary-accounts"></div>
         <ul id="vita-today-todos" class="vita-summary-todos" aria-label="今日日程待办"></ul>
@@ -398,7 +398,7 @@
           <p id="today-finance-detail" class="today-muted"></p>
           <div class="vita-summary-actions"><button type="button" data-open-tab="tab-finance">进入财务总览 →</button></div>
         </section>
-        <section class="today-card" aria-labelledby="today-links-title"><p class="today-kicker">QUICK ACCESS</p><h3 id="today-links-title">继续你的节奏</h3><p class="today-muted">直接进入已有工具，按需要选择。</p><div class="today-links"><button type="button" data-open-tab="tab-vitaflow"><strong>日程与精力</strong><span>打开 VitaFlow →</span></button><button type="button" data-open-tab="tab-memory"><strong>今日四勾</strong><span>记录今天的节奏 →</span></button><button type="button" data-open-tab="tab-projects"><strong>项目动态</strong><span>查看工具更新 →</span></button><button type="button" data-open-tab="tab-career"><strong>求职进展</strong><span>查看投递记录 →</span></button></div></section>
+        <section class="today-card" aria-labelledby="today-links-title"><p class="today-kicker">QUICK ACCESS</p><h3 id="today-links-title">继续你的节奏</h3><p class="today-muted">直接进入已有工具，按需要选择。</p><div class="today-links"><button type="button" data-open-tab="tab-vitaflow"><strong>日程与状态</strong><span>打开日程与状态 →</span></button><button type="button" data-open-tab="tab-memory"><strong>今日四勾</strong><span>记录今天的节奏 →</span></button><button type="button" data-open-tab="tab-projects"><strong>项目动态</strong><span>查看工具更新 →</span></button><button type="button" data-open-tab="tab-career"><strong>求职进展</strong><span>查看投递记录 →</span></button></div></section>
         </div>
       </div>
 
@@ -535,14 +535,14 @@
 
     <!-- Tab 5: VitaFlow personal energy & schedule -->
     <section id="tab-vitaflow" data-ops-workspace class="tab-content hidden space-y-4" aria-labelledby="vitaflow-title">
-      <div class="vitaflow-heading"><div><h3 id="vitaflow-title">日程与精力</h3><p id="vitaflow-source" class="today-muted">日程页与今日入口共用记录。</p></div><div class="vitaflow-actions"><button id="vitaflow-builtin" type="button">使用本机记录</button></div></div>
-      <nav class="vitaflow-navigation" aria-label="日程与精力分区"><button type="button" data-vf-view="energyOverview" disabled>精力概览</button><button type="button" data-vf-view="dailyPlan" disabled>日程待办</button><button type="button" data-vf-view="energyTrends" disabled>状态趋势</button><button type="button" data-vf-view="creativeSpace" disabled>创作与学习</button></nav>
-      <details class="vitaflow-connection"><summary>同步与数据设置（可选）</summary><p class="today-muted">这台电脑可通过后台连接自动同步；浏览器可能需要一次本地网络授权。日程、精力和笔记公开只读。数据有差异时先核对再选择。</p><button id="vitaflow-enable-bridge" type="button" hidden>启用本机后台同步</button><form id="vitaflow-connection-form" class="vitaflow-connection-fields"><label>同步服务地址<input id="vitaflow-url" type="url" value="https://finance.insistgang.top/" autocomplete="url"></label><label>同步口令<input id="vitaflow-key" type="password" placeholder="其他设备可选填" autocomplete="current-password" spellcheck="false"></label><button id="vitaflow-connect" type="button">连接同步服务</button></form></details>
+      <div class="vitaflow-heading"><div><h3 id="vitaflow-title">日程与状态</h3><p id="vitaflow-source" class="today-muted">日程页与今日入口共用记录。</p></div><div class="vitaflow-actions"><button id="vitaflow-builtin" type="button">使用本机记录</button></div></div>
+      <nav class="vitaflow-navigation" aria-label="日程与状态分区"><button type="button" data-vf-view="energyOverview" disabled>精力概览</button><button type="button" data-vf-view="dailyPlan" disabled>日程待办</button><button type="button" data-vf-view="energyTrends" disabled>状态趋势</button><button type="button" data-vf-view="creativeSpace" disabled>工程沉淀</button></nav>
+      <details class="vitaflow-connection"><summary>同步与数据设置（可选）</summary><p class="today-muted">这台电脑可通过后台连接自动同步；浏览器可能需要一次本地网络授权。日程、状态与笔记公开只读。数据有差异时先核对再选择。</p><button id="vitaflow-enable-bridge" type="button" hidden>启用本机后台同步</button><form id="vitaflow-connection-form" class="vitaflow-connection-fields"><label>同步服务地址<input id="vitaflow-url" type="url" value="https://finance.insistgang.top/" autocomplete="url"></label><label>同步口令<input id="vitaflow-key" type="password" placeholder="其他设备可选填" autocomplete="current-password" spellcheck="false"></label><button id="vitaflow-connect" type="button">连接同步服务</button></form></details>
       <p id="vitaflow-status" class="today-muted" role="status" aria-live="polite">正在准备日程工作区。</p>
       <section id="public-vita" class="glass-panel p-4 rounded-xl" aria-labelledby="public-vita-title">
-        <div class="today-card-heading"><div><p class="today-kicker">PUBLIC SNAPSHOT</p><h3 id="public-vita-title">公开日程与精力</h3></div><button id="public-vita-refresh" type="button" class="diary-todo-import">刷新</button></div>
+        <div class="today-card-heading"><div><p class="today-kicker">PUBLIC SNAPSHOT</p><h3 id="public-vita-title">公开日程与状态</h3></div><button id="public-vita-refresh" type="button" class="diary-todo-import">刷新</button></div>
         <p id="public-vita-status" class="today-muted" role="status" aria-live="polite">正在读取公开记录。</p>
-        <div id="public-vita-accounts" class="vita-summary-accounts" aria-label="公开精力账户"></div>
+        <div id="public-vita-accounts" class="vita-summary-accounts" aria-label="公开状态维度"></div>
         <ul id="public-vita-todos" class="today-list" aria-label="公开今日待办"></ul>
         <details class="public-vita-notes"><summary>公开笔记</summary><div id="public-vita-notes"></div></details>
       </section>
@@ -562,7 +562,7 @@
         <p id="knowledge-energy-source" class="text-[11px] text-zinc-500 mt-1"></p>
       </div>
 
-      <div id="vitaflow-native"><p class="today-muted">正在读取日程、精力与创作工具。</p></div>
+      <div id="vitaflow-native"><p class="today-muted">正在读取日程、状态与沉淀工具。</p></div>
     </section>
 
     <!-- Tab 5: Tri-Device Compute & Allocation Hub -->
@@ -723,10 +723,10 @@
   <script defer src="js/core.js?v=1.0.2"></script>
   <script defer src="js/site-style.js?v=1.2.0"></script>
   <script defer src="js/hub-motion.js?v=3.4.0"></script>
-  <script defer src="js/hub-day.js?v=3.4.0"></script>
-  <script defer src="vitaflow/native-workspace.js?v=3.3.0"></script>
-  <script defer src="js/vitaflow.js?v=2.2.3"></script>
-  <script defer src="js/vitaflow-public.js?v=1.2.0"></script>
+  <script defer src="js/hub-day.js?v=3.4.1"></script>
+  <script defer src="vitaflow/native-workspace.js?v=3.3.1"></script>
+  <script defer src="js/vitaflow.js?v=2.2.4"></script>
+  <script defer src="js/vitaflow-public.js?v=1.2.1"></script>
   <script defer src="weight-tracker/native-workspace.js?v=1.0.2"></script>
   <script defer src="finance/native-workspace.js?v=3.3.0"></script>
   <script defer src="js/compute.js?v=3.1.0"></script>
@@ -740,16 +740,16 @@
   <script defer src="data/public/energy.js?v=1.0.0"></script>
   <script defer src="js/knowledge-energy.js?v=1.4.0"></script>
   <script defer src="data/public/diary-todos.js?v=1.0.0"></script>
-  <script defer src="js/diary-todos.js?v=1.1.0"></script>
+  <script defer src="js/diary-todos.js?v=1.1.1"></script>
   <script defer src="js/hub-data.js?v=3.3.0"></script>
   <script defer src="js/hub-reader.js?v=3.4.0"></script>
   <script defer src="js/hub-runtime.js?v=3.1.0"></script>
-  <script defer src="js/hub-overview.js?v=3.3.1"></script>
+  <script defer src="js/hub-overview.js?v=3.3.2"></script>
   <script defer src="js/hub-tools.js?v=3.3.1"></script>
-  <script defer src="js/workbench.js?v=3.4.4"></script>
+  <script defer src="js/workbench.js?v=3.4.5"></script>
   <script defer src="js/assistant.js?v=1.7.0"></script>
   <script defer src="js/hub-sections.js?v=3.2.0"></script>
-  <script defer src="js/hub-native.js?v=3.1.0"></script>
+  <script defer src="js/hub-native.js?v=3.1.1"></script>
   <!-- app.js self-boots via its own readyState check; no manual boot() call here -->
   <script>
     setTimeout(function () {

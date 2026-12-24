@@ -1,6 +1,6 @@
-# VitaFlow 维拓流 · 四账户精力管家
+# 日程与状态 · 执行与精力控制台
 
-Ops-Hub「日程与精力」原生工作区与同步服务源码，零 npm 依赖（纯 Node 内置模块 + 本地离线静态资源）。
+Ops-Hub「日程与状态」原生工作区与同步服务源码，零 npm 依赖（纯 Node 内置模块 + 本地离线静态资源）。
 
 ## 目录结构
 
@@ -10,7 +10,7 @@ vitaflow/
 │   ├── schedule-template.html  # 工作区模板
 │   ├── styles.css              # 原生工作区与独立版共用样式
 │   ├── app.js                  # 主应用壳
-│   ├── modules/*.js            # 日历待办、健康工具、创作空间、同步等模块
+│   ├── modules/*.js            # 日历待办、节律与专注工具、工程沉淀、同步等模块
 │   └── native/                 # Ops-Hub 单实例 DOM/上下文适配与 UI 白名单
 ├── vendor/                     # 离线内置 Chart.js 4.4.0 与 Font Awesome 6 WOFF2
 ├── build-html.mjs              # 生成无私人快照的独立单文件 schedule-system-2.0.html

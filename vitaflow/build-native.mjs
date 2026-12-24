@@ -118,7 +118,7 @@ export function buildNative(options = {}) {
   const duplicate = [...body.matchAll(/\bid=["']([^"']+)["']/g)].find(match => hostIds.has(match[1]));
   assert.ok(!duplicate, `Native VitaFlow has a duplicate host ID: ${duplicate?.[1]}`);
   const names = JSON.parse(fs.readFileSync(path.join(directory, 'src/native/ui-handlers.json'), 'utf8'));
-  assert.equal(names.length, 166);
+  assert.equal(names.length, 73);
   assert.equal(new Set(names).size, names.length);
   for (const name of names) assert.match(app, new RegExp(`\\bfunction ${name}\\s*\\(`));
   const runtime = fs.readFileSync(path.join(directory, 'src/native/runtime.js'), 'utf8');
@@ -132,7 +132,7 @@ export function buildNative(options = {}) {
     .replace('/* NATIVE_UI */', names.map(name => `${name}: ${name}`).join(',\n'))
     .replace(/[ \t]+$/gm, '');
   const styles = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)].map(m => m[1]);
-  const aliases = `${root}, ${root}.ops-hub-embed[data-ops-theme] { --page-bg:var(--ops-page,#f6f5f7); --surface:var(--ops-surface,#fff); --surface-muted:var(--ops-surface-muted,#faf8fb); --text:var(--ops-text,#302b36); --muted:var(--ops-muted,#756c7c); --accent:var(--ops-accent,#80548d); --border:var(--ops-border,#e7e1eb); --card-shadow:var(--ops-shadow,none); min-height:0; padding:0; background:none; }\n${root} .container, ${root} .detail-page {max-width:none;}\n`;
+  const aliases = `${root}, ${root}.ops-hub-embed[data-ops-theme] { --page-bg:var(--ops-page,#f4f6f9); --surface:var(--ops-surface,#fff); --surface-muted:var(--ops-surface-muted,#f0f3f7); --text:var(--ops-text,#18202c); --muted:var(--ops-muted,#5c6878); --accent:var(--ops-accent,#4338ca); --accent-contrast:var(--ops-accent-contrast,#fff); --border:var(--ops-border,#dce2ea); --card-shadow:var(--ops-shadow,none); min-height:0; padding:0; background:none; }\n${root} .container, ${root} .detail-page {max-width:none;}\n`;
   return { js, css: (styles.map(scopeCss).join('\n') + aliases).replace(/[ \t]+$/gm, ''), body, names };
 }
 

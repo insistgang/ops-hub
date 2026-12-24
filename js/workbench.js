@@ -35,7 +35,7 @@
     ['runtime', '运行日历', 'activity'],
     ['projects', '项目动态', 'layers'],
     ['career', '求职投递', 'briefcase-business'],
-    ['vitaflow', '日程与精力', 'calendar-days'],
+    ['vitaflow', '日程与状态', 'calendar-days'],
     ['memory', '习惯与秩序', 'circle-check'],
     ['weight', '体重管理', 'chart-no-axes-column'],
     ['compute', '设备与算力', 'monitor'],

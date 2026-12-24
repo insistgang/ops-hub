@@ -46,13 +46,13 @@
             if (Array.isArray(value)) return value.map(item => vitaFlowChartColor(item, theme));
             if (!theme || typeof value !== 'string') return value;
             const original = value.toLowerCase().replace(/\s/g, '');
-            const roles = { '#e88a4c': 0, '#c4679c': 1, '#8b5e9e': 2, '#a78bfa': 3, '#ffb347': 4 };
+            const roles = { '#2563eb': 0, '#0ea5e9': 1, '#10b981': 2, '#6366f1': 3, '#d97706': 4 };
             const rgba = original.match(/^rgba?\((\d+),(\d+),(\d+)(?:,([\d.]+))?\)$/);
             const base = rgba ? '#' + rgba.slice(1, 4).map(part => Number(part).toString(16).padStart(2, '0')).join('') : original.slice(0, 7);
             let color = roles[base] === undefined ? null : theme.series[roles[base]];
-            if (base === '#667eea' || base === '#74ebd5') color = theme.accent;
-            if (base === '#8b7a7a' || base === '#6a4a5a') return theme.muted;
-            if (base === '#c8a0c8') return theme.border;
+            if (base === '#4338ca' || base === '#818cf8') color = theme.accent;
+            if (base === '#5c6878' || base === '#18202c' || base === '#8b7a7a' || base === '#6a4a5a') return theme.muted;
+            if (base === '#94a3b8' || base === '#c8a0c8') return theme.border;
             if (base === '#ffffff' || original === '#fff') return theme.surface;
             if (!color) return value; // Explicit success/danger colors are not decorative roles.
             const alpha = rgba?.[4] ?? (original.length === 9 && original[0] === '#' ? parseInt(original.slice(7), 16) / 255 : null);
@@ -108,9 +108,8 @@
         // VITAFLOW_MODULE: date-utils
         // VITAFLOW_MODULE: dashboard-stats
 
-        const happyEmojis = { 1: '😣', 3: '😕', 5: '😐', 7: '😊', 9: '😄', 10: '🤩' };
-        const accountNames = { physical: '🏃 体能', emotional: '❤️ 情感', focus: '🧠 思维', meaning: '🔥 意志' };
-        const accountColors = { physical: '#e88a4c', emotional: '#c4679c', focus: '#8b5e9e', meaning: '#a78bfa' };
+        const accountNames = { physical: '精力', emotional: '情绪', focus: '专注', meaning: '推进' };
+        const accountColors = { physical: '#2563eb', emotional: '#0ea5e9', focus: '#10b981', meaning: '#6366f1' };
 
         const initialCalendarDate = new Date();
         let selectedAddAccount = 'physical';
@@ -124,10 +123,12 @@
 
         // VITAFLOW_MODULE: calendar-todos
         function openDetail(type) {
+            const pageEl = document.getElementById(type + 'Page');
+            if (!pageEl) return;
             document.getElementById('mainPage').style.display = 'none';
             document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
-            document.getElementById(type + 'Page').classList.add('active');
-            
+            pageEl.classList.add('active');
+
             if (['physical', 'emotional', 'focus', 'meaning'].includes(type)) {
                 const score = accountsData[type].score;
                 const input = document.getElementById(type + 'ScoreInput');
@@ -136,6 +137,7 @@
                 document.getElementById(type + 'Preview').textContent = score == null ? '待记录' : score;
                 renderAccountChart(type);
                 renderHistory(type);
+                if (type === 'meaning') renderMeaningQuizHistory();
             } else if (type === 'streak') {
                 renderStreakChart();
                 renderStreakHistory();
@@ -143,9 +145,12 @@
             } else if (type === 'tasks') {
                 renderAllTasks();
                 renderTasksChart();
+                renderTasksDistribution();
             } else if (type === 'avg') {
                 renderAvgChart();
                 renderCompareChart();
+            } else if (type === 'pomodoro') {
+                renderPomodoroStats();
             }
         }
 
@@ -158,11 +163,20 @@
 
         function switchTab(account, tab) {
             const page = document.getElementById(account + 'Page');
+            if (!page) return;
             page.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             page.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-            event.target.classList.add('active');
-            document.getElementById(account + '-' + tab).classList.add('active');
-            
+            const currentEvent = typeof event !== 'undefined' ? event : null;
+            if (currentEvent?.target && typeof currentEvent.target.classList?.add === 'function') {
+                currentEvent.target.classList.add('active');
+            } else {
+                const buttons = Array.from(page.querySelectorAll('.tab-btn'));
+                const matchBtn = buttons.find(btn => (btn.getAttribute?.('onclick') || '').includes("'" + tab + "'"));
+                if (matchBtn) matchBtn.classList.add('active');
+            }
+            const targetContent = document.getElementById(account + '-' + tab);
+            if (targetContent) targetContent.classList.add('active');
+
             if (tab === 'trend') {
                 if (['physical', 'emotional', 'focus', 'meaning'].includes(account)) {
                     renderAccountChart(account);
@@ -177,17 +191,22 @@
                 renderStreakAnalysis();
             } else if (tab === 'compare') {
                 renderCompareChart();
+            } else if (tab === 'distribution' && account === 'tasks') {
+                renderTasksDistribution();
             } else if (tab === 'history' && account === 'meaning') {
-                renderMeaningBoards();
+                renderMeaningQuizBoard();
                 renderMeaningQuizHistoryChart();
+                renderHistory('meaning');
             } else if (tab === 'guide' && account === 'meaning') {
                 renderMeaningQuizChart();
+                renderMeaningQuizHistory();
             } else if (tab === 'history' && account === 'emotional') {
-                renderEmotionalBoards();
+                renderHistory('emotional');
             } else if (tab === 'history' && account === 'focus') {
+                renderHistory('focus');
                 renderFocusReflectionBoard();
             } else if (tab === 'history' && account === 'physical') {
-                renderPhysicalBoards();
+                renderHistory('physical');
             }
         }
 
@@ -244,7 +263,7 @@
             const listEl = document.getElementById(account + 'HistoryList');
             if (!listEl) return;
             if (history.length === 0) {
-                listEl.innerHTML = '<div style="text-align: center; color: #8b7a7a;">暂无记录</div>';
+                listEl.innerHTML = '<div style="text-align: center; color: var(--muted);">暂无评分记录</div>';
                 return;
             }
             
@@ -258,7 +277,7 @@
                             <span class="history-date">${escapeHtml(item.date)}</span>
                             ${trend ? '<span class="history-trend ' + trend + '">' + trendIcon + ' ' + Math.abs(item.score - prev.score) + '</span>' : ''}
                         </div>
-                        <div class="history-score" style="color: ${accountColors[account]}">${escapeHtml(item.score)}</div>
+                        <div class="history-score" style="color: var(--${account}-text)">${escapeHtml(item.score)}</div>
                     </div>
                 `;
             }).join('');
@@ -294,8 +313,10 @@
         }
 
         function renderAllTrendCharts() {
-            const startDate = document.getElementById('trendStartDate').value;
-            const endDate = document.getElementById('trendEndDate').value;
+            const startInput = document.getElementById('trendStartDate');
+            const endInput = document.getElementById('trendEndDate');
+            const startDate = startInput ? startInput.value : '';
+            const endDate = endInput ? endInput.value : '';
 
             const end = endDate ? parseLocalDate(endDate) : new Date();
             if (!end) {
@@ -303,41 +324,34 @@
                 return;
             }
             const start = startDate ? parseLocalDate(startDate) : new Date(end.getTime());
-
             if (!start) {
                 alert('请选择有效日期');
                 return;
             }
             if (!startDate) start.setDate(start.getDate() - 6);
-            
             if (start > end) {
                 alert('开始日期不能晚于结束日期');
                 return;
             }
-            
+
             const labels = [];
             const current = new Date(start);
             while (current <= end) {
                 labels.push((current.getMonth() + 1) + '/' + current.getDate());
                 current.setDate(current.getDate() + 1);
             }
-            
-            const physicalData = getAccountDataForRange('physical', start, end);
-            const emotionalData = getAccountDataForRange('emotional', start, end);
-            const focusData = getAccountDataForRange('focus', start, end);
-            const meaningData = getAccountDataForRange('meaning', start, end);
-            
-            renderTrendChart('physicalTrendChart', '体能', physicalData, labels, '#e88a4c');
-            renderTrendChart('emotionalTrendChart', '情感', emotionalData, labels, '#c4679c');
-            renderTrendChart('focusTrendChart', '思维', focusData, labels, '#8b5e9e');
-            renderTrendChart('meaningTrendChart', '意志', meaningData, labels, '#a78bfa');
+
+            renderTrendChart('physicalTrendChart', '精力', getAccountDataForRange('physical', start, end), labels, '#2563eb');
+            renderTrendChart('emotionalTrendChart', '情绪', getAccountDataForRange('emotional', start, end), labels, '#0ea5e9');
+            renderTrendChart('focusTrendChart', '专注', getAccountDataForRange('focus', start, end), labels, '#10b981');
+            renderTrendChart('meaningTrendChart', '推进', getAccountDataForRange('meaning', start, end), labels, '#6366f1');
         }
 
         function getAccountDataForRange(accountType, start, end) {
             const history = accountsData[accountType].history;
             const data = [];
             const current = new Date(start);
-            
+
             while (current <= end) {
                 const dateStr = formatLocalDate(current);
                 const record = history.find(h => h.date === dateStr);
@@ -349,12 +363,14 @@
         }
 
         function renderTrendChart(canvasId, label, data, labels, color) {
-            const ctx = document.getElementById(canvasId).getContext('2d');
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
             const emptyState = document.getElementById(canvasId + 'Empty');
             if (emptyState) emptyState.style.display = data.some(value => value !== null && value !== undefined) ? 'none' : 'block';
             const chartKey = canvasId.replace('Chart', '');
             if (window[chartKey]) window[chartKey].destroy();
-            
+
             window[chartKey] = createVitaFlowChart(ctx, {
                 type: 'line',
                 data: {
@@ -363,14 +379,14 @@
                         label: label,
                         data: data,
                         borderColor: color,
-                        borderWidth: 3,
+                        borderWidth: 2,
                         backgroundColor: 'transparent',
-                        tension: 0.4,
+                        tension: 0.3,
                         fill: false,
                         pointBackgroundColor: color,
-                        pointRadius: 6,
-                        pointBorderWidth: 2,
-                        pointBorderColor: '#fff'
+                        pointRadius: 4,
+                        pointBorderWidth: 1,
+                        pointBorderColor: '#ffffff'
                     }]
                 },
                 options: {
@@ -378,8 +394,8 @@
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        x: { ticks: { color: '#8b7a7a', font: { size: 10 } }, grid: { color: 'rgba(200, 160, 200, 0.2)' } },
-                        y: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' }, suggestedMin: 60, suggestedMax: 100 }
+                        x: { ticks: { color: '#5c6878', font: { size: 10 } }, grid: { color: 'rgba(148, 163, 184, 0.2)' } },
+                        y: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' }, suggestedMin: 0, suggestedMax: 100 }
                     }
                 }
             });
@@ -390,10 +406,12 @@
         }
 
         function renderAccountChart(account) {
-            const ctx = document.getElementById(account + 'Chart').getContext('2d');
+            const canvas = document.getElementById(account + 'Chart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
             if (accountCharts[account]) accountCharts[account].destroy();
 
-            const history = accountsData[account].history.slice(-7);
+            const history = (accountsData[account]?.history || []).slice(-7);
             const scores = history.map(item => typeof item.score === 'number' && Number.isFinite(item.score) ? item.score : null);
             const emptyState = document.getElementById(account + 'ChartEmpty');
             if (emptyState) emptyState.style.display = scores.some(score => score !== null) ? 'none' : 'block';
@@ -411,7 +429,7 @@
                         data: scores,
                         borderColor: accountColors[account],
                         backgroundColor: accountColors[account] + '25',
-                        tension: 0.4,
+                        tension: 0.3,
                         fill: true,
                         pointBackgroundColor: accountColors[account]
                     }]
@@ -421,27 +439,28 @@
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        x: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' } },
-                        y: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' }, suggestedMin: 60, suggestedMax: 100 }
+                        x: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' } },
+                        y: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' }, suggestedMin: 0, suggestedMax: 100 }
                     }
                 }
             });
         }
 
         function renderStreakChart() {
-            const ctx = document.getElementById('streakChart').getContext('2d');
+            const canvas = document.getElementById('streakChart');
+            if (!canvas) return;
             if (streakChart) streakChart.destroy();
             const trend = getStreakTrend(getStoredStreakRecords());
 
-            streakChart = createVitaFlowChart(ctx, {
+            streakChart = createVitaFlowChart(canvas.getContext('2d'), {
                 type: 'bar',
                 data: {
                     labels: trend.labels,
                     datasets: [{
                         label: '打卡状态',
                         data: trend.values,
-                        backgroundColor: 'rgba(255, 179, 71, 0.4)',
-                        borderColor: '#ffb347',
+                        backgroundColor: 'rgba(217, 119, 6, 0.3)',
+                        borderColor: '#d97706',
                         borderWidth: 2
                     }]
                 },
@@ -450,8 +469,8 @@
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        x: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' } },
-                        y: { ticks: { color: '#8b7a7a', stepSize: 1 }, grid: { color: 'rgba(200, 160, 200, 0.2)' }, suggestedMin: 0, suggestedMax: 1 }
+                        x: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' } },
+                        y: { ticks: { color: '#5c6878', stepSize: 1 }, grid: { color: 'rgba(148, 163, 184, 0.2)' }, suggestedMin: 0, suggestedMax: 1 }
                     }
                 }
             });
@@ -459,64 +478,102 @@
 
         function renderStreakHistory() {
             const listEl = document.getElementById('streakHistoryList');
-            const history = getStoredStreakRecords()
-                .slice()
-                .sort((a, b) => b.date.localeCompare(a.date));
+            if (!listEl) return;
+            const history = getStoredStreakRecords().slice().sort((a, b) => b.date.localeCompare(a.date));
 
             if (history.length === 0) {
-                listEl.innerHTML = '<div style="text-align: center; color: #aa9a9a; padding: 30px;">暂无打卡记录</div>';
+                listEl.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 24px;">暂无打卡记录</div>';
                 return;
             }
 
             listEl.innerHTML = history.map(item => `
                 <div class="history-item">
-                    <div>
-                        <span class="history-date">${escapeHtml(item.date)}</span>
-                        <span style="background: rgba(100, 200, 150, 0.3); border-radius: 12px; padding: 4px 10px; margin-left: 10px;">
-                            ✅ 已打卡
-                        </span>
-                    </div>
-                    <div style="font-size: 1.5rem;">🔥</div>
+                    <span class="history-date">${escapeHtml(item.date)}</span>
+                    <span style="color: var(--streak); font-weight: 600;">已打卡</span>
                 </div>
             `).join('');
         }
 
         function renderAllTasks() {
-            const todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
             const listEl = document.getElementById('allTasksList');
-            
-            listEl.innerHTML = todos.slice().reverse().map(todo => `
+            if (!listEl) return;
+            const todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
+            const list = Array.isArray(todos) ? todos : [];
+            if (list.length === 0) {
+                listEl.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 24px;">暂无待办记录</div>';
+                return;
+            }
+
+            listEl.innerHTML = list.slice().reverse().map(todo => {
+                const accountLabel = (todo.account && accountNames[todo.account]) ? accountNames[todo.account] : '未分类';
+                const hasHappy = todo.happy !== null && todo.happy !== undefined && !(typeof todo.happy === 'string' && todo.happy.trim() === '') && Number.isFinite(Number(todo.happy));
+                const happyText = hasHappy ? `<span class="todo-happy">状态 ${Number(todo.happy)}</span>` : '';
+                return `
                 <div class="history-item">
                     <div>
-                        <span class="history-date">${escapeHtml(todo.date)}</span>
-                        <span class="todo-account" style="margin-left: 10px;">${escapeHtml(accountNames[todo.account])}</span>
+                        <span class="history-date">${escapeHtml(todo.date || '')}</span>
+                        <span class="todo-account" style="margin-left: 8px;">${escapeHtml(accountLabel)}</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <span class="todo-happy">${escapeHtml(happyEmojis[todo.happy])}</span>
-                        <span style="${todo.completed ? 'text-decoration: line-through; color: #aa9a9a;' : ''}">${escapeHtml(todo.text)}</span>
+                        ${happyText}
+                        <span style="${todo.completed ? 'text-decoration: line-through; color: var(--muted);' : 'color: var(--text);'}">${escapeHtml(todo.text)}</span>
                     </div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
+        }
+
+        function renderTasksDistribution() {
+            const listEl = document.getElementById('tasksDistributionList');
+            if (!listEl) return;
+            let todos = [];
+            try {
+                const parsed = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
+                if (Array.isArray(parsed)) todos = parsed.filter(item => item && typeof item === 'object');
+            } catch (_) {
+                todos = [];
+            }
+            if (todos.length === 0) {
+                listEl.innerHTML = '<li><span>暂无待办记录</span></li>';
+                return;
+            }
+            const categories = [
+                { key: 'physical', label: '精力' },
+                { key: 'emotional', label: '情绪' },
+                { key: 'focus', label: '专注' },
+                { key: 'meaning', label: '推进' },
+                { key: '__other__', label: '未分类' },
+            ];
+            listEl.innerHTML = categories.map(category => {
+                const items = todos.filter(todo => {
+                    const matched = category.key !== '__other__' && todo.account === category.key;
+                    const isOther = category.key === '__other__' && !['physical', 'emotional', 'focus', 'meaning'].includes(todo.account);
+                    return matched || isOther;
+                });
+                const done = items.filter(todo => todo.completed === true).length;
+                return `<li><span>${category.label}：共 ${items.length} 项，已完成 ${done} 项，待完成 ${items.length - done} 项</span></li>`;
+            }).join('');
         }
 
         function renderTasksChart() {
-            const ctx = document.getElementById('tasksChart').getContext('2d');
+            const canvas = document.getElementById('tasksChart');
+            if (!canvas) return;
             if (tasksChart) tasksChart.destroy();
             const todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
             const trend = getCompletedTaskTrend(todos);
 
-            tasksChart = createVitaFlowChart(ctx, {
+            tasksChart = createVitaFlowChart(canvas.getContext('2d'), {
                 type: 'line',
                 data: {
                     labels: trend.labels,
                     datasets: [{
                         label: '完成任务数',
                         data: trend.values,
-                        borderColor: '#74ebd5',
-                        backgroundColor: 'rgba(116, 235, 213, 0.2)',
-                        tension: 0.4,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                        tension: 0.3,
                         fill: true,
-                        pointBackgroundColor: '#74ebd5'
+                        pointBackgroundColor: '#10b981'
                     }]
                 },
                 options: {
@@ -524,32 +581,33 @@
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        x: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' } },
-                        y: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' }, suggestedMin: 0, suggestedMax: 10 }
+                        x: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' } },
+                        y: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' }, suggestedMin: 0 }
                     }
                 }
             });
         }
 
         function renderAvgChart() {
-            const ctx = document.getElementById('avgChart').getContext('2d');
+            const canvas = document.getElementById('avgChart');
+            if (!canvas) return;
             if (avgChart) avgChart.destroy();
             const trend = getAverageAccountTrend(accountsData);
             const emptyState = document.getElementById('avgChartEmpty');
             if (emptyState) emptyState.style.display = trend.values.some(value => value !== null) ? 'none' : 'block';
 
-            avgChart = createVitaFlowChart(ctx, {
+            avgChart = createVitaFlowChart(canvas.getContext('2d'), {
                 type: 'line',
                 data: {
                     labels: trend.labels,
                     datasets: [{
                         label: '平均得分',
                         data: trend.values,
-                        borderColor: '#667eea',
-                        backgroundColor: 'rgba(102, 126, 234, 0.2)',
-                        tension: 0.4,
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.15)',
+                        tension: 0.3,
                         fill: true,
-                        pointBackgroundColor: '#667eea'
+                        pointBackgroundColor: '#6366f1'
                     }]
                 },
                 options: {
@@ -557,31 +615,33 @@
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        x: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' } },
-                        y: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' }, suggestedMin: 60, suggestedMax: 100 }
+                        x: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' } },
+                        y: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' }, suggestedMin: 0, suggestedMax: 100 }
                     }
                 }
             });
         }
 
         function renderCompareChart() {
-            const ctx = document.getElementById('compareChart').getContext('2d');
+            const canvas = document.getElementById('compareChart');
+            if (!canvas) return;
             if (compareChart) compareChart.destroy();
+            const palette = { physical: '#2563eb', emotional: '#0ea5e9', focus: '#10b981', meaning: '#6366f1' };
             const accounts = [
-                ['physical', '体能'], ['emotional', '情绪'], ['focus', '思维'], ['meaning', '意志'],
+                ['physical', '精力'], ['emotional', '情绪'], ['focus', '专注'], ['meaning', '推进'],
             ].filter(([key]) => typeof accountsData[key].score === 'number' && Number.isFinite(accountsData[key].score));
             const emptyState = document.getElementById('compareChartEmpty');
             if (emptyState) emptyState.style.display = accounts.length ? 'none' : 'block';
 
-            compareChart = createVitaFlowChart(ctx, {
+            compareChart = createVitaFlowChart(canvas.getContext('2d'), {
                 type: 'doughnut',
                 data: {
                     labels: accounts.map(([, label]) => label),
                     datasets: [{
                         data: accounts.map(([key]) => accountsData[key].score),
-                        backgroundColor: ['#e88a4c', '#c4679c', '#8b5e9e', '#a78bfa'],
+                        backgroundColor: accounts.map(([key]) => palette[key]),
                         borderColor: '#ffffff',
-                        borderWidth: 3
+                        borderWidth: 2
                     }]
                 },
                 options: {
@@ -589,7 +649,7 @@
                     plugins: {
                         legend: {
                             position: 'bottom',
-                            labels: { color: '#6a4a5a' }
+                            labels: { color: '#5c6878' }
                         }
                     }
                 }
@@ -651,107 +711,110 @@
         }
 
         function generateGoalSuggestions() {
-            const goal = document.getElementById('goalInput').value.trim();
-            if (!goal) { alert('请输入目标'); return; }
+            const goalInput = document.getElementById('goalInput');
+            const goal = (goalInput?.value || '').trim();
+            if (!goal) { alert('请输入要推进的主线目标'); return; }
             localStorage.setItem('vitaflow_goal', goal);
 
+            const safeGoal = escapeHtml(goal);
             const suggestions = `
                 <div class="suggestion-item">
-                    <div class="suggestion-title"><i class="fas fa-running"></i> 体能维度</div>
-                    <div class="suggestion-text">保障精力输出：保持每周4次运动、每天7-8小时睡眠、用番茄工作法保护专注时段。你的结构化审美会帮你设计出可持续的精力管理方案。</div>
+                    <div class="suggestion-title">① 唯一目标对象</div>
+                    <div class="suggestion-text">本轮只锁定「${safeGoal}」作为唯一主线目标，其它非紧急事项进入缓冲清单，不同时展开第 4 条 WIP。</div>
                 </div>
                 <div class="suggestion-item">
-                    <div class="suggestion-title"><i class="fas fa-heart"></i> 情绪维度</div>
-                    <div class="suggestion-text">通过叙事复盘转化焦虑：把你的学习过程和思考记录下来，这不仅是整理思路，更是用你的叙事表达能力把经历变成资产。</div>
+                    <div class="suggestion-title">② 最小 25 分钟交付单元</div>
+                    <div class="suggestion-text">把「${safeGoal}」拆出一个 25 分钟内可完成并验证的最小产出（如写完一段脚本、跑通一个最小实验、整理一节提纲），先闭环再扩展。</div>
                 </div>
                 <div class="suggestion-item">
-                    <div class="suggestion-title"><i class="fas fa-bullseye"></i> 思维维度</div>
-                    <div class="suggestion-text">保护深度创作时间：每天设置2小时"深度工作舱"，在这段时间里关闭社交软件，用你最强的元认知能力进入心流状态。</div>
+                    <div class="suggestion-title">③ 场景选择：图书馆 / 实验室</div>
+                    <div class="suggestion-text">离开宿舍娱乐环境，到图书馆或实验室固定工位执行；开始前关闭即时通讯与无关网页，单时段只做这一件事。</div>
                 </div>
                 <div class="suggestion-item">
-                    <div class="suggestion-title"><i class="fas fa-star"></i> 意志维度</div>
-                    <div class="suggestion-text">将大目标拆解为季度里程碑：你的"出题人"身份转换已经证明了——你完全有能力把宏大愿景分解成可执行的小步骤。</div>
-                </div>
-                <div class="suggestion-item">
-                    <div class="suggestion-title"><i class="fas fa-rocket"></i> 第一周行动</div>
-                    <div class="suggestion-text">1. 列出成为目标所需的核心技能 2. 找到2-3个榜样案例分析 3. 设计你的最小可行产品（MVP）</div>
+                    <div class="suggestion-title">④ 停机与验收边界</div>
+                    <div class="suggestion-text">设定明确停机时间（不晚于 00:30 停机线）与验收标准（产物可展示、命令可复跑、结果可记录）；到点未闭环则记录阻塞并写入明日首件事。</div>
                 </div>
             `;
 
             const container = document.getElementById('goalSuggestions');
-            container.innerHTML = suggestions;
-            container.style.display = 'block';
+            if (container) {
+                container.innerHTML = suggestions;
+                container.style.display = 'block';
+            }
         }
 
         function openMediaDetail(type) {
+            const pageEl = document.getElementById(type + 'Page');
+            if (!pageEl) return;
             document.getElementById('mainPage').style.display = 'none';
             document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
-            document.getElementById(type + 'Page').classList.add('active');
+            pageEl.classList.add('active');
             switchMediaTab(type, 'list');
-            
+
             if (type === 'writing') renderWritingDocs();
-            else if (type === 'lazyy') renderLazyyDocs();
-            else if (type === 'ads') renderAdsDocs();
             else if (type === 'ideas') renderIdeasDocs();
             else if (type === 'pomodoro') renderPomodoroStats();
         }
 
         function switchMediaTab(media, tab) {
             const page = document.getElementById(media + 'Page');
-            if (page) {
-                page.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-                page.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-                const tabButtons = Array.from(page.querySelectorAll('.tab-btn'));
-                const targetButton = tabButtons.find(btn => (btn.getAttribute('onclick') || '').includes("'" + tab + "'"));
-                const currentEvent = typeof event === 'undefined' ? null : event;
-                if (currentEvent?.target && page.contains(currentEvent.target)) currentEvent.target.classList.add('active');
-                else if (targetButton) targetButton.classList.add('active');
-                const targetContent = document.getElementById(media + '-' + tab);
-                if (targetContent) targetContent.classList.add('active');
+            if (!page) return;
+            page.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            page.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            const tabButtons = Array.from(page.querySelectorAll('.tab-btn'));
+            const targetButton = tabButtons.find(btn => (btn.getAttribute('onclick') || '').includes("'" + tab + "'"));
+            const currentEvent = typeof event === 'undefined' ? null : event;
+            if (currentEvent?.target && typeof page.contains === 'function' && page.contains(currentEvent.target)) currentEvent.target.classList.add('active');
+            else if (targetButton) targetButton.classList.add('active');
+            const targetContent = document.getElementById(media + '-' + tab);
+            if (targetContent) targetContent.classList.add('active');
 
-                if (media === 'ideas') {
-                    if (tab === 'analysis') renderAnalysisList();
-                    else if (tab === 'ip') renderIPList();
-                    else if (tab === 'skills') renderSkillsList();
-                    else if (tab === 'vault') renderIdeaVault();
-                }
+            if (media === 'ideas') {
+                if (tab === 'skills') renderSkillsList();
+                else if (tab === 'vault') renderIdeaVault();
+                else if (tab === 'list') renderIdeasDocs();
+            } else if (media === 'writing' && tab === 'list') {
+                renderWritingDocs();
+            } else if (media === 'pomodoro' && tab === 'stats') {
+                renderPomodoroStats();
             }
         }
 
         function initMediaStorage() {
-            if (!localStorage.getItem('vitaflow_writing')) localStorage.setItem('vitaflow_writing', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_lazyy')) localStorage.setItem('vitaflow_lazyy', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_ads')) localStorage.setItem('vitaflow_ads', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_ideas')) localStorage.setItem('vitaflow_ideas', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_pomodoro')) localStorage.setItem('vitaflow_pomodoro', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_reviews')) localStorage.setItem('vitaflow_reviews', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_analysis')) localStorage.setItem('vitaflow_analysis', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_ip')) localStorage.setItem('vitaflow_ip', JSON.stringify([]));
-            if (!localStorage.getItem('vitaflow_skills')) localStorage.setItem('vitaflow_skills', JSON.stringify([]));
+            const listKeys = ['vitaflow_writing', 'vitaflow_ideas', 'vitaflow_pomodoro', 'vitaflow_reviews', 'vitaflow_skills'];
+            listKeys.forEach(key => {
+                if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify([]));
+            });
             if (typeof ensureIdeaVaultStorage === 'function') ensureIdeaVaultStorage();
             updateMediaCounts();
         }
 
         function updateMediaCounts() {
-            const writing = JSON.parse(localStorage.getItem('vitaflow_writing') || '[]');
-            const lazyy = JSON.parse(localStorage.getItem('vitaflow_lazyy') || '[]');
-            const ads = JSON.parse(localStorage.getItem('vitaflow_ads') || '[]');
-            const ideas = JSON.parse(localStorage.getItem('vitaflow_ideas') || '[]');
-            const ideaVault = JSON.parse(localStorage.getItem('vitaflow_idea_vault') || '{"fragments":[]}');
-            const ideaVaultCount = Array.isArray(ideaVault.fragments) ? ideaVault.fragments.length : 0;
-            const analysis = JSON.parse(localStorage.getItem('vitaflow_analysis') || '[]');
-            const ip = JSON.parse(localStorage.getItem('vitaflow_ip') || '[]');
-            const skills = JSON.parse(localStorage.getItem('vitaflow_skills') || '[]');
-            document.getElementById('writingCount').textContent = writing.length + ' 个文档';
-            document.getElementById('lazyyCount').textContent = lazyy.length + ' 个想法';
-            document.getElementById('adsCount').textContent = ads.length + ' 个记录';
-            document.getElementById('ideasCount').textContent = (ideas.length + ideaVaultCount) + ' 个灵感';
-            const benchmarkCountEl = document.getElementById('benchmarkCount');
-            const businessCountEl = document.getElementById('businessCount');
-            const skillsCountEl = document.getElementById('skillsCount');
-            if (benchmarkCountEl) benchmarkCountEl.textContent = analysis.length + ' 个笔记';
-            if (businessCountEl) businessCountEl.textContent = ip.length + ' 个笔记';
-            if (skillsCountEl) skillsCountEl.textContent = skills.length + ' 个笔记';
+            const readList = key => {
+                try {
+                    const value = JSON.parse(localStorage.getItem(key) || '[]');
+                    return Array.isArray(value) ? value : [];
+                } catch (_) { return []; }
+            };
+            const writing = readList('vitaflow_writing');
+            const ideas = readList('vitaflow_ideas');
+            const skills = readList('vitaflow_skills');
+            const reviews = readList('vitaflow_reviews');
+            let ideaVaultCount = 0;
+            try {
+                const ideaVault = JSON.parse(localStorage.getItem('vitaflow_idea_vault') || '{"fragments":[]}');
+                ideaVaultCount = Array.isArray(ideaVault.fragments) ? ideaVault.fragments.length : 0;
+            } catch (_) {}
+
+            const setText = (id, text) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            };
+            setText('writingCount', writing.length + ' 个文档');
+            setText('ideasCount', (ideas.length + ideaVaultCount) + ' 条想法');
+            setText('reviewCount', reviews.length + ' 篇复盘');
+            setText('skillsCount', skills.length + ' 篇笔记');
+            updateDeepseekCount();
         }
 
         // VITAFLOW_MODULE: media-docs
@@ -771,68 +834,58 @@
                 return;
             }
 
-            const q1 = parseInt(document.getElementById('meaningQ1').value);
-            const q2 = parseInt(document.getElementById('meaningQ2').value);
-            const q3 = parseInt(document.getElementById('meaningQ3').value);
-            
-            const total = q1 + q2 + q3;
+            const total = inputs.reduce((sum, element) => sum + parseInt(element.value, 10), 0);
             document.getElementById('meaningTotalScore').textContent = total;
-            
-            let interpretation = '';
-            if (total >= 27) interpretation = '🎯 强目标感';
-            else if (total >= 21) interpretation = '✨ 目标感良好';
-            else if (total >= 15) interpretation = '⚡ 目标感一般';
-            else interpretation = '💫 需要探索意义';
-            
-            document.getElementById('meaningInterpretation').textContent = interpretation;
+            document.getElementById('meaningInterpretation').textContent = getMeaningQuizInterpretation(total);
+        }
+
+        function getMeaningQuizInterpretation(total) {
+            if (total >= 27) return '推进流畅';
+            if (total >= 21) return '推进稳定';
+            if (total >= 15) return '存在阻滞';
+            return '需拆小起步';
         }
 
         function saveMeaningQuiz() {
             const inputs = [1, 2, 3].map(index => document.getElementById('meaningQ' + index));
             if (inputs.some(input => input.dataset.selected !== 'true')) {
-                alert('请先选择三项评分，再保存评估。');
+                alert('请先选择三项评分，再保存自评。');
                 return;
             }
-            const q1 = parseInt(document.getElementById('meaningQ1').value);
-            const q2 = parseInt(document.getElementById('meaningQ2').value);
-            const q3 = parseInt(document.getElementById('meaningQ3').value);
+            const q1 = parseInt(inputs[0].value, 10);
+            const q2 = parseInt(inputs[1].value, 10);
+            const q3 = parseInt(inputs[2].value, 10);
             const total = q1 + q2 + q3;
-            
+
             const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
-            records.unshift({
-                id: Date.now(),
-                q1, q2, q3, total,
-                date: new Date().toISOString()
-            });
+            records.unshift({ id: Date.now(), q1, q2, q3, total, date: new Date().toISOString() });
             localStorage.setItem('vitaflow_meaning_quiz', JSON.stringify(records));
-            alert('✅ 人生意义评估已保存');
+            alert('主线推进自评已保存');
             renderMeaningQuizHistory();
             renderMeaningQuizChart();
+            if (typeof renderMeaningQuizBoard === 'function' && document.getElementById('meaningQuizBoard')) renderMeaningQuizBoard();
+            if (typeof renderMeaningQuizHistoryChart === 'function' && document.getElementById('meaningQuizHistoryChart')) renderMeaningQuizHistoryChart();
         }
 
         function renderMeaningQuizHistory() {
             const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
             const list = document.getElementById('meaningQuizHistoryList');
-            
+            if (!list) return;
             if (records.length === 0) {
-                list.innerHTML = '<div style="text-align: center; color: #8b7a7a; font-size: 0.85rem;">暂无评估记录</div>';
+                list.innerHTML = '<div style="text-align: center; color: var(--muted); font-size: 0.84rem; padding: 10px;">暂无自评记录</div>';
                 return;
             }
-            
-            let html = '';
-            records.slice(0, 5).forEach(record => {
+
+            list.innerHTML = records.slice(0, 5).map(record => {
                 const date = new Date(record.date);
                 const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
-                html += `
-                    <div onclick="showMeaningQuizDetail(${inlineHandlerArg(record.id)})" style="padding: 6px; background: rgba(255,255,255,0.5); border-radius: 6px; margin-bottom: 4px; cursor: pointer;" onmouseover="this.style.background='rgba(167,139,250,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.5)'">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span style="font-size: 0.8rem; color: #6a4a7a;">${dateStr}</span>
-                            <span style="font-size: 0.9rem; font-weight: 600; color: #a78bfa;">${escapeHtml(record.total)}分</span>
-                        </div>
+                return `
+                    <div onclick="showMeaningQuizDetail(${inlineHandlerArg(record.id)})" style="padding: 6px 8px; background: var(--surface-muted); border-radius: 10px; margin-bottom: 4px; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 0.8rem; color: var(--text);">${dateStr}</span>
+                        <span style="font-size: 0.86rem; font-weight: 600; color: var(--accent);">${escapeHtml(record.total)} 分</span>
                     </div>
                 `;
-            });
-            list.innerHTML = html;
+            }).join('');
         }
 
         let meaningQuizChart = null;
@@ -842,31 +895,28 @@
             const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
             const ctx = document.getElementById('meaningQuizChart');
             if (!ctx) return;
-            
             const sortedRecords = [...records].slice(0, 10).reverse();
             if (sortedRecords.length === 0) return;
-            
+
             const labels = sortedRecords.map(r => {
                 const date = new Date(r.date);
                 return `${date.getMonth() + 1}/${date.getDate()}`;
             });
-            const data = sortedRecords.map(r => r.total);
-            
             if (meaningQuizChart) meaningQuizChart.destroy();
-            
+
             meaningQuizChart = createVitaFlowChart(ctx, {
                 type: 'line',
                 data: {
                     labels,
                     datasets: [{
-                        label: '目标感',
-                        data,
-                        borderColor: '#a78bfa',
-                        backgroundColor: 'rgba(167, 139, 250, 0.1)',
+                        label: '推进自评',
+                        data: sortedRecords.map(r => r.total),
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.12)',
                         fill: true,
-                        tension: 0.4,
-                        pointRadius: 4,
-                        pointBackgroundColor: '#a78bfa'
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointBackgroundColor: '#6366f1'
                     }]
                 },
                 options: {
@@ -885,32 +935,29 @@
             const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
             const ctx = document.getElementById('meaningQuizHistoryChart');
             if (!ctx) return;
-            
             const sortedRecords = [...records].slice(0, 15).reverse();
             if (sortedRecords.length === 0) return;
-            
+
             const labels = sortedRecords.map(r => {
                 const date = new Date(r.date);
                 return `${date.getMonth() + 1}/${date.getDate()}`;
             });
-            const data = sortedRecords.map(r => r.total);
-            
             if (meaningQuizHistoryChart) meaningQuizHistoryChart.destroy();
-            
+
             meaningQuizHistoryChart = createVitaFlowChart(ctx, {
                 type: 'line',
                 data: {
                     labels,
                     datasets: [{
-                        label: '目标感',
-                        data,
-                        borderColor: '#a78bfa',
-                        backgroundColor: 'rgba(167, 139, 250, 0.1)',
+                        label: '推进自评总分',
+                        data: sortedRecords.map(r => r.total),
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.12)',
                         fill: false,
-                        tension: 0.4,
-                        pointRadius: 6,
-                        pointBackgroundColor: '#a78bfa',
-                        borderWidth: 3
+                        tension: 0.3,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#6366f1',
+                        borderWidth: 2
                     }]
                 },
                 options: {
@@ -918,436 +965,88 @@
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        y: { min: 0, max: 30, ticks: { stepSize: 5, color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' } },
-                        x: { ticks: { font: { size: 10 }, color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' } }
+                        y: { min: 0, max: 30, ticks: { stepSize: 5, color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' } },
+                        x: { ticks: { font: { size: 10 }, color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' } }
                     }
                 }
             });
+        }
+
+        function readEditedQuizValues(record) {
+            const labels = ['① 主线启动流畅度 (1-10):', '② 单块聚焦度 (1-10):', '③ 交付闭环感 (1-10):'];
+            const next = [record.q1, record.q2, record.q3];
+            for (let i = 0; i < 3; i++) {
+                const input = prompt(labels[i], String(next[i]));
+                if (input === null) return null;
+                const value = Math.max(1, Math.min(10, parseInt(input, 10) || 1));
+                next[i] = value;
+            }
+            return next;
+        }
+
+        function applyEditedQuizRecord(recordId, values, onDone) {
+            const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
+            const record = records.find(r => r.id === recordId);
+            if (!record || !values) return;
+            [record.q1, record.q2, record.q3] = values;
+            record.total = record.q1 + record.q2 + record.q3;
+            localStorage.setItem('vitaflow_meaning_quiz', JSON.stringify(records));
+            renderMeaningQuizHistory();
+            renderMeaningQuizChart();
+            if (onDone) onDone();
         }
 
         function showMeaningQuizDetail(id) {
             const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
             const record = records.find(r => r.id === id);
-            if (record) {
-                const newQ1 = prompt('🌅 起床兴奋度 (1-10):', record.q1.toString());
-                if (newQ1 !== null) {
-                    const newQ2 = prompt('💫 享受过程 (1-10):', record.q2.toString());
-                    if (newQ2 !== null) {
-                        const newQ3 = prompt('🎯 价值责任感 (1-10):', record.q3.toString());
-                        if (newQ3 !== null) {
-                            record.q1 = parseInt(newQ1) || 1;
-                            record.q2 = parseInt(newQ2) || 1;
-                            record.q3 = parseInt(newQ3) || 1;
-                            record.total = record.q1 + record.q2 + record.q3;
-                            localStorage.setItem('vitaflow_meaning_quiz', JSON.stringify(records));
-                            alert('✅ 已更新');
-                            renderMeaningQuizHistory();
-                            renderMeaningQuizChart();
-                        }
-                    }
-                }
-            }
-        }
-
-        function saveValues() {
-            const deathbed = document.getElementById('valueDeathbed').value;
-            const admire = document.getElementById('valueAdmire').value;
-            
-            if (deathbed || admire) {
-                const records = JSON.parse(localStorage.getItem('vitaflow_values') || '[]');
-                records.unshift({
-                    id: Date.now(),
-                    deathbed,
-                    admire,
-                    date: new Date().toISOString()
-                });
-                localStorage.setItem('vitaflow_values', JSON.stringify(records));
-                alert('✅ 价值观已保存');
-                document.getElementById('valueDeathbed').value = '';
-                document.getElementById('valueAdmire').value = '';
-                renderValuesHistory();
-            } else {
-                alert('请至少填写一项内容');
-            }
-        }
-
-        function renderValuesHistory() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_values') || '[]');
-            const list = document.getElementById('valuesHistoryList');
-            
-            if (records.length === 0) {
-                list.innerHTML = '<div style="text-align: center; color: #8b7a7a; font-size: 0.85rem;">暂无价值观记录</div>';
-                return;
-            }
-            
-            let html = '';
-            records.slice(0, 5).forEach(record => {
-                const date = new Date(record.date);
-                const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
-                html += `
-                    <div onclick="showValueDetail(${inlineHandlerArg(record.id)})" style="padding: 8px; background: rgba(255,255,255,0.5); border-radius: 6px; margin-bottom: 4px; cursor: pointer;" onmouseover="this.style.background='rgba(232,138,76,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.5)'">
-                        <div style="font-size: 0.8rem; color: #8b7a7a;">${dateStr}</div>
-                        <div style="font-size: 0.8rem; color: #6a4a7a; margin-top: 2px;">💭 ${escapeHtml((record.deathbed || '').slice(0, 20))}...</div>
-                    </div>
-                `;
-            });
-            list.innerHTML = html;
-        }
-
-        function showValueDetail(id) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_values') || '[]');
-            const record = records.find(r => r.id === id);
-            if (record) {
-                const newDeathbed = prompt('💭 临终前三件事:', record.deathbed || '');
-                if (newDeathbed !== null) {
-                    const newAdmire = prompt('🏆 敬重之人的品质:', record.admire || '');
-                    if (newAdmire !== null) {
-                        record.deathbed = newDeathbed;
-                        record.admire = newAdmire;
-                        localStorage.setItem('vitaflow_values', JSON.stringify(records));
-                        alert('✅ 已更新');
-                        renderValuesHistory();
-                        renderMeaningBoards();
-                    }
-                }
-            }
-        }
-
-        function renderMeaningBoards() {
-            renderMeaningQuizBoard();
-            renderMeaningValuesBoard();
-            renderMeaningRitualBoard();
-        }
-
-        function renderMeaningQuizBoard() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
-            let html = '';
-            if (records.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 20px;">暂无评估记录</div>';
-            } else {
-                records.forEach(record => {
-                    const date = new Date(record.date);
-                    const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
-                    let interpretation = record.total >= 27 ? '🎯 强目标感' : record.total >= 21 ? '✨ 目标感良好' : record.total >= 15 ? '⚡ 目标感一般' : '💫 需要探索意义';
-                    html += `
-                        <div onclick="showMeaningQuizFullDetail(${inlineHandlerArg(record.id)})" style="padding: 14px; background: rgba(255,255,255,0.7); border-radius: 12px; margin-bottom: 12px; border: 1px solid rgba(167,139,250,0.2); cursor: pointer;" onmouseover="this.style.background='rgba(167,139,250,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid rgba(167,139,250,0.1); padding-bottom: 8px;">
-                                <span style="font-weight: 600; color: #6a4a7a;">📅 ${dateStr}</span>
-                                <button onclick="event.stopPropagation(); editMeaningQuizRecord(${inlineHandlerArg(record.id)})" style="background: linear-gradient(135deg, #a78bfa, #8b5cf6); color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem;">✏️ 修改</button>
-                            </div>
-                            <div style="text-align: center; margin-bottom: 12px;">
-                                <div style="font-size: 2.5rem; font-weight: 700; color: #a78bfa;">${escapeHtml(record.total)}<span style="font-size: 1rem;">/30</span></div>
-                                <div style="font-size: 0.9rem; color: #8b7a7a;">${interpretation}</div>
-                            </div>
-                            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
-                                <div style="text-align: center; padding: 10px; background: rgba(251,191,36,0.1); border-radius: 8px;">
-                                    <div style="font-size: 0.8rem; color: #8b7a7a;">🌅 起床兴奋度</div>
-                                    <div style="font-size: 1.5rem; font-weight: 700; color: #fbbf24;">${escapeHtml(record.q1)}</div>
-                                </div>
-                                <div style="text-align: center; padding: 10px; background: rgba(167,139,250,0.1); border-radius: 8px;">
-                                    <div style="font-size: 0.8rem; color: #8b7a7a;">💫 享受过程</div>
-                                    <div style="font-size: 1.5rem; font-weight: 700; color: #a78bfa;">${escapeHtml(record.q2)}</div>
-                                </div>
-                                <div style="text-align: center; padding: 10px; background: rgba(236,72,153,0.1); border-radius: 8px;">
-                                    <div style="font-size: 0.8rem; color: #8b7a7a;">🎯 价值责任</div>
-                                    <div style="font-size: 1.5rem; font-weight: 700; color: #ec4899;">${escapeHtml(record.q3)}</div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-            document.getElementById('meaningQuizBoard').innerHTML = html;
+            if (!record) return;
+            applyEditedQuizRecord(id, readEditedQuizValues(record), null);
         }
 
         function editMeaningQuizRecord(id) {
             const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
             const record = records.find(r => r.id === id);
-            if (record) {
-                const newQ1 = prompt('🌅 起床兴奋度 (1-10):', record.q1.toString());
-                if (newQ1 !== null) {
-                    const newQ2 = prompt('💫 享受过程 (1-10):', record.q2.toString());
-                    if (newQ2 !== null) {
-                        const newQ3 = prompt('🎯 价值责任感 (1-10):', record.q3.toString());
-                        if (newQ3 !== null) {
-                            record.q1 = parseInt(newQ1) || 1;
-                            record.q2 = parseInt(newQ2) || 1;
-                            record.q3 = parseInt(newQ3) || 1;
-                            record.total = record.q1 + record.q2 + record.q3;
-                            localStorage.setItem('vitaflow_meaning_quiz', JSON.stringify(records));
-                            alert('✅ 已更新');
-                            renderMeaningQuizBoard();
-                            renderMeaningQuizChart();
-                        }
-                    }
-                }
-            }
+            if (!record) return;
+            applyEditedQuizRecord(id, readEditedQuizValues(record), () => {
+                renderMeaningQuizBoard();
+                renderMeaningQuizHistoryChart();
+            });
         }
 
-        function showMeaningQuizFullDetail(id) {
+        function renderMeaningQuizBoard() {
+            const board = document.getElementById('meaningQuizBoard');
+            if (!board) return;
             const records = JSON.parse(localStorage.getItem('vitaflow_meaning_quiz') || '[]');
-            const record = records.find(r => r.id === id);
-            if (!record) return;
-            const date = new Date(record.date);
-            const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-            let interpretation = record.total >= 27 ? '🎯 强目标感' : record.total >= 21 ? '✨ 目标感良好' : record.total >= 15 ? '⚡ 目标感一般' : '💫 需要探索意义';
-            
-            const popup = document.createElement('div');
-            popup.innerHTML = `
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 1000; max-width: 500px; width: 90%;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.2rem; color: #6a4a7a;">📅 ${dateStr}</div>
-                        <button onclick="this.parentElement.parentElement.remove()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    <div style="text-align: center; margin-bottom: 16px; padding: 16px; background: rgba(167,139,250,0.1); border-radius: 16px;">
-                        <div style="font-size: 3rem; font-weight: 700; color: #a78bfa;">${escapeHtml(record.total)}<span style="font-size: 1.2rem;">/30</span></div>
-                        <div style="font-size: 1rem; color: #8b7a7a;">${interpretation}</div>
-                    </div>
-                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px;">
-                        <div style="text-align: center; padding: 16px; background: rgba(251,191,36,0.1); border-radius: 12px;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 8px;">🌅 起床兴奋度</div>
-                            <div style="font-size: 2rem; font-weight: 700; color: #fbbf24;">${escapeHtml(record.q1)}</div>
-                        </div>
-                        <div style="text-align: center; padding: 16px; background: rgba(167,139,250,0.1); border-radius: 12px;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 8px;">💫 享受过程</div>
-                            <div style="font-size: 2rem; font-weight: 700; color: #a78bfa;">${escapeHtml(record.q2)}</div>
-                        </div>
-                        <div style="text-align: center; padding: 16px; background: rgba(236,72,153,0.1); border-radius: 12px;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 8px;">🎯 价值责任</div>
-                            <div style="font-size: 2rem; font-weight: 700; color: #ec4899;">${escapeHtml(record.q3)}</div>
-                        </div>
-                    </div>
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #a78bfa, #8b5cf6);" onclick="this.parentElement.parentElement.remove(); editMeaningQuizRecord(${inlineHandlerArg(id)})">✏️ 修改</button>
-                        <button class="add-btn" style="flex: 1; background: rgba(200,160,200,0.2);" onclick="this.parentElement.parentElement.remove()">关闭</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(popup);
-        }
-
-        function renderMeaningValuesBoard() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_values') || '[]');
-            let html = '';
             if (records.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 20px;">暂无价值观记录</div>';
-            } else {
-                records.forEach(record => {
-                    const date = new Date(record.date);
-                    const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
-                    html += `
-                        <div onclick="showValueFullDetail(${inlineHandlerArg(record.id)})" style="padding: 14px; background: rgba(255,255,255,0.7); border-radius: 12px; margin-bottom: 12px; border: 1px solid rgba(232,138,76,0.2); cursor: pointer;" onmouseover="this.style.background='rgba(232,138,76,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid rgba(232,138,76,0.1); padding-bottom: 8px;">
-                                <span style="font-weight: 600; color: #6a4a7a;">📅 ${dateStr}</span>
-                                <button onclick="event.stopPropagation(); editValueRecord(${inlineHandlerArg(record.id)})" style="background: linear-gradient(135deg, #e88a4c, #d470a0); color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem;">✏️ 修改</button>
-                            </div>
-                            <div style="margin-bottom: 10px;">
-                                <div style="font-size: 0.9rem; font-weight: 600; color: #e88a4c; margin-bottom: 6px;">💭 临终前最想做的三件事</div>
-                                <div style="font-size: 0.85rem; color: #4a3a5a; background: rgba(232,138,76,0.05); padding: 10px; border-radius: 8px; white-space: pre-wrap;">${escapeHtml(record.deathbed) || '<span style="color:#999">未填写</span>'}</div>
-                            </div>
-                            <div>
-                                <div style="font-size: 0.9rem; font-weight: 600; color: #d470a0; margin-bottom: 6px;">🏆 最敬重的人的三个品质</div>
-                                <div style="font-size: 0.85rem; color: #4a3a5a; background: rgba(212,112,160,0.05); padding: 10px; border-radius: 8px; white-space: pre-wrap;">${escapeHtml(record.admire) || '<span style="color:#999">未填写</span>'}</div>
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-            document.getElementById('meaningValuesBoard').innerHTML = html;
-        }
-
-        function editValueRecord(id) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_values') || '[]');
-            const record = records.find(r => r.id === id);
-            if (record) {
-                const newDeathbed = prompt('💭 临终前最想做的三件事:', record.deathbed || '');
-                if (newDeathbed !== null) {
-                    const newAdmire = prompt('🏆 最敬重的人的三个品质:', record.admire || '');
-                    if (newAdmire !== null) {
-                        record.deathbed = newDeathbed;
-                        record.admire = newAdmire;
-                        localStorage.setItem('vitaflow_values', JSON.stringify(records));
-                        alert('✅ 已更新');
-                        renderMeaningValuesBoard();
-                    }
-                }
-            }
-        }
-
-        function showValueFullDetail(id) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_values') || '[]');
-            const record = records.find(r => r.id === id);
-            if (!record) return;
-            const date = new Date(record.date);
-            const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-            
-            const popup = document.createElement('div');
-            popup.innerHTML = `
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 1000; max-width: 500px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.2rem; color: #6a4a7a;">📅 ${dateStr}</div>
-                        <button onclick="this.parentElement.parentElement.remove()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    <div style="margin-bottom: 16px; padding: 16px; background: rgba(232,138,76,0.1); border-radius: 16px;">
-                        <div style="font-size: 1rem; font-weight: 600; color: #e88a4c; margin-bottom: 12px;">💭 临终前最想做的三件事</div>
-                        <div style="font-size: 0.95rem; color: #4a3a5a; white-space: pre-wrap;">${escapeHtml(record.deathbed) || '<span style="color:#999">未填写</span>'}</div>
-                    </div>
-                    <div style="margin-bottom: 20px; padding: 16px; background: rgba(212,112,160,0.1); border-radius: 16px;">
-                        <div style="font-size: 1rem; font-weight: 600; color: #d470a0; margin-bottom: 12px;">🏆 最敬重的人的三个品质</div>
-                        <div style="font-size: 0.95rem; color: #4a3a5a; white-space: pre-wrap;">${escapeHtml(record.admire) || '<span style="color:#999">未填写</span>'}</div>
-                    </div>
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #e88a4c, #d470a0);" onclick="this.parentElement.parentElement.remove(); editValueRecord(${inlineHandlerArg(id)})">✏️ 修改</button>
-                        <button class="add-btn" style="flex: 1; background: rgba(200,160,200,0.2);" onclick="this.parentElement.parentElement.remove()">关闭</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(popup);
-        }
-
-        function renderMeaningRitualBoard() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_rituals') || '[]');
-            let html = '';
-            if (records.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 20px;">暂无仪式记录</div>';
-            } else {
-                records.forEach(record => {
-                    html += `
-                        <div onclick="showRitualFullDetail(${inlineHandlerArg(record.id)})" style="padding: 14px; background: rgba(255,255,255,0.7); border-radius: 12px; margin-bottom: 12px; border: 1px solid rgba(74,222,128,0.2); cursor: pointer;" onmouseover="this.style.background='rgba(74,222,128,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid rgba(74,222,128,0.1); padding-bottom: 8px;">
-                                <span style="font-weight: 600; color: #6a4a7a;">📅 ${new Date(record.date).getMonth()+1}/${new Date(record.date).getDate()}</span>
-                                <button onclick="event.stopPropagation(); editRitualRecord(${inlineHandlerArg(record.id)})" style="background: linear-gradient(135deg, #4ade80, #22c55e); color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem;">✏️ 修改</button>
-                            </div>
-                            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-                                <span style="background: rgba(74,222,128,0.2); padding: 4px 10px; border-radius: 8px; font-size: 0.8rem;">🕐 ${escapeHtml(record.time)}</span>
-                                <span style="background: rgba(52,211,153,0.2); padding: 4px 10px; border-radius: 8px; font-size: 0.8rem;">📍 ${escapeHtml(record.place)}</span>
-                            </div>
-                            <div style="font-size: 0.9rem; font-weight: 600; color: #22c55e; margin-bottom: 6px;">✨ ${escapeHtml(record.action)}</div>
-                            ${record.desc ? `<div style="font-size: 0.85rem; color: #8b7a7a;">${escapeHtml(record.desc)}</div>` : ''}
-                        </div>
-                    `;
-                });
-            }
-            document.getElementById('meaningRitualBoard').innerHTML = html;
-        }
-
-        function editRitualRecord(id) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_rituals') || '[]');
-            const record = records.find(r => r.id === id);
-            if (record) {
-                const newTime = prompt('🕐 时间:', record.time);
-                if (newTime !== null) {
-                    const newPlace = prompt('📍 地点:', record.place);
-                    if (newPlace !== null) {
-                        const newAction = prompt('✨ 动作:', record.action);
-                        if (newAction !== null) {
-                            const newDesc = prompt('📝 仪式描述:', record.desc || '');
-                            if (newDesc !== null) {
-                                record.time = newTime;
-                                record.place = newPlace;
-                                record.action = newAction;
-                                record.desc = newDesc;
-                                localStorage.setItem('vitaflow_rituals', JSON.stringify(records));
-                                alert('✅ 已更新');
-                                renderMeaningRitualBoard();
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        function showRitualFullDetail(id) {
-            const records = JSON.parse(localStorage.getItem('vitaflow_rituals') || '[]');
-            const record = records.find(r => r.id === id);
-            if (!record) return;
-            const date = new Date(record.date);
-            const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-            
-            const popup = document.createElement('div');
-            popup.innerHTML = `
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 1000; max-width: 500px; width: 90%;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.2rem; color: #6a4a7a;">📅 ${dateStr}</div>
-                        <button onclick="this.parentElement.parentElement.remove()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px;">
-                        <div style="padding: 16px; background: rgba(74,222,128,0.1); border-radius: 12px; text-align: center;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 8px;">🕐 时间</div>
-                            <div style="font-size: 1.1rem; font-weight: 600; color: #22c55e;">${escapeHtml(record.time)}</div>
-                        </div>
-                        <div style="padding: 16px; background: rgba(52,211,153,0.1); border-radius: 12px; text-align: center;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 8px;">📍 地点</div>
-                            <div style="font-size: 1.1rem; font-weight: 600; color: #14b8a6;">${escapeHtml(record.place)}</div>
-                        </div>
-                    </div>
-                    <div style="margin-bottom: 16px; padding: 16px; background: rgba(74,222,128,0.1); border-radius: 16px;">
-                        <div style="font-size: 1rem; font-weight: 600; color: #22c55e; margin-bottom: 12px;">✨ 动作</div>
-                        <div style="font-size: 0.95rem; color: #4a3a5a;">${escapeHtml(record.action)}</div>
-                    </div>
-                    ${record.desc ? `
-                    <div style="margin-bottom: 20px; padding: 16px; background: rgba(52,211,153,0.1); border-radius: 16px;">
-                        <div style="font-size: 1rem; font-weight: 600; color: #14b8a6; margin-bottom: 12px;">📝 仪式描述</div>
-                        <div style="font-size: 0.95rem; color: #4a3a5a; white-space: pre-wrap;">${escapeHtml(record.desc)}</div>
-                    </div>
-                    ` : ''}
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #4ade80, #22c55e);" onclick="this.parentElement.parentElement.remove(); editRitualRecord(${inlineHandlerArg(id)})">✏️ 修改</button>
-                        <button class="add-btn" style="flex: 1; background: rgba(200,160,200,0.2);" onclick="this.parentElement.parentElement.remove()">关闭</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(popup);
-        }
-
-        function saveRitual() {
-            const time = document.getElementById('ritualTime').value;
-            const place = document.getElementById('ritualPlace').value;
-            const action = document.getElementById('ritualAction').value;
-            const desc = document.getElementById('ritualDesc').value;
-            
-            if (time && place && action) {
-                const records = JSON.parse(localStorage.getItem('vitaflow_rituals') || '[]');
-                records.push({
-                    id: Date.now(),
-                    time, place, action, desc,
-                    date: new Date().toISOString()
-                });
-                localStorage.setItem('vitaflow_rituals', JSON.stringify(records));
-                alert('✅ 仪式已创建');
-                document.getElementById('ritualTime').value = '';
-                document.getElementById('ritualPlace').value = '';
-                document.getElementById('ritualAction').value = '';
-                document.getElementById('ritualDesc').value = '';
-                renderRitualList();
-            } else {
-                alert('请填写时间、地点和动作');
-            }
-        }
-
-        function renderRitualList() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_rituals') || '[]');
-            const list = document.getElementById('ritualList');
-            
-            if (records.length === 0) {
-                list.innerHTML = '<div style="text-align: center; color: #8b7a7a;">暂无仪式记录</div>';
+                board.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 20px;">暂无自评记录</div>';
                 return;
             }
-            
-            let html = '';
-            records.forEach(record => {
-                html += `
-                    <div style="padding: 8px; background: rgba(255,255,255,0.5); border-radius: 8px; margin-bottom: 4px;">
-                        <div style="font-size: 0.9rem; font-weight: 600; color: #4ade80;">🕐 ${escapeHtml(record.time)} | 📍 ${escapeHtml(record.place)} | ✨ ${escapeHtml(record.action)}</div>
-                        ${record.desc ? `<div style="font-size: 0.85rem; color: #6a4a7a; margin-top: 4px;">${escapeHtml(record.desc)}</div>` : ''}
+            board.innerHTML = records.map(record => {
+                const date = new Date(record.date);
+                const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                return `
+                    <div style="padding: 14px; background: var(--surface-muted); border-radius: 10px; margin-bottom: 12px; border: 1px solid var(--border);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
+                            <span style="font-weight: 600; color: var(--text); font-size: 0.88rem;">${dateStr}</span>
+                            <button onclick="editMeaningQuizRecord(${inlineHandlerArg(record.id)})" style="background: var(--surface); color: var(--accent); border: 1px solid var(--border); border-radius: 10px; padding: 4px 12px; cursor: pointer; font-size: 0.8rem;">编辑</button>
+                        </div>
+                        <div style="text-align: center; margin-bottom: 10px;">
+                            <span style="font-size: 1.8rem; font-weight: 700; color: var(--accent);">${escapeHtml(record.total)}</span><span style="color: var(--muted); font-size: 0.9rem;"> /30</span>
+                            <div style="font-size: 0.88rem; color: var(--muted); margin-top: 2px;">${getMeaningQuizInterpretation(Number(record.total) || 0)}</div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center;">
+                            <div style="padding: 8px; background: var(--surface); border-radius: 10px;"><div style="font-size: 0.76rem; color: var(--muted);">主线启动流畅度</div><div style="font-weight: 700; color: var(--text);">${escapeHtml(record.q1)}</div></div>
+                            <div style="padding: 8px; background: var(--surface); border-radius: 10px;"><div style="font-size: 0.76rem; color: var(--muted);">单块聚焦度</div><div style="font-weight: 700; color: var(--text);">${escapeHtml(record.q2)}</div></div>
+                            <div style="padding: 8px; background: var(--surface); border-radius: 10px;"><div style="font-size: 0.76rem; color: var(--muted);">交付闭环感</div><div style="font-weight: 700; color: var(--text);">${escapeHtml(record.q3)}</div></div>
+                        </div>
                     </div>
                 `;
-            });
-            list.innerHTML = html;
+            }).join('');
         }
 
         function renderPomodoroGrid() {
             const grid = document.getElementById('pomodoroGrid');
+            if (!grid) return;
             const records = JSON.parse(localStorage.getItem('vitaflow_pomodoro') || '[]');
             const today = new Date();
             let html = '';
@@ -1357,11 +1056,11 @@
                 const dateStr = formatLocalDate(d);
                 const dayRecords = records.filter(r => formatLocalDate(new Date(r.date)) === dateStr);
                 const count = dayRecords.length;
-                const totalTime = dayRecords.reduce((sum, r) => sum + r.duration, 0);
+                const totalTime = dayRecords.reduce((sum, r) => sum + (Number(r.duration) || 0), 0);
                 const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
                 html += `
                     <div class="pomodoro-item">
-                        <div class="pomodoro-day">${dayNames[d.getDay()]}</div>
+                        <div class="pomodoro-day">周${dayNames[d.getDay()]}</div>
                         <div class="pomodoro-count">${count}</div>
                         <div class="pomodoro-time">${totalTime}分钟</div>
                     </div>
@@ -1373,12 +1072,13 @@
         function renderPomodoroStats() {
             const records = JSON.parse(localStorage.getItem('vitaflow_pomodoro') || '[]');
             const totalCount = records.length;
-            const totalTime = records.reduce((sum, r) => sum + r.duration, 0);
+            const totalTime = records.reduce((sum, r) => sum + (Number(r.duration) || 0), 0);
             const avgCount = totalCount > 0 ? (totalCount / 7).toFixed(1) : 0;
-            document.getElementById('pomodoroTotalCount').textContent = totalCount;
-            document.getElementById('pomodoroTotalTime').textContent = totalTime;
-            document.getElementById('pomodoroAvgCount').textContent = avgCount;
-            document.getElementById('pomodoroBestStreak').textContent = Math.max(0, Math.floor(totalCount / 7));
+            const setText = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+            setText('pomodoroTotalCount', totalCount);
+            setText('pomodoroTotalTime', totalTime);
+            setText('pomodoroAvgCount', avgCount);
+            setText('pomodoroBestStreak', Math.max(0, Math.floor(totalCount / 7)));
             renderPomodoroHistory();
             renderPomodoroChart();
         }
@@ -1394,28 +1094,28 @@
                 d.setDate(d.getDate() - i);
                 const dateStr = formatLocalDate(d);
                 labels.push((d.getMonth() + 1) + '/' + d.getDate());
-                const dayRecords = records.filter(r => formatLocalDate(new Date(r.date)) === dateStr);
-                data.push(dayRecords.length);
+                data.push(records.filter(r => formatLocalDate(new Date(r.date)) === dateStr).length);
             }
             if (window.pomodoroChartInstance) window.pomodoroChartInstance.destroy();
             window.pomodoroChartInstance = createVitaFlowChart(ctx, {
                 type: 'bar',
-                data: { labels, datasets: [{ label: '专注次数', data, backgroundColor: 'rgba(139, 94, 158, 0.4)', borderColor: '#8b5e9e', borderWidth: 2 }] },
-                options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' } }, y: { ticks: { color: '#8b7a7a' }, grid: { color: 'rgba(200, 160, 200, 0.2)' }, suggestedMin: 0 } } }
+                data: { labels, datasets: [{ label: '专注次数', data, backgroundColor: 'rgba(16, 185, 129, 0.3)', borderColor: '#10b981', borderWidth: 2 }] },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' } }, y: { ticks: { color: '#5c6878' }, grid: { color: 'rgba(148, 163, 184, 0.2)' }, suggestedMin: 0 } } }
             });
         }
 
         function renderPomodoroHistory() {
-            const records = JSON.parse(localStorage.getItem('vitaflow_pomodoro') || '[]');
             const listEl = document.getElementById('pomodoroHistoryList');
+            if (!listEl) return;
+            const records = JSON.parse(localStorage.getItem('vitaflow_pomodoro') || '[]');
             if (records.length === 0) {
-                listEl.innerHTML = '<div style="text-align: center; color: #aa9a9a; padding: 30px;">暂无专注记录</div>';
+                listEl.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 24px;">暂无专注记录</div>';
                 return;
             }
             listEl.innerHTML = records.slice(0, 20).map(r => `
                 <div class="history-item">
-                    <div><span class="history-date">${new Date(r.date).toLocaleString()}</span></div>
-                    <div style="color: #8b5e9e; font-weight: 600;">🍅 ${escapeHtml(r.duration)}分钟</div>
+                    <span class="history-date">${escapeHtml(new Date(r.date).toLocaleString())}</span>
+                    <span style="color: var(--accent); font-weight: 600;">${escapeHtml(r.duration)} 分钟</span>
                 </div>
             `).join('');
         }
@@ -1425,39 +1125,49 @@
             const endDate = document.getElementById('reviewEndDate').value;
             if (!startDate || !endDate) { alert('请选择开始和结束日期'); return; }
             const reviews = JSON.parse(localStorage.getItem('vitaflow_reviews') || '[]');
-            const newReview = { 
-                id: Date.now(), 
-                startDate, 
-                endDate, 
-                emotion: '', 
-                achievements: '', 
-                questions: '', 
+            reviews.unshift({
+                id: Date.now(),
+                startDate,
+                endDate,
+                emotion: '',
+                achievements: '',
+                questions: '',
                 nextDirection: '',
-                created: new Date().toISOString() 
-            };
-            reviews.unshift(newReview);
+                created: new Date().toISOString()
+            });
             localStorage.setItem('vitaflow_reviews', JSON.stringify(reviews));
             document.getElementById('reviewStartDate').value = '';
             document.getElementById('reviewEndDate').value = '';
             renderReviewList();
+            updateMediaCounts();
+        }
+
+        function openReviewSection() {
+            const reviewList = document.getElementById('reviewList');
+            if (!reviewList) return;
+            renderReviewList();
+            updateMediaCounts();
+            const details = typeof reviewList.closest === 'function' ? reviewList.closest('details') : null;
+            if (details) details.open = true;
+            if (typeof reviewList.scrollIntoView === 'function') reviewList.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         function renderReviewList() {
-            const reviews = JSON.parse(localStorage.getItem('vitaflow_reviews') || '[]');
             const listEl = document.getElementById('reviewList');
+            if (!listEl) return;
+            const reviews = JSON.parse(localStorage.getItem('vitaflow_reviews') || '[]');
             if (reviews.length === 0) {
-                listEl.innerHTML = '<div style="text-align: center; color: #aa9a9a; padding: 30px;">暂无复盘记录，点击上方添加</div>';
+                listEl.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 24px;">暂无交付复盘，选择日期后点击「新建复盘周」</div>';
                 return;
             }
-            listEl.innerHTML = reviews.map(r => `
+            listEl.innerHTML = reviews.map((r, index) => `
                 <div class="review-card" onclick="openReviewDetail(${inlineHandlerArg(r.id)})">
                     <div class="review-header">
-                        <div class="review-title">第${reviews.indexOf(r) + 1}周复盘</div>
+                        <div class="review-title">每周交付复盘 #${reviews.length - index}</div>
                         <div class="review-dates">${escapeHtml(r.startDate)} 至 ${escapeHtml(r.endDate)}</div>
                     </div>
-                    <div style="font-size: 0.85rem; color: #8b7a7a;">
-                        ${r.emotion ? '😌 已记录情感' : '❌ 未记录'} | 
-                        ${r.achievements ? '🏆 已记录成就' : '❌ 未记录'}
+                    <div style="font-size: 0.84rem; color: var(--muted);">
+                        ${r.emotion ? '已记录状态与节律' : '未记录状态与节律'} · ${r.achievements ? '已记录核心交付' : '未记录核心交付'}
                     </div>
                 </div>
             `).join('');
@@ -1473,28 +1183,28 @@
             document.getElementById('reviewDetailContent').innerHTML = `
                 <div class="review-card">
                     <div class="review-header">
-                        <div class="review-title">第${reviews.indexOf(review) + 1}周复盘</div>
+                        <div class="review-title">每周交付复盘</div>
                         <div class="review-dates">${escapeHtml(review.startDate)} 至 ${escapeHtml(review.endDate)}</div>
                     </div>
                     <div class="review-section">
-                        <div class="review-section-title">😊 情感记录（可标注表情）</div>
-                        <textarea class="review-textarea" id="reviewEmotion" placeholder="记录这周的情感变化、心情起伏...你可以标注：😌😊😣😔等">${escapeHtml(review.emotion)}</textarea>
+                        <div class="review-section-title">本周状态与节律</div>
+                        <textarea class="review-textarea" id="reviewEmotion" placeholder="记录本周作息、睡眠、专注度与实际耗时分布...">${escapeHtml(review.emotion)}</textarea>
                     </div>
                     <div class="review-section">
-                        <div class="review-section-title">🏆 阶段性成就和探索</div>
-                        <textarea class="review-textarea" id="reviewAchievements" placeholder="这周完成了什么？有哪些新的探索和突破？">${escapeHtml(review.achievements)}</textarea>
+                        <div class="review-section-title">本周核心交付</div>
+                        <textarea class="review-textarea" id="reviewAchievements" placeholder="记录本周论文、实验、代码或求职投递的实际产出...">${escapeHtml(review.achievements)}</textarea>
                     </div>
                     <div class="review-section">
-                        <div class="review-section-title">❓ 本周的问题和困惑</div>
-                        <textarea class="review-textarea" id="reviewQuestions" placeholder="遇到了什么困难？有什么让你困惑的地方？">${escapeHtml(review.questions)}</textarea>
+                        <div class="review-section-title">阻塞点与待核实</div>
+                        <textarea class="review-textarea" id="reviewQuestions" placeholder="哪些环节卡住？哪些假设或数据仍需核实？">${escapeHtml(review.questions)}</textarea>
                     </div>
                     <div class="review-section">
-                        <div class="review-section-title">🎯 下周的方向</div>
-                        <textarea class="review-textarea" id="reviewNext" placeholder="下周的计划是什么？有哪些需要调整的地方？">${escapeHtml(review.nextDirection)}</textarea>
+                        <div class="review-section-title">下周 WIP 排序</div>
+                        <textarea class="review-textarea" id="reviewNext" placeholder="按优先级列出下周 WIP（不超过 3 件）与各自验收边界...">${escapeHtml(review.nextDirection)}</textarea>
                     </div>
-                    <div style="margin-top: 20px; display: flex; gap: 12px;">
-                        <button class="add-btn" style="background: linear-gradient(135deg, #667eea, #764ba2);" onclick="saveReview(${inlineHandlerArg(review.id)})">💾 保存复盘</button>
-                        <button class="add-btn" style="background: rgba(200, 100, 100, 0.3);" onclick="deleteReview(${inlineHandlerArg(review.id)})">🗑️ 删除</button>
+                    <div style="margin-top: 18px; display: flex; gap: 10px;">
+                        <button class="add-btn" onclick="saveReview(${inlineHandlerArg(review.id)})">保存复盘</button>
+                        <button class="add-btn" style="background: var(--surface); color: #b91c1c; border-color: var(--border);" onclick="deleteReview(${inlineHandlerArg(review.id)})">删除复盘</button>
                     </div>
                 </div>
             `;
@@ -1509,53 +1219,67 @@
                 reviews[index].questions = document.getElementById('reviewQuestions').value;
                 reviews[index].nextDirection = document.getElementById('reviewNext').value;
                 localStorage.setItem('vitaflow_reviews', JSON.stringify(reviews));
-                alert('✅ 复盘已保存');
+                alert('复盘已保存');
                 goBack();
                 renderReviewList();
+                updateMediaCounts();
             }
         }
 
         function deleteReview(id) {
-            if (!confirm('确定要删除这个复盘吗？')) return;
+            if (!confirm('确定要删除这篇复盘吗？')) return;
             let reviews = JSON.parse(localStorage.getItem('vitaflow_reviews') || '[]');
             reviews = reviews.filter(r => r.id !== id);
             localStorage.setItem('vitaflow_reviews', JSON.stringify(reviews));
             goBack();
             renderReviewList();
+            updateMediaCounts();
         }
 
         function renderEmotionBoard() {
             const board = document.getElementById('emotionBoard');
+            if (!board) return;
             board.innerHTML = '';
             const happiness = JSON.parse(localStorage.getItem('vitaflow_happiness') || '{}');
-            const selectedYear = Number.parseInt(document.getElementById('emotionYear').value, 10);
-            const selectedMonth = Number.parseInt(document.getElementById('emotionMonth').value, 10);
+            const yearEl = document.getElementById('emotionYear');
+            const monthEl = document.getElementById('emotionMonth');
+            const selectedYear = Number.parseInt(yearEl ? yearEl.value : '', 10);
+            const selectedMonth = Number.parseInt(monthEl ? monthEl.value : '', 10);
             const year = Number.isInteger(selectedYear) ? selectedYear : new Date().getFullYear();
             const month = Number.isInteger(selectedMonth) ? selectedMonth : new Date().getMonth();
-            
+
             const firstDay = new Date(year, month, 1).getDay();
             const daysInMonth = new Date(year, month + 1, 0).getDate();
-            const today = new Date();
-            const todayStr = formatLocalDate(today);
-            
+            const todayStr = formatLocalDate(new Date());
+            const describeScore = value => {
+                const numeric = Number(value);
+                if (numeric <= 2) return { label: '低落', color: 'var(--danger-text)', bg: 'rgba(220, 38, 38, 0.10)' };
+                if (numeric <= 4) return { label: '偏低', color: 'var(--warn-text)', bg: 'rgba(234, 88, 12, 0.10)' };
+                if (numeric <= 6) return { label: '平稳', color: 'var(--physical-text)', bg: 'rgba(37, 99, 235, 0.10)' };
+                if (numeric <= 8) return { label: '良好', color: 'var(--emotional-text)', bg: 'rgba(14, 165, 233, 0.10)' };
+                if (numeric <= 9) return { label: '积极', color: 'var(--focus-text)', bg: 'rgba(16, 185, 129, 0.10)' };
+                return { label: '极佳', color: 'var(--success-text)', bg: 'rgba(16, 185, 129, 0.10)' };
+            };
+
             let dayIndex = 0;
             for (let i = 0; i < 42; i++) {
-                const weekDay = i % 7;
                 if (i < firstDay || dayIndex >= daysInMonth) {
-                    board.innerHTML += '<div style="visibility: hidden; border-radius: 16px; padding: 12px 8px;"></div>';
+                    board.innerHTML += '<div style="visibility: hidden;"></div>';
                 } else {
                     const dayNum = dayIndex + 1;
                     const dateStr = formatLocalDate(new Date(year, month, dayNum));
-                    const score = Object.prototype.hasOwnProperty.call(happiness, dateStr) ? happiness[dateStr] : null;
-                    const emoji = score == null ? '—' : (happyEmojis[score] || '😐');
+                    const hasScore = Object.prototype.hasOwnProperty.call(happiness, dateStr) && happiness[dateStr] !== null && happiness[dateStr] !== '';
+                    const status = hasScore ? describeScore(happiness[dateStr]) : null;
                     const isToday = dateStr === todayStr;
-                    const bgColor = score == null ? 'rgba(200, 160, 200, 0.08)' : score >= 7 ? 'rgba(100, 200, 150, 0.2)' : score >= 5 ? 'rgba(255, 200, 100, 0.2)' : 'rgba(200, 100, 100, 0.2)';
-                    
+                    const bg = status ? status.bg : 'var(--surface-muted)';
+                    const borderColor = isToday ? 'var(--accent)' : 'var(--border)';
+                    const textColor = status ? status.color : 'var(--muted)';
+                    const labelHtml = status ? status.label + ' ' + escapeHtml(happiness[dateStr]) : '—';
                     board.innerHTML += `
-                        <div style="background: ${bgColor}; border-radius: 16px; padding: 10px 6px; text-align: center; border: 2px solid ${isToday ? '#c4679c' : 'rgba(200, 160, 200, 0.2)'};" 
-                             onclick="showEmojiSelector(${inlineHandlerArg(dateStr)}, ${dayNum}, this)">
-                            <div style="font-size: 0.7rem; color: #8b7a7a; margin-bottom: 2px;">${dayNum}</div>
-                            <div style="font-size: 1.4rem;">${emoji}</div>
+                        <div style="background: ${bg}; border-radius: 10px; padding: 8px 4px; text-align: center; border: 1px solid ${borderColor}; cursor: pointer;"
+                             onclick="showEmojiSelector(${inlineHandlerArg(dateStr)}, ${dayNum}, this)" title="选择 ${dateStr} 情绪状态">
+                            <div style="font-size: 0.72rem; color: var(--muted); margin-bottom: 2px;">${dayNum}</div>
+                            <div style="font-size: 0.78rem; font-weight: 600; color: ${textColor}; white-space: nowrap;">${labelHtml}</div>
                         </div>
                     `;
                     dayIndex++;
@@ -1565,26 +1289,26 @@
         }
 
         function showEmojiSelector(dateStr, day, element) {
-            const emojis = [
-                { score: 1, emoji: '😣', label: '难受' },
-                { score: 3, emoji: '😕', label: '一般' },
-                { score: 5, emoji: '😐', label: '平静' },
-                { score: 7, emoji: '😊', label: '开心' },
-                { score: 9, emoji: '😄', label: '很开心' },
-                { score: 10, emoji: '🤩', label: '超开心' }
+            const options = [
+                { score: 1, label: '低落', color: 'var(--danger-text)', bg: 'rgba(220, 38, 38, 0.10)' },
+                { score: 3, label: '偏低', color: 'var(--warn-text)', bg: 'rgba(234, 88, 12, 0.10)' },
+                { score: 5, label: '平稳', color: 'var(--physical-text)', bg: 'rgba(37, 99, 235, 0.10)' },
+                { score: 7, label: '良好', color: 'var(--emotional-text)', bg: 'rgba(14, 165, 233, 0.10)' },
+                { score: 9, label: '积极', color: 'var(--focus-text)', bg: 'rgba(16, 185, 129, 0.10)' },
+                { score: 10, label: '极佳', color: 'var(--success-text)', bg: 'rgba(16, 185, 129, 0.10)' }
             ];
-            
+
             const selector = document.createElement('div');
-            selector.innerHTML = `<div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 1000;">
-                <div style="font-weight: 700; color: #5a3a4a; margin-bottom: 16px; text-align: center;">选择情感状态</div>
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
-                    ${emojis.map(e => `<button onclick="setHappiness(${inlineHandlerArg(dateStr)}, ${e.score}, ${inlineHandlerArg(e.emoji)}, this)"
-                        style="padding: 12px; font-size: 1.5rem; border: none; border-radius: 12px; background: rgba(248, 240, 255, 0.8); cursor: pointer;" 
-                        title="${e.label}">${e.emoji}</button>`).join('')}
+            selector.setAttribute('data-emotion-popup', '1');
+            selector.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--surface, #fff); color: var(--text, #18202c); border: 1px solid var(--border, #dce2ea); border-radius: 14px; padding: 22px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2); z-index: 3000; width: min(380px, 90vw);';
+            selector.innerHTML = `
+                <div style="font-weight: 700; margin-bottom: 6px; text-align: center;">选择情绪状态分值</div>
+                <div style="font-size: 0.8rem; color: var(--muted, #5c6878); margin-bottom: 14px; text-align: center;">${escapeHtml(dateStr)}</div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                    ${options.map(e => `<button onclick="setHappiness(${inlineHandlerArg(dateStr)}, ${e.score}, '', this)" style="padding: 10px 6px; font-size: 0.86rem; font-weight: 600; color: ${e.color}; border: 1px solid var(--border, #dce2ea); border-radius: 10px; background: ${e.bg}; cursor: pointer;">${e.label} ${e.score}</button>`).join('')}
                 </div>
-                <button onclick="this.parentElement.remove()" 
-                    style="width: 100%; margin-top: 16px; padding: 10px; border: 1px solid #ffe2f0; border-radius: 16px; background: rgba(200, 160, 200, 0.1); cursor: pointer;">取消</button>
-            </div>`;
+                <button onclick="this.closest('[data-emotion-popup]').remove()" style="width: 100%; margin-top: 14px; padding: 9px; border: 1px solid var(--border, #dce2ea); border-radius: 10px; background: transparent; color: var(--text, #18202c); cursor: pointer;">取消</button>
+            `;
             document.body.appendChild(selector);
         }
 
@@ -1592,16 +1316,19 @@
             const happiness = JSON.parse(localStorage.getItem('vitaflow_happiness') || '{}');
             happiness[dateStr] = score;
             localStorage.setItem('vitaflow_happiness', JSON.stringify(happiness));
-            btn.parentElement.parentElement.remove();
+            const popup = btn && typeof btn.closest === 'function' ? btn.closest('[data-emotion-popup]') : (btn ? btn.parentElement?.parentElement : null);
+            if (popup) popup.remove();
             renderEmotionBoard();
             renderDefaultEmotionChart();
+            if (typeof renderCalendar === 'function') renderCalendar();
+            if (typeof syncLocalDataNow === 'function') syncLocalDataNow('vitaflow_happiness');
         }
 
         function renderDefaultEmotionChart() {
             const happiness = JSON.parse(localStorage.getItem('vitaflow_happiness') || '{}');
             const labels = [];
             const data = [];
-            
+
             for (let i = 6; i >= 0; i--) {
                 const d = new Date();
                 d.setDate(d.getDate() - i);
@@ -1615,24 +1342,20 @@
         function renderEmotionChartWithRange() {
             const startDate = document.getElementById('emotionStartDate').value;
             const endDate = document.getElementById('emotionEndDate').value;
-            
             if (!startDate || !endDate) {
                 alert('请选择开始和结束日期');
                 return;
             }
-            
             const start = parseLocalDate(startDate);
             const end = parseLocalDate(endDate);
-            
             if (start > end) {
                 alert('开始日期不能晚于结束日期');
                 return;
             }
-            
+
             const happiness = JSON.parse(localStorage.getItem('vitaflow_happiness') || '{}');
             const labels = [];
             const data = [];
-            
             const current = new Date(start);
             while (current <= end) {
                 const dateStr = formatLocalDate(current);
@@ -1640,7 +1363,6 @@
                 data.push(happiness[dateStr] ?? null);
                 current.setDate(current.getDate() + 1);
             }
-            
             renderEmotionChart(labels, data);
         }
 
@@ -1649,76 +1371,73 @@
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
             if (window.emotionChart) window.emotionChart.destroy();
-            
+
             window.emotionChart = createVitaFlowChart(ctx, {
                 type: 'line',
                 data: {
                     labels: labels,
                     datasets: [{
-                        label: '情感得分',
+                        label: '情绪状态分值',
                         data: data,
-                        borderColor: '#c4679c',
-                        borderWidth: 3,
+                        borderColor: '#0ea5e9',
+                        borderWidth: 2,
                         backgroundColor: 'transparent',
-                        tension: 0.4,
+                        tension: 0.3,
                         fill: false,
-                        pointBackgroundColor: '#c4679c',
-                        pointRadius: 6,
-                        pointBorderWidth: 2,
-                        pointBorderColor: '#fff'
+                        pointBackgroundColor: '#0ea5e9',
+                        pointRadius: 4,
+                        pointBorderWidth: 1,
+                        pointBorderColor: '#ffffff'
                     }]
                 },
                 options: {
                     responsive: true,
                     plugins: { legend: { display: false } },
                     scales: {
-                        x: { ticks: { color: '#8b7a7a', font: { size: 10 } }, grid: { color: 'rgba(200, 160, 200, 0.2)' } },
-                        y: { ticks: { color: '#8b7a7a', stepSize: 2 }, grid: { color: 'rgba(200, 160, 200, 0.2)' }, min: 0, max: 10 }
+                        x: { ticks: { color: '#5c6878', font: { size: 10 } }, grid: { color: 'rgba(148, 163, 184, 0.2)' } },
+                        y: { ticks: { color: '#5c6878', stepSize: 2 }, grid: { color: 'rgba(148, 163, 184, 0.2)' }, min: 0, max: 10 }
                     }
                 }
             });
         }
 
         function saveEmotionNotes() {
-            const notes = document.getElementById('emotionNotes').value.trim();
+            const notesInput = document.getElementById('emotionNotes');
+            const notes = notesInput.value.trim();
             if (!notes) {
-                alert('请输入情绪波动记录');
+                alert('请输入客观诱因记录');
                 return;
             }
             const startDate = document.getElementById('emotionStartDate').value;
             const endDate = document.getElementById('emotionEndDate').value;
-            const timeRange = startDate && endDate ? `${startDate} 至 ${endDate}` : '当前选择的时间范围';
-            
+            const timeRange = startDate && endDate ? `${startDate} 至 ${endDate}` : '未指定区间';
+
             const emotionNotesList = JSON.parse(localStorage.getItem('vitaflow_emotion_notes') || '[]');
-            emotionNotesList.unshift({
-                id: Date.now(),
-                notes: notes,
-                timeRange: timeRange,
-                created: new Date().toISOString()
-            });
+            emotionNotesList.unshift({ id: Date.now(), notes, timeRange, created: new Date().toISOString() });
             localStorage.setItem('vitaflow_emotion_notes', JSON.stringify(emotionNotesList));
-            document.getElementById('emotionNotes').value = '';
-            alert('✅ 记录已保存');
+            notesInput.value = '';
             renderEmotionNotesList();
+            if (typeof syncLocalDataNow === 'function') syncLocalDataNow('vitaflow_emotion_notes');
         }
 
         function renderEmotionNotesList() {
-            const notesList = JSON.parse(localStorage.getItem('vitaflow_emotion_notes') || '[]');
             const el = document.getElementById('emotionNotesList');
+            if (!el) return;
+            const notesList = JSON.parse(localStorage.getItem('vitaflow_emotion_notes') || '[]');
             if (notesList.length === 0) {
-                el.innerHTML = '<div style="text-align: center; color: #aa9a9a; font-size: 0.9rem;">暂无记录</div>';
+                el.innerHTML = '<div style="text-align: center; color: var(--muted); font-size: 0.86rem;">暂无诱因记录</div>';
                 return;
             }
-            el.innerHTML = notesList.slice(0, 5).map(item => `
-                <div style="background: rgba(200, 160, 200, 0.1); border-radius: 12px; padding: 12px; margin-bottom: 10px;">
-                    <div style="font-size: 0.75rem; color: #c4679c; margin-bottom: 6px;">📅 ${escapeHtml(item.timeRange)}</div>
-                    <div style="font-size: 0.9rem; color: #5a3a4a; line-height: 1.5;">${escapeHtml(item.notes)}</div>
-                    <div style="font-size: 0.7rem; color: #aa9a9a; margin-top: 6px;">${new Date(item.created).toLocaleString()}</div>
+            el.innerHTML = notesList.slice(0, 8).map(item => `
+                <div style="background: var(--surface-muted); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;">
+                    <div style="font-size: 0.76rem; color: var(--accent); margin-bottom: 4px;">${escapeHtml(item.timeRange || '')}</div>
+                    <div style="font-size: 0.88rem; color: var(--text); line-height: 1.55; white-space: pre-wrap;">${escapeHtml(item.notes)}</div>
+                    <div style="font-size: 0.72rem; color: var(--muted); margin-top: 4px;">${escapeHtml(new Date(item.created).toLocaleString())}</div>
                 </div>
             `).join('');
         }
 
-        // DeepSeek聊什么模块
+        // 技术对话与排障沉淀模块
         let deepseekCurrentCategory = null;
         let deepseekCurrentPopup = null;
 
@@ -1733,28 +1452,10 @@
             document.getElementById('mainPage').style.display = 'none';
             document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
             document.getElementById('ideasPage').classList.add('active');
-            
-            const ideasPage = document.getElementById('ideasPage');
-            ideasPage.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            ideasPage.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-            
-            const tabButtons = ideasPage.querySelectorAll('.tab-btn');
-            let targetButton = null;
-            tabButtons.forEach(btn => {
-                const onclickStr = btn.getAttribute('onclick');
-                if (onclickStr && onclickStr.includes(tab)) {
-                    targetButton = btn;
-                }
-            });
-            if (targetButton) targetButton.classList.add('active');
-            
-            document.getElementById('ideas-' + tab).classList.add('active');
-            
-            if (tab === 'analysis') renderAnalysisList();
-            else if (tab === 'ip') renderIPList();
+            switchMediaTab('ideas', tab);
+            if (tab === 'vault') renderIdeaVault();
             else if (tab === 'skills') renderSkillsList();
-            else if (tab === 'vault') renderIdeaVault();
-
+            else if (tab === 'list') renderIdeasDocs();
             updateMediaCounts();
         }
 
@@ -1768,166 +1469,145 @@
         }
 
         function renderDeepSeekCategories() {
+            const el = document.getElementById('deepseekCategories');
+            if (!el) return;
             const categories = JSON.parse(localStorage.getItem('vitaflow_deepseek_categories') || '[]');
             const docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
-            
+
             let html = `
-                <div onclick="selectDeepseekCategory(null)" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${deepseekCurrentCategory === null ? 'background: linear-gradient(135deg, #667eea, #764ba2); color: white;' : 'background: rgba(102, 126, 234, 0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(102,126,234,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(102,126,234,0.1)'">
-                    📂 全部文档 <span style="float: right; font-size: 0.8rem;">${docs.length}</span>
+                <div onclick="selectDeepseekCategory(null)" style="padding: 9px 10px; border-radius: 10px; cursor: pointer; margin-bottom: 6px; ${deepseekCurrentCategory === null ? 'background: var(--accent); color: var(--accent-contrast);' : 'background: var(--surface-muted); color: var(--text);'}">
+                    全部文档 <span style="float: right; font-size: 0.8rem;">${docs.length}</span>
                 </div>
             `;
-            
             categories.forEach(cat => {
                 const count = docs.filter(d => d.category === cat.id).length;
+                const label = (cat.emoji ? escapeHtml(cat.emoji) + ' ' : '') + escapeHtml(cat.name);
                 html += `
-                    <div onclick="selectDeepseekCategory(${inlineHandlerArg(cat.id)})" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${deepseekCurrentCategory === cat.id ? 'background: linear-gradient(135deg, #667eea, #764ba2); color: white;' : 'background: rgba(102,126,234,0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(102,126,234,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(102,126,234,0.1)'">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span>${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</span>
-                            <div style="display: flex; gap: 4px;">
+                    <div onclick="selectDeepseekCategory(${inlineHandlerArg(cat.id)})" style="padding: 9px 10px; border-radius: 10px; cursor: pointer; margin-bottom: 6px; ${deepseekCurrentCategory === cat.id ? 'background: var(--accent); color: var(--accent-contrast);' : 'background: var(--surface-muted); color: var(--text);'}">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                            <span>${label}</span>
+                            <div style="display: flex; gap: 6px; align-items: center;">
                                 <span style="font-size: 0.8rem;">${count}</span>
-                                <button onclick="event.stopPropagation(); deleteDeepseekCategory(${inlineHandlerArg(cat.id)})" style="background: none; border: none; cursor: pointer; opacity: 0.6;" title="删除">×</button>
+                                <button onclick="event.stopPropagation(); deleteDeepseekCategory(${inlineHandlerArg(cat.id)})" style="background: none; border: none; color: inherit; cursor: pointer; opacity: 0.8; padding: 0 3px;" title="删除分类">×</button>
                             </div>
                         </div>
                     </div>
                 `;
             });
-            
-            document.getElementById('deepseekCategories').innerHTML = html;
+            el.innerHTML = html;
         }
 
         function selectDeepseekCategory(catId) {
             deepseekCurrentCategory = catId;
             const categories = JSON.parse(localStorage.getItem('vitaflow_deepseek_categories') || '[]');
-            if (catId === null) {
-                document.getElementById('deepseekCurrentTitle').textContent = '📝 全部文档';
-            } else {
-                const cat = categories.find(c => c.id === catId);
-                document.getElementById('deepseekCurrentTitle').textContent = `📝 ${cat ? cat.name : ''}`;
+            const titleEl = document.getElementById('deepseekCurrentTitle');
+            if (titleEl) {
+                const cat = catId === null ? null : categories.find(c => c.id === catId);
+                titleEl.textContent = cat ? cat.name : '全部文档';
             }
             renderDeepSeekCategories();
             renderDeepSeekDocs();
         }
 
         function addDeepSeekCategory() {
-            const name = prompt('请输入合集名称：');
-            if (!name) return;
-            const emoji = prompt('请输入一个表情（可选，默认📁）：') || '📁';
-            
+            const name = prompt('请输入分类名称（如：CUDA 排障、Prompt 模板、模型选型）：');
+            if (!name || !name.trim()) return;
             const categories = JSON.parse(localStorage.getItem('vitaflow_deepseek_categories') || '[]');
-            categories.push({
-                id: Date.now().toString(),
-                name: name,
-                emoji: emoji
-            });
+            categories.push({ id: Date.now().toString(), name: name.trim(), emoji: '' });
             localStorage.setItem('vitaflow_deepseek_categories', JSON.stringify(categories));
             renderDeepSeekCategories();
         }
 
         function deleteDeepseekCategory(catId) {
-            if (!confirm('确定要删除这个合集吗？文档不会被删除，只是会移出这个合集。')) return;
-            
             const categories = JSON.parse(localStorage.getItem('vitaflow_deepseek_categories') || '[]');
+            const categoryIndex = categories.findIndex(c => c.id === catId);
+            if (categoryIndex < 0) return;
+            if (!confirm('确定要删除这个分类吗？文档不会被删除，只是移出该分类。')) return;
+
             const docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
-            
             docs.forEach(doc => {
-                if (doc.category === catId) {
-                    doc.category = null;
-                }
+                if (doc.category === catId) doc.category = null;
             });
-            
-            const newCategories = categories.filter(c => c.id !== catId);
-            localStorage.setItem('vitaflow_deepseek_categories', JSON.stringify(newCategories));
+            categories.splice(categoryIndex, 1);
+            localStorage.setItem('vitaflow_deepseek_categories', JSON.stringify(categories));
             localStorage.setItem('vitaflow_deepseek_docs', JSON.stringify(docs));
-            
+
             if (deepseekCurrentCategory === catId) {
                 deepseekCurrentCategory = null;
-                document.getElementById('deepseekCurrentTitle').textContent = '📝 全部文档';
+                const titleEl = document.getElementById('deepseekCurrentTitle');
+                if (titleEl) titleEl.textContent = '全部文档';
             }
-            
             renderDeepSeekCategories();
             renderDeepSeekDocs();
         }
 
         function renderDeepSeekDocs(searchTerm = '') {
+            const el = document.getElementById('deepseekDocs');
+            if (!el) return;
             let docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
-            
-            if (deepseekCurrentCategory !== null) {
-                docs = docs.filter(d => d.category === deepseekCurrentCategory);
-            }
-            
+            if (deepseekCurrentCategory !== null) docs = docs.filter(d => d.category === deepseekCurrentCategory);
             if (searchTerm) {
                 const term = searchTerm.toLowerCase();
-                docs = docs.filter(d => 
-                    d.title.toLowerCase().includes(term) || 
-                    d.content.toLowerCase().includes(term)
-                );
+                docs = docs.filter(d => (d.title || '').toLowerCase().includes(term) || (d.content || '').toLowerCase().includes(term));
             }
-            
             docs.sort((a, b) => new Date(b.date) - new Date(a.date));
-            
             const categories = JSON.parse(localStorage.getItem('vitaflow_deepseek_categories') || '[]');
-            
-            let html = '';
+
             if (docs.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 40px; grid-column: 1 / -1;">还没有文档哦，快写点什么吧！</div>';
-            } else {
-                docs.forEach(doc => {
-                    const cat = categories.find(c => c.id === doc.category);
-                    const date = new Date(doc.date);
-                    const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-                    const preview = doc.content.slice(0, 80) + (doc.content.length > 80 ? '...' : '');
-                    
-                    html += `
-                        <div onclick="openDeepseekDocDetail(${inlineHandlerArg(doc.id)})" style="background: rgba(255,255,255,0.7); border-radius: 16px; padding: 16px; cursor: pointer; border: 1px solid rgba(102, 126, 234, 0.2);" onmouseover="this.style.background='rgba(102,126,234,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                            <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 8px; font-size: 1rem;">${escapeHtml(doc.title)}</div>
-                            <div style="font-size: 0.85rem; color: #5a4a5a; line-height: 1.5; margin-bottom: 10px; white-space: pre-wrap;">${escapeHtml(preview)}</div>
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <div style="font-size: 0.75rem; color: #8b7a7a;">${dateStr}</div>
-                                ${cat ? `<div style="font-size: 0.75rem; background: rgba(102,126,234,0.2); padding: 2px 8px; border-radius: 8px;">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</div>` : ''}
-                            </div>
-                        </div>
-                    `;
-                });
+                el.innerHTML = '<div style="color: var(--muted); padding: 28px; grid-column: 1 / -1; text-align: center;">暂无沉淀文档，点击「新建沉淀」记录关键对话或排障结论。</div>';
+                return;
             }
-            
-            document.getElementById('deepseekDocs').innerHTML = html;
+            el.innerHTML = docs.map(doc => {
+                const cat = categories.find(c => c.id === doc.category);
+                const date = new Date(doc.date);
+                const dateStr = isNaN(date.getTime()) ? '' : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                const content = String(doc.content || '');
+                const preview = content.slice(0, 90) + (content.length > 90 ? '...' : '');
+                return `
+                    <div class="doc-card" onclick="openDeepseekDocDetail(${inlineHandlerArg(doc.id)})" style="margin-bottom: 0;">
+                        <div class="doc-title"><span>${escapeHtml(doc.title)}</span></div>
+                        <div class="doc-preview" style="white-space: pre-wrap;">${escapeHtml(preview)}</div>
+                        <div class="doc-meta" style="display: flex; justify-content: space-between; gap: 8px;">
+                            <span>${dateStr}</span>
+                            ${cat ? `<span style="color: var(--accent);">${escapeHtml(cat.name)}</span>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function openDeepSeekEditor(docId = null) {
+            closeDeepseekPopup();
             const docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
             const categories = JSON.parse(localStorage.getItem('vitaflow_deepseek_categories') || '[]');
-            
-            let doc = null;
-            if (docId) {
-                doc = docs.find(d => d.id === docId);
-            }
-            
+            const doc = docId ? docs.find(d => d.id === docId) : null;
+
             deepseekCurrentPopup = document.createElement('div');
+            deepseekCurrentPopup.style.cssText = 'position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 3000;';
             deepseekCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000;"></div>
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 700px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.3rem; color: #6a4a7a;">${doc ? '✏️ 编辑文档' : '📝 新建文档'}</div>
-                        <button onclick="closeDeepseekPopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
+                <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--surface, #fff); border: 1px solid var(--border, #dce2ea); border-radius: 14px; padding: 22px; max-width: 700px; width: 92%; max-height: 90vh; overflow-y: auto; color: var(--text, #18202c);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                        <div style="font-weight: 700; font-size: 1.1rem;">${doc ? '编辑沉淀' : '新建沉淀'}</div>
+                        <button onclick="closeDeepseekPopup()" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--muted, #5c6878);">×</button>
                     </div>
                     <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">标题</label>
-                        <input type="text" id="deepseekDocTitle" placeholder="输入文档标题..." style="width: 100%; padding: 12px; border: 2px solid rgba(102,126,234,0.3); border-radius: 12px; font-size: 1rem;" value="${doc ? escapeHtml(doc.title) : ''}">
+                        <label class="form-label">标题</label>
+                        <input type="text" class="form-input" id="deepseekDocTitle" placeholder="如：CUDA OOM 排障记录 / 模型选型对比结论" style="width: 100%;" value="${doc ? escapeHtml(doc.title) : ''}">
                     </div>
                     <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">归类（可选）</label>
-                        <select id="deepseekDocCategory" style="width: 100%; padding: 12px; border: 2px solid rgba(102,126,234,0.3); border-radius: 12px; font-size: 1rem;">
+                        <label class="form-label">归类（可选）</label>
+                        <select class="form-select" id="deepseekDocCategory" style="width: 100%;">
                             <option value="">不归类</option>
-                            ${categories.map(cat => `<option value="${escapeHtml(cat.id)}" ${doc && doc.category === cat.id ? 'selected' : ''}>${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</option>`).join('')}
+                            ${categories.map(cat => `<option value="${escapeHtml(cat.id)}" ${doc && doc.category === cat.id ? 'selected' : ''}>${escapeHtml(cat.name)}</option>`).join('')}
                         </select>
                     </div>
                     <div style="margin-bottom: 16px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">内容</label>
-                        <textarea id="deepseekDocContent" placeholder="在这里写下你和DeepSeek聊的内容..." style="width: 100%; height: 300px; padding: 12px; border: 2px solid rgba(102,126,234,0.3); border-radius: 12px; font-size: 1rem; resize: vertical;">${doc ? escapeHtml(doc.content) : ''}</textarea>
+                        <label class="form-label">内容</label>
+                        <textarea class="text-editor" id="deepseekDocContent" placeholder="记录关键 Prompt、报错栈、根因分析、模型对比数据与最终结论..." style="width: 100%; height: 280px;">${doc ? escapeHtml(doc.content) : ''}</textarea>
                     </div>
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeDeepseekPopup()">取消</button>
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #667eea, #764ba2);" onclick="saveDeepseekDoc(${inlineHandlerArg(docId)})">保存</button>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="add-btn" onclick="saveDeepseekDoc(${inlineHandlerArg(docId)})">保存</button>
+                        <button class="add-btn" style="background: var(--surface-muted); color: var(--text); border-color: var(--border);" onclick="closeDeepseekPopup()">取消</button>
                     </div>
                 </div>
             `;
@@ -1938,71 +1618,55 @@
             const title = document.getElementById('deepseekDocTitle').value.trim();
             const content = document.getElementById('deepseekDocContent').value.trim();
             const category = document.getElementById('deepseekDocCategory').value;
-            
             if (!title || !content) {
-                alert('请填写标题和内容！');
+                alert('请填写标题和内容。');
                 return;
             }
-            
-            let docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
-            
+
+            const docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
             if (docId && docId !== 'null') {
                 const index = docs.findIndex(d => d.id === docId);
                 if (index >= 0) {
-                    docs[index] = {
-                        ...docs[index],
-                        title: title,
-                        content: content,
-                        category: category || null,
-                        date: new Date().toISOString()
-                    };
+                    docs[index] = { ...docs[index], title, content, category: category || null, date: new Date().toISOString() };
                 }
             } else {
-                docs.push({
-                    id: Date.now().toString(),
-                    title: title,
-                    content: content,
-                    category: category || null,
-                    date: new Date().toISOString()
-                });
+                docs.push({ id: Date.now().toString(), title, content, category: category || null, date: new Date().toISOString() });
             }
-            
+
             localStorage.setItem('vitaflow_deepseek_docs', JSON.stringify(docs));
-            
             closeDeepseekPopup();
-            
             renderDeepSeekDocs();
             renderDeepSeekCategories();
             updateDeepseekCount();
         }
 
         function openDeepseekDocDetail(docId) {
+            closeDeepseekPopup();
             const docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
             const categories = JSON.parse(localStorage.getItem('vitaflow_deepseek_categories') || '[]');
             const doc = docs.find(d => d.id === docId);
             if (!doc) return;
-            
             const cat = categories.find(c => c.id === doc.category);
             const date = new Date(doc.date);
-            const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-            
+            const dateStr = isNaN(date.getTime()) ? '' : date.toLocaleString();
+
             deepseekCurrentPopup = document.createElement('div');
+            deepseekCurrentPopup.style.cssText = 'position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 3000;';
             deepseekCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000;"></div>
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 700px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                        <div style="font-weight: 700; font-size: 1.3rem; color: #6a4a7a;">${escapeHtml(doc.title)}</div>
-                        <button onclick="closeDeepseekPopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
+                <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--surface, #fff); border: 1px solid var(--border, #dce2ea); border-radius: 14px; padding: 22px; max-width: 720px; width: 92%; max-height: 88vh; overflow-y: auto; color: var(--text, #18202c);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <div style="font-weight: 700; font-size: 1.1rem;">${escapeHtml(doc.title)}</div>
+                        <button onclick="closeDeepseekPopup()" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--muted, #5c6878);">×</button>
                     </div>
-                    <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 16px; font-size: 0.85rem; color: #8b7a7a;">
-                        <span>📅 ${dateStr}</span>
-                        ${cat ? `<span style="background: rgba(102,126,234,0.2); padding: 4px 10px; border-radius: 10px;">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</span>` : ''}
+                    <div style="display: flex; gap: 10px; font-size: 0.8rem; color: var(--muted, #5c6878); margin-bottom: 14px;">
+                        <span>${dateStr}</span>
+                        ${cat ? `<span style="color: var(--accent);">${escapeHtml(cat.name)}</span>` : ''}
                     </div>
-                    <div style="background: rgba(102,126,234,0.05); padding: 16px; border-radius: 12px; line-height: 1.8; white-space: pre-wrap; color: #4a3a4a; margin-bottom: 16px;">${escapeHtml(doc.content)}</div>
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeDeepseekPopup()">关闭</button>
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #8b5e9e, #6a4a7a);" onclick="deleteDeepseekDoc(${inlineHandlerArg(doc.id)})">删除</button>
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #667eea, #764ba2);" onclick="closeDeepseekPopup(); openDeepSeekEditor(${inlineHandlerArg(doc.id)});">编辑</button>
+                    <div style="background: var(--surface-muted, #f0f3f7); padding: 14px; border-radius: 10px; line-height: 1.7; white-space: pre-wrap; margin-bottom: 16px;">${escapeHtml(doc.content)}</div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button class="add-btn" onclick="closeDeepseekPopup(); openDeepSeekEditor(${inlineHandlerArg(doc.id)})">编辑</button>
+                        <button class="add-btn" style="background: var(--surface); color: #b91c1c; border-color: var(--border);" onclick="deleteDeepseekDoc(${inlineHandlerArg(doc.id)})">删除</button>
+                        <button class="add-btn" style="background: var(--surface-muted); color: var(--text); border-color: var(--border);" onclick="closeDeepseekPopup()">关闭</button>
                     </div>
                 </div>
             `;
@@ -2010,1625 +1674,26 @@
         }
 
         function deleteDeepseekDoc(docId) {
-            if (!confirm('确定要删除这个文档吗？')) return;
-            
+            if (!confirm('确定要删除这条沉淀文档吗？')) return;
             let docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
             docs = docs.filter(d => d.id !== docId);
             localStorage.setItem('vitaflow_deepseek_docs', JSON.stringify(docs));
-            
             closeDeepseekPopup();
-            
             renderDeepSeekDocs();
             renderDeepSeekCategories();
             updateDeepseekCount();
         }
 
         function searchDeepSeekDocs() {
-            const term = document.getElementById('deepseekSearch').value.trim();
-            renderDeepSeekDocs(term);
+            const input = document.getElementById('deepseekSearch');
+            renderDeepSeekDocs(input ? input.value.trim() : '');
         }
 
         function updateDeepseekCount() {
-            const docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
             const el = document.getElementById('deepseekCount');
-            if (el) {
-                el.textContent = docs.length + ' 个文档';
-            }
-        }
-
-        // 文学创作类中心
-        let literatureCurrentCategory = null;
-        let literatureCurrentPopup = null;
-
-        function closeLiteraturePopup() {
-            if (literatureCurrentPopup) {
-                literatureCurrentPopup.remove();
-                literatureCurrentPopup = null;
-            }
-        }
-
-        function openLiteratureDetail() {
-            document.getElementById('mainPage').style.display = 'none';
-            document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
-            document.getElementById('literaturePage').classList.add('active');
-            renderLiteratureCategories();
-            renderLiteratureDocs();
-            updateLiteratureCount();
-        }
-
-        function renderLiteratureCategories() {
-            const categories = JSON.parse(localStorage.getItem('vitaflow_literature_categories') || '[]');
-            const docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-            
-            let html = `
-                <div onclick="selectLiteratureCategory(null)" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${literatureCurrentCategory === null ? 'background: linear-gradient(135deg, #e88a4c, #d470a0); color: white;' : 'background: rgba(232,138,76,0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(232,138,76,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(232,138,76,0.1)'">
-                    📂 全部文档 <span style="float: right; font-size: 0.8rem;">${docs.length}</span>
-                </div>
-            `;
-            
-            categories.forEach(cat => {
-                const count = docs.filter(d => d.category === cat.id).length;
-                html += `
-                    <div onclick="selectLiteratureCategory(${inlineHandlerArg(cat.id)})" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${literatureCurrentCategory === cat.id ? 'background: linear-gradient(135deg, #e88a4c, #d470a0); color: white;' : 'background: rgba(232,138,76,0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(232,138,76,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(232,138,76,0.1)'">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span>${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</span>
-                            <div style="display: flex; gap: 4px;">
-                                <span style="font-size: 0.8rem;">${count}</span>
-                                <button onclick="event.stopPropagation(); deleteLiteratureCategory(${inlineHandlerArg(cat.id)})" style="background: none; border: none; cursor: pointer; opacity: 0.6;" title="删除">×</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            });
-            
-            document.getElementById('literatureCategories').innerHTML = html;
-        }
-
-        function selectLiteratureCategory(catId) {
-            literatureCurrentCategory = catId;
-            const categories = JSON.parse(localStorage.getItem('vitaflow_literature_categories') || '[]');
-            if (catId === null) {
-                document.getElementById('literatureCurrentTitle').textContent = '📝 全部文档';
-            } else {
-                const cat = categories.find(c => c.id === catId);
-                document.getElementById('literatureCurrentTitle').textContent = `📝 ${cat ? cat.name : ''}`;
-            }
-            renderLiteratureCategories();
-            renderLiteratureDocs();
-        }
-
-        function addLiteratureCategory() {
-            const name = prompt('请输入合集名称：');
-            if (!name) return;
-            const emoji = prompt('请输入一个表情（可选，默认📁）：') || '📁';
-            
-            const categories = JSON.parse(localStorage.getItem('vitaflow_literature_categories') || '[]');
-            categories.push({
-                id: Date.now().toString(),
-                name: name,
-                emoji: emoji
-            });
-            localStorage.setItem('vitaflow_literature_categories', JSON.stringify(categories));
-            renderLiteratureCategories();
-        }
-
-        function deleteLiteratureCategory(catId) {
-            if (!confirm('确定要删除这个合集吗？文档不会被删除。')) return;
-            
-            const categories = JSON.parse(localStorage.getItem('vitaflow_literature_categories') || '[]');
-            const docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-            
-            docs.forEach(doc => {
-                if (doc.category === catId) {
-                    doc.category = null;
-                }
-            });
-            
-            const newCategories = categories.filter(c => c.id !== catId);
-            localStorage.setItem('vitaflow_literature_categories', JSON.stringify(newCategories));
-            localStorage.setItem('vitaflow_literature_docs', JSON.stringify(docs));
-            
-            if (literatureCurrentCategory === catId) {
-                literatureCurrentCategory = null;
-                document.getElementById('literatureCurrentTitle').textContent = '📝 全部文档';
-            }
-            
-            renderLiteratureCategories();
-            renderLiteratureDocs();
-        }
-
-        function renderLiteratureDocs(searchTerm = '') {
-            let docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-            
-            if (literatureCurrentCategory !== null) {
-                docs = docs.filter(d => d.category === literatureCurrentCategory);
-            }
-            
-            if (searchTerm) {
-                const term = searchTerm.toLowerCase();
-                docs = docs.filter(d => 
-                    d.title.toLowerCase().includes(term) || 
-                    d.content.toLowerCase().includes(term)
-                );
-            }
-            
-            docs.sort((a, b) => new Date(b.date) - new Date(a.date));
-            
-            const categories = JSON.parse(localStorage.getItem('vitaflow_literature_categories') || '[]');
-            
-            let html = '';
-            if (docs.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 40px; grid-column: 1 / -1;">还没有文档哦，快写点什么吧！</div>';
-            } else {
-                docs.forEach(doc => {
-                    const cat = categories.find(c => c.id === doc.category);
-                    const date = new Date(doc.date);
-                    const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-                    const preview = doc.content.slice(0, 80) + (doc.content.length > 80 ? '...' : '');
-                    
-                    html += `
-                        <div onclick="openLiteratureDocDetail(${inlineHandlerArg(doc.id)})" style="background: rgba(255,255,255,0.7); border-radius: 16px; padding: 16px; cursor: pointer; border: 1px solid rgba(232,138,76,0.2);" onmouseover="this.style.background='rgba(232,138,76,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                            <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 8px; font-size: 1rem;">${escapeHtml(doc.title)}</div>
-                            <div style="font-size: 0.85rem; color: #5a4a5a; line-height: 1.5; margin-bottom: 10px; white-space: pre-wrap;">${escapeHtml(preview)}</div>
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <div style="font-size: 0.75rem; color: #8b7a7a;">${dateStr}</div>
-                                ${cat ? `<div style="font-size: 0.75rem; background: rgba(232,138,76,0.2); padding: 2px 8px; border-radius: 8px;">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</div>` : ''}
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-            
-            document.getElementById('literatureDocs').innerHTML = html;
-        }
-
-        function openLiteratureEditor(docId = null) {
-            const docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_literature_categories') || '[]');
-            
-            let doc = null;
-            if (docId) {
-                doc = docs.find(d => d.id === docId);
-            }
-            
-            literatureCurrentPopup = document.createElement('div');
-            literatureCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000;"></div>
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 700px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.3rem; color: #6a4a7a;">${doc ? '✏️ 编辑文档' : '📝 新建文档'}</div>
-                        <button onclick="closeLiteraturePopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">标题</label>
-                        <input type="text" id="literatureDocTitle" placeholder="输入文档标题..." style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;" value="${doc ? escapeHtml(doc.title) : ''}">
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">归类（可选）</label>
-                        <select id="literatureDocCategory" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;">
-                            <option value="">不归类</option>
-                            ${categories.map(cat => `<option value="${escapeHtml(cat.id)}" ${doc && doc.category === cat.id ? 'selected' : ''}>${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</option>`).join('')}
-                        </select>
-                    </div>
-                    <div style="margin-bottom: 16px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">内容</label>
-                        <textarea id="literatureDocContent" placeholder="在这里记录你的创作灵感..." style="width: 100%; height: 300px; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem; resize: vertical;">${doc ? escapeHtml(doc.content) : ''}</textarea>
-                    </div>
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeLiteraturePopup()">取消</button>
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #e88a4c, #d470a0);" onclick="saveLiteratureDoc(${inlineHandlerArg(docId)})">保存</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(literatureCurrentPopup);
-        }
-
-        function saveLiteratureDoc(docId) {
-            const title = document.getElementById('literatureDocTitle').value.trim();
-            const content = document.getElementById('literatureDocContent').value.trim();
-            const category = document.getElementById('literatureDocCategory').value;
-            
-            if (!title || !content) {
-                alert('请填写标题和内容！');
-                return;
-            }
-            
-            let docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-            
-            if (docId && docId !== 'null') {
-                const index = docs.findIndex(d => d.id === docId);
-                if (index >= 0) {
-                    docs[index] = {
-                        ...docs[index],
-                        title: title,
-                        content: content,
-                        category: category || null,
-                        date: new Date().toISOString()
-                    };
-                }
-            } else {
-                docs.push({
-                    id: Date.now().toString(),
-                    title: title,
-                    content: content,
-                    category: category || null,
-                    date: new Date().toISOString()
-                });
-            }
-            
-            localStorage.setItem('vitaflow_literature_docs', JSON.stringify(docs));
-            
-            closeLiteraturePopup();
-            
-            renderLiteratureDocs();
-            renderLiteratureCategories();
-            updateLiteratureCount();
-        }
-
-        function openLiteratureDocDetail(docId) {
-            const docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_literature_categories') || '[]');
-            const doc = docs.find(d => d.id === docId);
-            if (!doc) return;
-            
-            const cat = categories.find(c => c.id === doc.category);
-            const date = new Date(doc.date);
-            const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-            
-            literatureCurrentPopup = document.createElement('div');
-            literatureCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000;"></div>
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 700px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                        <div style="font-weight: 700; font-size: 1.3rem; color: #6a4a7a;">${escapeHtml(doc.title)}</div>
-                        <button onclick="closeLiteraturePopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 16px; font-size: 0.85rem; color: #8b7a7a;">
-                        <span>📅 ${dateStr}</span>
-                        ${cat ? `<span style="background: rgba(232,138,76,0.2); padding: 4px 10px; border-radius: 10px;">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</span>` : ''}
-                    </div>
-                    <div style="background: rgba(232,138,76,0.05); padding: 16px; border-radius: 12px; line-height: 1.8; white-space: pre-wrap; color: #4a3a4a; margin-bottom: 16px;">${escapeHtml(doc.content)}</div>
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeLiteraturePopup()">关闭</button>
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #8b5e9e, #6a4a7a);" onclick="deleteLiteratureDoc(${inlineHandlerArg(doc.id)})">删除</button>
-                        <button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #e88a4c, #d470a0);" onclick="closeLiteraturePopup(); openLiteratureEditor(${inlineHandlerArg(doc.id)});">编辑</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(literatureCurrentPopup);
-        }
-
-        function deleteLiteratureDoc(docId) {
-            if (!confirm('确定要删除这个文档吗？')) return;
-            
-            let docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-            docs = docs.filter(d => d.id !== docId);
-            localStorage.setItem('vitaflow_literature_docs', JSON.stringify(docs));
-            
-            closeLiteraturePopup();
-            
-            renderLiteratureDocs();
-            renderLiteratureCategories();
-            updateLiteratureCount();
-        }
-
-        function searchLiteratureDocs() {
-            const term = document.getElementById('literatureSearch').value.trim();
-            renderLiteratureDocs(term);
-        }
-
-        function updateLiteratureCount() {
-            const docs = JSON.parse(localStorage.getItem('vitaflow_literature_docs') || '[]');
-            const el = document.getElementById('literatureCount');
-            if (el) {
-                el.textContent = docs.length + ' 个文档';
-            }
-        }
-
-        // 小说大纲构建器
-        let novelCurrentPopup = null;
-
-        function closeNovelPopup() {
-            if (novelCurrentPopup) {
-                novelCurrentPopup.remove();
-                novelCurrentPopup = null;
-            }
-        }
-
-        function openNovelOutlineDetail() {
-            document.getElementById('mainPage').style.display = 'none';
-            document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
-            document.getElementById('novelOutlinePage').classList.add('active');
-            renderNovelOutlines();
-            updateNovelOutlineCount();
-        }
-
-        function renderNovelOutlines(searchTerm = '') {
-            let novels = JSON.parse(localStorage.getItem('vitaflow_novel_outlines') || '[]');
-            
-            if (searchTerm) {
-                const term = searchTerm.toLowerCase();
-                novels = novels.filter(n => 
-                    n.title.toLowerCase().includes(term) || 
-                    n.genre.toLowerCase().includes(term)
-                );
-            }
-            
-            novels.sort((a, b) => new Date(b.date) - new Date(a.date));
-            
-            let html = '';
-            if (novels.length === 0) {
-                html = '<div style="text-align: center; color: #8b7a7a; padding: 40px; grid-column: 1 / -1;">还没有小说大纲哦，开始创作吧！</div>';
-            } else {
-                novels.forEach(novel => {
-                    const date = new Date(novel.date);
-                    const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
-                    
-                    html += `
-                        <div onclick="openNovelOutlineEditor(${inlineHandlerArg(novel.id)})" style="background: rgba(255,255,255,0.7); border-radius: 16px; padding: 16px; cursor: pointer; border: 1px solid rgba(232,138,76,0.2);" onmouseover="this.style.background='rgba(232,138,76,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                            <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 8px; font-size: 1.1rem;">${escapeHtml(novel.title)}</div>
-                            <div style="font-size: 0.85rem; color: #5a4a5a; margin-bottom: 8px;">📖 ${escapeHtml(novel.genre) || '未分类'}</div>
-                            <div style="font-size: 0.75rem; color: #8b7a7a;">📅 ${dateStr}</div>
-                            <div style="margin-top: 10px; font-size: 0.8rem; color: #6a4a5a;">
-                                ${novel.concept ? '💡 有核心创意' : '⚠️ 待完善核心创意'}
-                                ${novel.structure ? ' | 📐 有结构设计' : ''}
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-            
-            document.getElementById('novelOutlineList').innerHTML = html;
-        }
-
-        function openNovelOutlineEditor(novelId = null) {
-            const novels = JSON.parse(localStorage.getItem('vitaflow_novel_outlines') || '[]');
-            
-            let novel = null;
-            if (novelId) {
-                novel = novels.find(n => n.id === novelId);
-            }
-            
-            novelCurrentPopup = document.createElement('div');
-            novelCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; overflow-y: auto;"></div>
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 900px; width: 95%; max-height: 95vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                        <div style="font-weight: 700; font-size: 1.5rem; color: #6a4a7a;">${novel ? '✏️ 编辑小说大纲' : '🗺️ 创建新小说大纲'}</div>
-                        <button onclick="closeNovelPopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    
-                    <div style="margin-bottom: 20px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 8px;">📖 小说标题</label>
-                        <input type="text" id="novelTitle" placeholder="给你的小说起个名字..." style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1.1rem;" value="${novel ? escapeHtml(novel.title) : ''}">
-                    </div>
-                    
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
-                        <div>
-                            <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 8px;">🏷️ 类型/题材</label>
-                            <select id="novelGenre" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;">
-                                <option value="">选择类型</option>
-                                <option value="都市情感" ${novel && novel.genre === '都市情感' ? 'selected' : ''}>都市情感</option>
-                                <option value="职场商战" ${novel && novel.genre === '职场商战' ? 'selected' : ''}>职场商战</option>
-                                <option value="悬疑推理" ${novel && novel.genre === '悬疑推理' ? 'selected' : ''}>悬疑推理</option>
-                                <option value="科幻未来" ${novel && novel.genre === '科幻未来' ? 'selected' : ''}>科幻未来</option>
-                                <option value="历史穿越" ${novel && novel.genre === '历史穿越' ? 'selected' : ''}>历史穿越</option>
-                                <option value="校园青春" ${novel && novel.genre === '校园青春' ? 'selected' : ''}>校园青春</option>
-                                <option value="玄幻奇幻" ${novel && novel.genre === '玄幻奇幻' ? 'selected' : ''}>玄幻奇幻</option>
-                                <option value="武侠江湖" ${novel && novel.genre === '武侠江湖' ? 'selected' : ''}>武侠江湖</option>
-                                <option value="现实主义" ${novel && novel.genre === '现实主义' ? 'selected' : ''}>现实主义</option>
-                                <option value="其他" ${novel && novel.genre === '其他' ? 'selected' : ''}>其他</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 8px;">📏 预计篇幅</label>
-                            <select id="novelLength" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;">
-                                <option value="">选择篇幅</option>
-                                <option value="短篇 (1-3万字)" ${novel && novel.length === '短篇 (1-3万字)' ? 'selected' : ''}>短篇 (1-3万字)</option>
-                                <option value="中篇 (3-10万字)" ${novel && novel.length === '中篇 (3-10万字)' ? 'selected' : ''}>中篇 (3-10万字)</option>
-                                <option value="长篇 (10-30万字)" ${novel && novel.length === '长篇 (10-30万字)' ? 'selected' : ''}>长篇 (10-30万字)</option>
-                                <option value="超长篇 (30万字以上)" ${novel && novel.length === '超长篇 (30万字以上)' ? 'selected' : ''}>超长篇 (30万字以上)</option>
-                            </select>
-                        </div>
-                    </div>
-                    
-                    <div style="background: linear-gradient(135deg, rgba(232,138,76,0.1), rgba(212,112,160,0.1)); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">💡 核心创意概念</div>
-                        <textarea id="novelConcept" placeholder="用一个简洁的句子描述你的故事核心：&#10;例如：'一个被困在时间循环里的社畜，必须在每天结束时拯救一个人才能逃脱'&#10;&#10;思考：&#10;• 什么东西让这个故事独特？&#10;• 读者为什么会想看这个故事？&#10;• 有什么新意或反转？" style="width: 100%; height: 120px; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${novel ? escapeHtml(novel.concept) : ''}</textarea>
-                    </div>
-                    
-                    <div style="background: rgba(255,255,255,0.8); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">👤 人物设定</div>
-                        <div style="margin-bottom: 16px;">
-                            <div style="font-size: 0.9rem; color: #8b7a7a; margin-bottom: 8px;">🎭 主角</div>
-                            <textarea id="novelProtagonist" placeholder="主角是谁？&#10;• 性格特点&#10;• 外貌特征&#10;• 核心欲望/恐惧&#10;• 与故事的关联" style="width: 100%; height: 100px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.9rem; resize: vertical;">${novel ? escapeHtml(novel.protagonist) : ''}</textarea>
-                        </div>
-                        <div style="margin-bottom: 16px;">
-                            <div style="font-size: 0.9rem; color: #8b7a7a; margin-bottom: 8px;">⚡ 核心冲突人物（反派/对手）</div>
-                            <textarea id="novelAntagonist" placeholder="主角面临的主要对手或障碍是什么？&#10;• 他们想要什么？&#10;• 与主角的核心矛盾是什么？&#10;• 为什么会形成冲突？" style="width: 100%; height: 100px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.9rem; resize: vertical;">${novel ? escapeHtml(novel.antagonist) : ''}</textarea>
-                        </div>
-                        <div>
-                            <div style="font-size: 0.9rem; color: #8b7a7a; margin-bottom: 8px;">👥 关键配角</div>
-                            <textarea id="novelSupporting" placeholder="其他重要角色（导师、朋友、情人等）：&#10;• 他们的作用是什么？&#10;• 如何推动主线或制造转折？" style="width: 100%; height: 80px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.9rem; resize: vertical;">${novel ? escapeHtml(novel.supporting) : ''}</textarea>
-                        </div>
-                    </div>
-                    
-                    <div style="background: rgba(255,255,255,0.8); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">📐 结构设计</div>
-                        <div style="margin-bottom: 16px;">
-                            <div style="font-size: 0.9rem; color: #8b7a7a; margin-bottom: 8px;">🎬 三幕结构概览</div>
-                            <textarea id="novelStructure" placeholder="第一幕 (建置)：&#10;• 世界观/背景设定&#10;• 主角的日常状态&#10;• 催化事件是什么？&#10;&#10;第二幕 (对抗)：&#10;• 主要冲突展开&#10;• 主角遭遇的障碍&#10;• 中点转折是什么？&#10;• 最低谷/最大危机？&#10;&#10;第三幕 (解决)：&#10;• 如何高潮对决？&#10;• 如何收尾？" style="width: 100%; height: 180px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.9rem; resize: vertical;">${novel ? escapeHtml(novel.structure) : ''}</textarea>
-                        </div>
-                        <div>
-                            <div style="font-size: 0.9rem; color: #8b7a7a; margin-bottom: 8px;">🔑 关键情节点</div>
-                            <textarea id="novelPlotPoints" placeholder="列出3-5个核心情节点：&#10;1. 开端钩子：&#10;2. 第一个转折：&#10;3. 中点高潮：&#10;4. 第二个转折：&#10;5. 最终高潮：" style="width: 100%; height: 120px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.9rem; resize: vertical;">${novel ? escapeHtml(novel.plotPoints) : ''}</textarea>
-                        </div>
-                    </div>
-                    
-                    <div style="background: linear-gradient(135deg, rgba(232,138,76,0.1), rgba(212,112,160,0.1)); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">🎯 主题与意义</div>
-                        <textarea id="novelTheme" placeholder="这个故事想要表达什么？&#10;• 核心主题是什么？（如：救赎、成长、复仇）&#10;• 希望读者看完后有什么感受？&#10;• 有什么现实意义或思考？" style="width: 100%; height: 100px; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${novel ? escapeHtml(novel.theme) : ''}</textarea>
-                    </div>
-                    
-                    <div style="background: rgba(255,255,255,0.8); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">💭 灵感笔记</div>
-                        <textarea id="novelNotes" placeholder="记录任何灵感碎片：&#10;• 场景描写&#10;• 对话片段&#10;• 想要埋下的伏笔&#10;• 参考素材" style="width: 100%; height: 100px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.9rem; resize: vertical;">${novel ? escapeHtml(novel.notes) : ''}</textarea>
-                    </div>
-                    
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeNovelPopup()">取消</button>
-                        ${novel ? `<button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #c4679c, #8b5e9e);" onclick="deleteNovelOutline(${inlineHandlerArg(novel.id)})">删除</button>` : ''}
-                        <button class="add-btn" style="flex: 2; background: linear-gradient(135deg, #e88a4c, #d470a0);" onclick="saveNovelOutline(${inlineHandlerArg(novelId)})">保存大纲</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(novelCurrentPopup);
-        }
-
-        function saveNovelOutline(novelId) {
-            const title = document.getElementById('novelTitle').value.trim();
-            const genre = document.getElementById('novelGenre').value;
-            const length = document.getElementById('novelLength').value;
-            const concept = document.getElementById('novelConcept').value.trim();
-            const protagonist = document.getElementById('novelProtagonist').value.trim();
-            const antagonist = document.getElementById('novelAntagonist').value.trim();
-            const supporting = document.getElementById('novelSupporting').value.trim();
-            const structure = document.getElementById('novelStructure').value.trim();
-            const plotPoints = document.getElementById('novelPlotPoints').value.trim();
-            const theme = document.getElementById('novelTheme').value.trim();
-            const notes = document.getElementById('novelNotes').value.trim();
-            
-            if (!title) {
-                alert('请填写小说标题！');
-                return;
-            }
-            
-            let novels = JSON.parse(localStorage.getItem('vitaflow_novel_outlines') || '[]');
-            
-            if (novelId && novelId !== 'null') {
-                const index = novels.findIndex(n => n.id === novelId);
-                if (index >= 0) {
-                    novels[index] = {
-                        ...novels[index],
-                        title,
-                        genre,
-                        length,
-                        concept,
-                        protagonist,
-                        antagonist,
-                        supporting,
-                        structure,
-                        plotPoints,
-                        theme,
-                        notes,
-                        date: new Date().toISOString()
-                    };
-                }
-            } else {
-                novels.push({
-                    id: Date.now().toString(),
-                    title,
-                    genre,
-                    length,
-                    concept,
-                    protagonist,
-                    antagonist,
-                    supporting,
-                    structure,
-                    plotPoints,
-                    theme,
-                    notes,
-                    date: new Date().toISOString()
-                });
-            }
-            
-            localStorage.setItem('vitaflow_novel_outlines', JSON.stringify(novels));
-            
-            closeNovelPopup();
-            
-            renderNovelOutlines();
-            updateNovelOutlineCount();
-        }
-
-        function deleteNovelOutline(novelId) {
-            if (!confirm('确定要删除这个小说大纲吗？')) return;
-            
-            let novels = JSON.parse(localStorage.getItem('vitaflow_novel_outlines') || '[]');
-            novels = novels.filter(n => n.id !== novelId);
-            localStorage.setItem('vitaflow_novel_outlines', JSON.stringify(novels));
-            
-            closeNovelPopup();
-            
-            renderNovelOutlines();
-            updateNovelOutlineCount();
-        }
-
-        function searchNovelOutlines() {
-            const term = document.getElementById('novelSearch').value.trim();
-            renderNovelOutlines(term);
-        }
-
-        function updateNovelOutlineCount() {
-            const novels = JSON.parse(localStorage.getItem('vitaflow_novel_outlines') || '[]');
-            const el = document.getElementById('novelOutlineCount');
-            if (el) {
-                el.textContent = novels.length + ' 个大纲';
-            }
-        }
-
-        // 学习模块（对标分析/IP商业分析/新技能学习）
-        let learningCurrentCategory = null;
-        let learningCurrentType = null;
-        let learningCurrentPopup = null;
-
-        function closeLearningPopup() {
-            if (learningCurrentPopup) {
-                learningCurrentPopup.remove();
-                learningCurrentPopup = null;
-            }
-        }
-
-        function openLearningDetail(type) {
-            learningCurrentType = type;
-            document.getElementById('mainPage').style.display = 'none';
-            document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
-            document.getElementById('learningPage').classList.add('active');
-            
-            const titles = { benchmark: '🎯 对标分析', business: '💼 IP商业分析', skills: '🎨 新技能学习' };
-            const icons = { benchmark: '🎯', business: '💼', skills: '🎨' };
-            document.getElementById('learningPageTitle').textContent = titles[type] || '学习笔记';
-            document.getElementById('learningIcon').textContent = icons[type] || '📚';
-            
-            learningCurrentCategory = null;
-            document.getElementById('learningCurrentTitle').textContent = '📝 全部笔记';
-            renderLearningCategories();
-            renderLearningNotes();
-            updateLearningCount();
-        }
-
-        function renderLearningCategories() {
-            const categories = JSON.parse(localStorage.getItem('vitaflow_learning_categories') || '[]');
-            const notes = JSON.parse(localStorage.getItem('vitaflow_learning_notes') || '[]');
-            const typeCategories = categories.filter(c => c.type === learningCurrentType);
-            
-            let html = `
-                <div onclick="selectLearningCategory(null)" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${learningCurrentCategory === null ? 'background: linear-gradient(135deg, #667eea, #764ba2); color: white;' : 'background: rgba(102, 126, 234, 0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(102,126,234,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(102,126,234,0.1)'">
-                    📂 全部笔记 <span style="float: right; font-size: 0.8rem;">${notes.filter(n => n.type === learningCurrentType).length}</span>
-                </div>
-            `;
-            
-            typeCategories.forEach(cat => {
-                const count = notes.filter(n => n.category === cat.id && n.type === learningCurrentType).length;
-                html += `
-                    <div onclick="selectLearningCategory(${inlineHandlerArg(cat.id)})" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${learningCurrentCategory === cat.id ? 'background: linear-gradient(135deg, #667eea, #764ba2); color: white;' : 'background: rgba(102,126,234,0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(102,126,234,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(102,126,234,0.1)'">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span>${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</span>
-                            <div style="display: flex; gap: 4px;">
-                                <span style="font-size: 0.8rem;">${count}</span>
-                                <button onclick="event.stopPropagation(); deleteLearningCategory(${inlineHandlerArg(cat.id)})" style="background: none; border: none; cursor: pointer; opacity: 0.6;" title="删除">×</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            });
-            
-            document.getElementById('learningCategories').innerHTML = html;
-        }
-
-        function selectLearningCategory(catId) {
-            learningCurrentCategory = catId;
-            const categories = JSON.parse(localStorage.getItem('vitaflow_learning_categories') || '[]');
-            if (catId === null) {
-                document.getElementById('learningCurrentTitle').textContent = '📝 全部笔记';
-            } else {
-                const cat = categories.find(c => c.id === catId);
-                document.getElementById('learningCurrentTitle').textContent = `📝 ${cat ? cat.emoji + ' ' + cat.name : ''}`;
-            }
-            renderLearningCategories();
-            renderLearningNotes();
-        }
-
-        function addLearningCategory() {
-            const name = prompt('请输入分类名称：');
-            if (!name) return;
-            const emoji = prompt('请输入表情符号：') || '📌';
-            
-            const categories = JSON.parse(localStorage.getItem('vitaflow_learning_categories') || '[]');
-            categories.push({ id: Date.now().toString(), name, emoji, type: learningCurrentType });
-            localStorage.setItem('vitaflow_learning_categories', JSON.stringify(categories));
-            
-            renderLearningCategories();
-        }
-
-	        function deleteLearningCategory(catId) {
-	            const categories = JSON.parse(localStorage.getItem('vitaflow_learning_categories') || '[]');
-	            const categoryIndex = categories.findIndex(c => c.id === catId);
-	            if (categoryIndex < 0) return;
-	            if (!confirm('确定要删除这个分类吗？笔记不会被删除。')) return;
-            
-            const notes = JSON.parse(localStorage.getItem('vitaflow_learning_notes') || '[]');
-            notes.forEach(note => {
-                if (note.category === catId) note.category = null;
-            });
-            localStorage.setItem('vitaflow_learning_notes', JSON.stringify(notes));
-            
-	            categories.splice(categoryIndex, 1);
-            localStorage.setItem('vitaflow_learning_categories', JSON.stringify(categories));
-            
-            renderLearningCategories();
-            renderLearningNotes();
-        }
-
-        function renderLearningNotes(searchTerm = '') {
-            const notes = JSON.parse(localStorage.getItem('vitaflow_learning_notes') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_learning_categories') || '[]');
-            
-            let filtered = notes.filter(n => n.type === learningCurrentType);
-            if (learningCurrentCategory) {
-                filtered = filtered.filter(n => n.category === learningCurrentCategory);
-            }
-            if (searchTerm) {
-                filtered = filtered.filter(n => n.title.includes(searchTerm) || n.content.includes(searchTerm));
-            }
-            
-            if (filtered.length === 0) {
-                document.getElementById('learningNotes').innerHTML = `
-                    <div style="text-align: center; padding: 40px; color: #8b7a7a;">
-                        <div style="font-size: 3rem; margin-bottom: 12px;">📝</div>
-                        <div>暂无笔记</div>
-                    </div>
-                `;
-                return;
-            }
-            
-            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
-            
-            let html = '';
-            filtered.forEach(note => {
-                const cat = categories.find(c => c.id === note.category);
-                const dateStr = new Date(note.date).toLocaleDateString('zh-CN');
-                const preview = note.content.slice(0, 80) + (note.content.length > 80 ? '...' : '');
-                
-                html += `
-                    <div onclick="openLearningEditor(${inlineHandlerArg(note.id)})" style="background: rgba(255,255,255,0.7); border-radius: 16px; padding: 16px; cursor: pointer; border: 1px solid rgba(102, 126, 234, 0.2);" onmouseover="this.style.background='rgba(102,126,234,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 8px; font-size: 1rem;">${escapeHtml(note.title)}</div>
-                        <div style="font-size: 0.85rem; color: #5a4a5a; line-height: 1.5; margin-bottom: 10px; white-space: pre-wrap;">${escapeHtml(preview)}</div>
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div style="font-size: 0.75rem; color: #8b7a7a;">${dateStr}</div>
-                            ${cat ? `<div style="font-size: 0.75rem; background: rgba(102,126,234,0.2); padding: 2px 8px; border-radius: 8px;">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</div>` : ''}
-                        </div>
-                    </div>
-                `;
-            });
-            
-            document.getElementById('learningNotes').innerHTML = html;
-        }
-
-        function openLearningEditor(noteId = null) {
-            closeLearningPopup();
-            
-            const notes = JSON.parse(localStorage.getItem('vitaflow_learning_notes') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_learning_categories') || '[]');
-            const note = noteId ? notes.find(n => n.id === noteId) : null;
-            
-            const typeLabels = { benchmark: '对标分析', business: 'IP商业分析', skills: '新技能学习' };
-            
-            learningCurrentPopup = document.createElement('div');
-            learningCurrentPopup.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: flex; align-items: center; justify-content: center;';
-            learningCurrentPopup.onclick = function(e) { if (e.target === this) closeLearningPopup(); };
-            
-            const saveFunc = 'saveLearningNote(' + inlineHandlerArg(note ? note.id : null) + ')';
-            
-            learningCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 700px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.3rem; color: #6a4a7a;">${note ? '✏️ 编辑笔记' : '📝 新建笔记'} - ${typeLabels[learningCurrentType]}</div>
-                        <button onclick="closeLearningPopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">标题</label>
-                        <input type="text" id="learningNoteTitle" placeholder="输入笔记标题..." style="width: 100%; padding: 12px; border: 2px solid rgba(102,126,234,0.3); border-radius: 12px; font-size: 1rem;" value="${note ? escapeHtml(note.title) : ''}">
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">归类（可选）</label>
-                        <select id="learningCategory" style="width: 100%; padding: 12px; border: 2px solid rgba(102,126,234,0.3); border-radius: 12px; font-size: 1rem;">
-                            <option value="">不归类</option>
-                            ${categories.filter(c => c.type === learningCurrentType).map(c => `<option value="${escapeHtml(c.id)}" ${note && note.category === c.id ? 'selected' : ''}>${escapeHtml(c.emoji)} ${escapeHtml(c.name)}</option>`).join('')}
-                        </select>
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 6px;">笔记内容</label>
-                        <textarea id="learningContent" placeholder="输入笔记内容..." style="width: 100%; height: 200px; padding: 12px; border: 2px solid rgba(102,126,234,0.3); border-radius: 12px; font-size: 1rem; resize: vertical;">${note ? escapeHtml(note.content) : ''}</textarea>
-                    </div>
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeLearningPopup()">取消</button>
-                        ${note ? `<button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #c4679c, #8b5e9e);" onclick="deleteLearningNote(${inlineHandlerArg(note.id)})">删除</button>` : ''}
-                        <button class="add-btn" style="flex: 2; background: linear-gradient(135deg, #667eea, #764ba2);" onclick="${saveFunc}">保存笔记</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(learningCurrentPopup);
-        }
-
-        function saveLearningNote(noteId) {
-            const title = document.getElementById('learningNoteTitle').value.trim();
-            const content = document.getElementById('learningContent').value.trim();
-            const category = document.getElementById('learningCategory').value;
-            
-            if (!title) { alert('请输入笔记标题！'); return; }
-            
-            let notes = JSON.parse(localStorage.getItem('vitaflow_learning_notes') || '[]');
-            
-            if (noteId !== null && noteId !== undefined && noteId !== 'null') {
-                const index = notes.findIndex(n => n.id === noteId);
-                if (index >= 0) {
-                    notes[index] = { ...notes[index], title, content, category: category || null, date: new Date().toISOString() };
-                }
-            } else {
-                notes.push({ id: Date.now().toString(), title, content, category: category || null, type: learningCurrentType, date: new Date().toISOString() });
-            }
-            
-            localStorage.setItem('vitaflow_learning_notes', JSON.stringify(notes));
-            closeLearningPopup();
-            renderLearningNotes();
-            renderLearningCategories();
-            updateLearningCount();
-        }
-
-        function deleteLearningNote(noteId) {
-            if (!confirm('确定要删除这条笔记吗？')) return;
-            let notes = JSON.parse(localStorage.getItem('vitaflow_learning_notes') || '[]');
-            notes = notes.filter(n => n.id !== noteId);
-            localStorage.setItem('vitaflow_learning_notes', JSON.stringify(notes));
-            closeLearningPopup();
-            renderLearningNotes();
-            renderLearningCategories();
-            updateLearningCount();
-        }
-
-        function searchLearningNotes() {
-            const term = document.getElementById('learningSearch').value.trim();
-            renderLearningNotes(term);
-        }
-
-        function updateLearningCount() {
-            const notes = JSON.parse(localStorage.getItem('vitaflow_learning_notes') || '[]');
-            const counts = { benchmark: 0, business: 0, skills: 0 };
-            notes.forEach(n => { if (counts[n.type] !== undefined) counts[n.type]++; });
-            const ids = { benchmark: 'benchmarkCount', business: 'businessCount', skills: 'skillsCount' };
-            Object.keys(counts).forEach(type => {
-                const el = document.getElementById(ids[type]);
-                if (el) el.textContent = counts[type] + ' 个笔记';
-            });
-        }
-
-        // 读书笔记模块
-        let readingCurrentCategory = null;
-        let readingCurrentPopup = null;
-
-        function closeReadingPopup() {
-            if (readingCurrentPopup) {
-                readingCurrentPopup.remove();
-                readingCurrentPopup = null;
-            }
-        }
-
-        function openReadingNoteDetail() {
-            document.getElementById('mainPage').style.display = 'none';
-            document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
-            document.getElementById('readingNotePage').classList.add('active');
-            readingCurrentCategory = null;
-            document.getElementById('readingCurrentTitle').textContent = '📝 全部书籍';
-            renderReadingCategories();
-            renderReadingNotes();
-            updateReadingNoteCount();
-        }
-
-        function renderReadingCategories() {
-            const categories = JSON.parse(localStorage.getItem('vitaflow_reading_categories') || '[]');
-            const notes = JSON.parse(localStorage.getItem('vitaflow_reading_notes') || '[]');
-            
-            let html = `
-                <div onclick="selectReadingCategory(null)" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${readingCurrentCategory === null ? 'background: linear-gradient(135deg, #74ebd5, #9face6); color: white;' : 'background: rgba(116, 235, 213, 0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(116,235,213,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(116,235,213,0.1)'">
-                    📚 全部书籍 <span style="float: right; font-size: 0.8rem;">${notes.length}</span>
-                </div>
-            `;
-            
-            categories.forEach(cat => {
-                const count = notes.filter(n => n.category === cat.id).length;
-                html += `
-                    <div onclick="selectReadingCategory(${inlineHandlerArg(cat.id)})" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${readingCurrentCategory === cat.id ? 'background: linear-gradient(135deg, #74ebd5, #9face6); color: white;' : 'background: rgba(116,235,213,0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(116,235,213,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(116,235,213,0.1)'">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span>${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</span>
-                            <div style="display: flex; gap: 4px;">
-                                <span style="font-size: 0.8rem;">${count}</span>
-                                <button onclick="event.stopPropagation(); deleteReadingCategory(${inlineHandlerArg(cat.id)})" style="background: none; border: none; cursor: pointer; opacity: 0.6;" title="删除">×</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            });
-            
-            document.getElementById('readingCategories').innerHTML = html;
-        }
-
-        function selectReadingCategory(catId) {
-            readingCurrentCategory = catId;
-            const categories = JSON.parse(localStorage.getItem('vitaflow_reading_categories') || '[]');
-            if (catId === null) {
-                document.getElementById('readingCurrentTitle').textContent = '📚 全部书籍';
-            } else {
-                const cat = categories.find(c => c.id === catId);
-                document.getElementById('readingCurrentTitle').textContent = `📚 ${cat ? cat.emoji + ' ' + cat.name : ''}`;
-            }
-            renderReadingCategories();
-            renderReadingNotes();
-        }
-
-        function addReadingCategory() {
-            const name = prompt('请输入书籍分类名称（如：小说、心理学、技术类）：');
-            if (!name) return;
-            const emoji = prompt('请输入表情符号：') || '📖';
-            
-            const categories = JSON.parse(localStorage.getItem('vitaflow_reading_categories') || '[]');
-            categories.push({ id: Date.now().toString(), name, emoji });
-            localStorage.setItem('vitaflow_reading_categories', JSON.stringify(categories));
-            
-            renderReadingCategories();
-        }
-
-	        function deleteReadingCategory(catId) {
-	            const categories = JSON.parse(localStorage.getItem('vitaflow_reading_categories') || '[]');
-	            const categoryIndex = categories.findIndex(c => c.id === catId);
-	            if (categoryIndex < 0) return;
-	            if (!confirm('确定要删除这个分类吗？笔记不会被删除。')) return;
-            
-            const notes = JSON.parse(localStorage.getItem('vitaflow_reading_notes') || '[]');
-            notes.forEach(note => { if (note.category === catId) note.category = null; });
-            localStorage.setItem('vitaflow_reading_notes', JSON.stringify(notes));
-            
-	            categories.splice(categoryIndex, 1);
-            localStorage.setItem('vitaflow_reading_categories', JSON.stringify(categories));
-            
-            renderReadingCategories();
-            renderReadingNotes();
-        }
-
-        function renderReadingNotes(searchTerm = '') {
-            const notes = JSON.parse(localStorage.getItem('vitaflow_reading_notes') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_reading_categories') || '[]');
-            
-            let filtered = [...notes];
-            if (readingCurrentCategory) {
-                filtered = filtered.filter(n => n.category === readingCurrentCategory);
-            }
-            if (searchTerm) {
-                filtered = filtered.filter(n => n.bookTitle.includes(searchTerm) || n.thoughts.includes(searchTerm) || n.summary.includes(searchTerm));
-            }
-            
-            if (filtered.length === 0) {
-                document.getElementById('readingNotes').innerHTML = `
-                    <div style="text-align: center; padding: 40px; color: #8b7a7a;">
-                        <div style="font-size: 3rem; margin-bottom: 12px;">📖</div>
-                        <div>暂无读书笔记</div>
-                    </div>
-                `;
-                return;
-            }
-            
-            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
-            
-            let html = '';
-            filtered.forEach(note => {
-                const cat = categories.find(c => c.id === note.category);
-                const dateStr = new Date(note.date).toLocaleDateString('zh-CN');
-                const progress = Math.max(0, Math.min(100, Number(note.progress) || 0));
-                
-                html += `
-                    <div onclick="openReadingEditor(${inlineHandlerArg(note.id)})" style="background: rgba(255,255,255,0.7); border-radius: 16px; padding: 16px; cursor: pointer; border: 1px solid rgba(116, 235, 213, 0.3);" onmouseover="this.style.background='rgba(116,235,213,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 8px; font-size: 1rem;">📖 ${escapeHtml(note.bookTitle)}</div>
-                        <div style="font-size: 0.85rem; color: #5a4a5a; margin-bottom: 8px;">章节：${escapeHtml(note.chapter) || '未设置'}</div>
-                        <div style="background: rgba(116,235,213,0.2); border-radius: 8px; height: 6px; margin-bottom: 8px;">
-                            <div style="background: linear-gradient(135deg, #74ebd5, #9face6); height: 100%; border-radius: 8px; width: ${progress}%;"></div>
-                        </div>
-                        <div style="font-size: 0.75rem; color: #8b7a7a; margin-bottom: 8px;">阅读进度：${progress}%</div>
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div style="font-size: 0.75rem; color: #8b7a7a;">${dateStr}</div>
-                            ${cat ? `<div style="font-size: 0.75rem; background: rgba(116,235,213,0.3); padding: 2px 8px; border-radius: 8px;">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</div>` : ''}
-                        </div>
-                    </div>
-                `;
-            });
-            
-            document.getElementById('readingNotes').innerHTML = html;
-        }
-
-        function openReadingEditor(noteId = null) {
-            closeReadingPopup();
-            
-            const notes = JSON.parse(localStorage.getItem('vitaflow_reading_notes') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_reading_categories') || '[]');
-            const note = noteId ? notes.find(n => n.id === noteId) : null;
-            const progress = note ? Math.max(0, Math.min(100, Number(note.progress) || 0)) : 0;
-            
-            readingCurrentPopup = document.createElement('div');
-            readingCurrentPopup.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: flex; align-items: center; justify-content: center;';
-            readingCurrentPopup.onclick = function(e) { if (e.target === this) closeReadingPopup(); };
-            
-            readingCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 800px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.3rem; color: #6a4a7a;">${note ? '✏️ 编辑读书笔记' : '📖 新建读书笔记'}</div>
-                        <button onclick="closeReadingPopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    
-                    <div style="background: linear-gradient(135deg, rgba(116,235,213,0.1), rgba(159,206,230,0.1)); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">📚 书籍信息</div>
-                        <div style="margin-bottom: 12px;">
-                            <input type="text" id="readingBookTitle" placeholder="书名：《...》" style="width: 100%; padding: 12px; border: 2px solid rgba(116,235,213,0.3); border-radius: 12px; font-size: 1rem;" value="${note ? escapeHtml(note.bookTitle) : ''}">
-                        </div>
-                        <div style="display: flex; gap: 12px;">
-                            <div style="flex: 1;">
-                                <input type="text" id="readingChapter" placeholder="当前章节" style="width: 100%; padding: 12px; border: 2px solid rgba(116,235,213,0.3); border-radius: 12px; font-size: 1rem;" value="${note ? escapeHtml(note.chapter) : ''}">
-                            </div>
-                            <div style="flex: 1;">
-                                <select id="readingCategorySelect" style="width: 100%; padding: 12px; border: 2px solid rgba(116,235,213,0.3); border-radius: 12px; font-size: 1rem;">
-                                    <option value="">选择分类</option>
-                                    ${categories.map(c => `<option value="${escapeHtml(c.id)}" ${note && note.category === c.id ? 'selected' : ''}>${escapeHtml(c.emoji)} ${escapeHtml(c.name)}</option>`).join('')}
-                                </select>
-                            </div>
-                        </div>
-                        <div style="margin-top: 12px;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 8px;">阅读进度：<span id="readingProgressValue">${progress}</span>%</div>
-                            <input type="range" id="readingProgress" min="0" max="100" value="${progress}" oninput="document.getElementById('readingProgressValue').textContent = this.value" style="width: 100%;">
-                        </div>
-                    </div>
-                    
-                    <div style="background: rgba(255,255,255,0.8); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">📝 章节小结</div>
-                        <textarea id="readingSummary" placeholder="用自己的话总结这一章节/部分的核心内容..." style="width: 100%; height: 100px; padding: 12px; border: 2px solid rgba(116,235,213,0.2); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.summary) : ''}</textarea>
-                    </div>
-                    
-                    <div style="background: linear-gradient(135deg, rgba(116,235,213,0.1), rgba(159,206,230,0.1)); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">💡 思考与感悟</div>
-                        <textarea id="readingThoughts" placeholder="这一章节引发了哪些思考？&#10;• 与已有知识有什么联系？&#10;• 有什么疑问或困惑？&#10;• 对实际生活有什么启发？" style="width: 100%; height: 120px; padding: 12px; border: 2px solid rgba(116,235,213,0.3); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.thoughts) : ''}</textarea>
-                    </div>
-
-                    <div style="background: rgba(255,255,255,0.8); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">📒 摘录与笔记</div>
-                        <textarea id="readingQuotes" placeholder="记录喜欢的段落、金句或重要知识点..." style="width: 100%; height: 100px; padding: 12px; border: 2px solid rgba(116,235,213,0.2); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.quotes) : ''}</textarea>
-                    </div>
-                    
-                    <div style="background: linear-gradient(135deg, rgba(116,235,213,0.1), rgba(159,206,230,0.1)); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">🎯 下一步行动</div>
-                        <textarea id="readingAction" placeholder="基于阅读内容，接下来要做什么？&#10;• 继续阅读下一章节&#10;• 查找相关资料&#10;• 实践书中的方法" style="width: 100%; height: 80px; padding: 12px; border: 2px solid rgba(116,235,213,0.3); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.action) : ''}</textarea>
-                    </div>
-                    
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeReadingPopup()">取消</button>
-                        ${note ? `<button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #c4679c, #8b5e9e);" onclick="deleteReadingNote(${inlineHandlerArg(note.id)})">删除</button>` : ''}
-                        <button class="add-btn" style="flex: 2; background: linear-gradient(135deg, #74ebd5, #9face6);" onclick="saveReadingNote(${inlineHandlerArg(note ? note.id : null)})">保存笔记</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(readingCurrentPopup);
-        }
-
-        function saveReadingNote(noteId) {
-            const bookTitle = document.getElementById('readingBookTitle').value.trim();
-            const chapter = document.getElementById('readingChapter').value.trim();
-            const category = document.getElementById('readingCategorySelect').value;
-            const progress = parseInt(document.getElementById('readingProgress').value);
-            const summary = document.getElementById('readingSummary').value.trim();
-            const thoughts = document.getElementById('readingThoughts').value.trim();
-            const quotes = document.getElementById('readingQuotes').value.trim();
-            const action = document.getElementById('readingAction').value.trim();
-            
-            if (!bookTitle) { alert('请输入书名！'); return; }
-            
-            let notes = JSON.parse(localStorage.getItem('vitaflow_reading_notes') || '[]');
-            
-            if (noteId && noteId !== 'null') {
-                const index = notes.findIndex(n => n.id === noteId);
-                if (index >= 0) {
-                    notes[index] = { ...notes[index], bookTitle, chapter, category: category || null, progress, summary, thoughts, quotes, action, date: new Date().toISOString() };
-                }
-            } else {
-                notes.push({ id: Date.now().toString(), bookTitle, chapter, category: category || null, progress, summary, thoughts, quotes, action, date: new Date().toISOString() });
-            }
-            
-            localStorage.setItem('vitaflow_reading_notes', JSON.stringify(notes));
-            closeReadingPopup();
-            renderReadingNotes();
-            renderReadingCategories();
-            updateReadingNoteCount();
-        }
-
-        function deleteReadingNote(noteId) {
-            if (!confirm('确定要删除这条读书笔记吗？')) return;
-            let notes = JSON.parse(localStorage.getItem('vitaflow_reading_notes') || '[]');
-            notes = notes.filter(n => n.id !== noteId);
-            localStorage.setItem('vitaflow_reading_notes', JSON.stringify(notes));
-            closeReadingPopup();
-            renderReadingNotes();
-            renderReadingCategories();
-            updateReadingNoteCount();
-        }
-
-        function searchReadingNotes() {
-            const term = document.getElementById('readingSearch').value.trim();
-            renderReadingNotes(term);
-        }
-
-        function updateReadingNoteCount() {
-            const notes = JSON.parse(localStorage.getItem('vitaflow_reading_notes') || '[]');
-            const el = document.getElementById('readingNoteCount');
-            if (el) el.textContent = notes.length + ' 个笔记';
-        }
-
-        // 电影鉴赏模块
-        let filmCurrentCategory = null;
-        let filmCurrentPopup = null;
-        let filmImageData = [];
-
-        function closeFilmPopup() {
-            if (filmCurrentPopup) {
-                filmCurrentPopup.remove();
-                filmCurrentPopup = null;
-                filmImageData = [];
-            }
-        }
-
-        function openFilmDetail() {
-            document.getElementById('mainPage').style.display = 'none';
-            document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
-            document.getElementById('filmPage').classList.add('active');
-            filmCurrentCategory = null;
-            document.getElementById('filmCurrentTitle').textContent = '🎬 全部电影';
-            renderFilmCategories();
-            renderFilmNotes();
-            updateFilmCount();
-        }
-
-        function renderFilmCategories() {
-            const categories = JSON.parse(localStorage.getItem('vitaflow_film_categories') || '[]');
-            const notes = JSON.parse(localStorage.getItem('vitaflow_film_notes') || '[]');
-            
-            let html = `
-                <div onclick="selectFilmCategory(null)" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${filmCurrentCategory === null ? 'background: linear-gradient(135deg, #e88a4c, #d470a0); color: white;' : 'background: rgba(232,138,76,0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(232,138,76,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(232,138,76,0.1)'">
-                    🎬 全部电影 <span style="float: right; font-size: 0.8rem;">${notes.length}</span>
-                </div>
-            `;
-            
-            categories.forEach(cat => {
-                const count = notes.filter(n => n.category === cat.id).length;
-                html += `
-                    <div onclick="selectFilmCategory(${inlineHandlerArg(cat.id)})" style="padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; ${filmCurrentCategory === cat.id ? 'background: linear-gradient(135deg, #e88a4c, #d470a0); color: white;' : 'background: rgba(232,138,76,0.1);'}" onmouseover="if(!this.style.color) this.style.background='rgba(232,138,76,0.2)'" onmouseout="if(!this.style.color) this.style.background='rgba(232,138,76,0.1)'">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span>${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</span>
-                            <div style="display: flex; gap: 4px;">
-                                <span style="font-size: 0.8rem;">${count}</span>
-                                <button onclick="event.stopPropagation(); deleteFilmCategory(${inlineHandlerArg(cat.id)})" style="background: none; border: none; cursor: pointer; opacity: 0.6;" title="删除">×</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            });
-            
-            document.getElementById('filmCategories').innerHTML = html;
-        }
-
-        function selectFilmCategory(catId) {
-            filmCurrentCategory = catId;
-            const categories = JSON.parse(localStorage.getItem('vitaflow_film_categories') || '[]');
-            if (catId === null) {
-                document.getElementById('filmCurrentTitle').textContent = '🎬 全部电影';
-            } else {
-                const cat = categories.find(c => c.id === catId);
-                document.getElementById('filmCurrentTitle').textContent = `🎬 ${cat ? cat.emoji + ' ' + cat.name : ''}`;
-            }
-            renderFilmCategories();
-            renderFilmNotes();
-        }
-
-        function addFilmCategory() {
-            const name = prompt('请输入电影分类名称（如：剧情片、纪录片、科幻片）：');
-            if (!name) return;
-            const emoji = prompt('请输入表情符号：') || '🎬';
-            
-            const categories = JSON.parse(localStorage.getItem('vitaflow_film_categories') || '[]');
-            categories.push({ id: Date.now().toString(), name, emoji });
-            localStorage.setItem('vitaflow_film_categories', JSON.stringify(categories));
-            
-            renderFilmCategories();
-        }
-
-	        function deleteFilmCategory(catId) {
-	            const categories = JSON.parse(localStorage.getItem('vitaflow_film_categories') || '[]');
-	            const categoryIndex = categories.findIndex(c => c.id === catId);
-	            if (categoryIndex < 0) return;
-	            if (!confirm('确定要删除这个分类吗？笔记不会被删除。')) return;
-            
-            const notes = JSON.parse(localStorage.getItem('vitaflow_film_notes') || '[]');
-            notes.forEach(note => { if (note.category === catId) note.category = null; });
-            localStorage.setItem('vitaflow_film_notes', JSON.stringify(notes));
-            
-	            categories.splice(categoryIndex, 1);
-            localStorage.setItem('vitaflow_film_categories', JSON.stringify(categories));
-            
-            renderFilmCategories();
-            renderFilmNotes();
-        }
-
-        function renderFilmNotes(searchTerm = '') {
-            const notes = JSON.parse(localStorage.getItem('vitaflow_film_notes') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_film_categories') || '[]');
-            
-            let filtered = [...notes];
-            if (filmCurrentCategory) {
-                filtered = filtered.filter(n => n.category === filmCurrentCategory);
-            }
-            if (searchTerm) {
-                filtered = filtered.filter(n => n.filmTitle.includes(searchTerm) || n.director.includes(searchTerm) || n.reflection.includes(searchTerm));
-            }
-            
-            if (filtered.length === 0) {
-                document.getElementById('filmNotes').innerHTML = `
-                    <div style="text-align: center; padding: 40px; color: #8b7a7a;">
-                        <div style="font-size: 3rem; margin-bottom: 12px;">🎬</div>
-                        <div>暂无电影笔记</div>
-                    </div>
-                `;
-                return;
-            }
-            
-            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
-            
-            let html = '';
-            filtered.forEach(note => {
-                const cat = categories.find(c => c.id === note.category);
-                const dateStr = new Date(note.date).toLocaleDateString('zh-CN');
-                const preview = note.reflection ? note.reflection.slice(0, 60) + (note.reflection.length > 60 ? '...' : '') : '';
-                const rating = Math.max(0, Math.min(10, Number.parseInt(note.rating, 10) || 0));
-
-                html += `
-                    <div onclick="openFilmEditor(${inlineHandlerArg(note.id)})" style="background: rgba(255,255,255,0.7); border-radius: 16px; padding: 16px; cursor: pointer; border: 1px solid rgba(232,138,76,0.3);" onmouseover="this.style.background='rgba(232,138,76,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.7)'">
-                        ${note.images && note.images.length > 0 ? `<div style="width: 100%; height: 100px; border-radius: 12px; overflow: hidden; margin-bottom: 12px; background: rgba(232,138,76,0.1);"><img src="${escapeHtml(note.images[0])}" style="width: 100%; height: 100%; object-fit: cover;"></div>` : ''}
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 8px; font-size: 1rem;">🎬 ${escapeHtml(note.filmTitle)}</div>
-                        <div style="font-size: 0.85rem; color: #5a4a5a; margin-bottom: 8px;">导演：${escapeHtml(note.director) || '未知'}</div>
-                        <div style="font-size: 0.85rem; color: #5a4a5a; margin-bottom: 8px;">评分：${'⭐'.repeat(rating)}</div>
-                        ${preview ? `<div style="font-size: 0.85rem; color: #5a4a5a; line-height: 1.4;">${escapeHtml(preview)}</div>` : ''}
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
-                            <div style="font-size: 0.75rem; color: #8b7a7a;">${dateStr}</div>
-                            ${cat ? `<div style="font-size: 0.75rem; background: rgba(232,138,76,0.2); padding: 2px 8px; border-radius: 8px;">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</div>` : ''}
-                        </div>
-                    </div>
-                `;
-            });
-            
-            document.getElementById('filmNotes').innerHTML = html;
-        }
-
-        function openFilmEditor(noteId = null) {
-            closeFilmPopup();
-            
-            const notes = JSON.parse(localStorage.getItem('vitaflow_film_notes') || '[]');
-            const categories = JSON.parse(localStorage.getItem('vitaflow_film_categories') || '[]');
-            const note = noteId ? notes.find(n => n.id === noteId) : null;
-            const rating = note ? Math.max(1, Math.min(10, Number.parseInt(note.rating, 10) || 5)) : 5;
-            
-            filmImageData = note && note.images ? [...note.images] : [];
-            
-            filmCurrentPopup = document.createElement('div');
-            filmCurrentPopup.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: flex; align-items: center; justify-content: center;';
-            filmCurrentPopup.onclick = function(e) { if (e.target === this) closeFilmPopup(); };
-            
-            filmCurrentPopup.innerHTML = `
-                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 2001; max-width: 900px; width: 90%; max-height: 90vh; overflow-y: auto;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                        <div style="font-weight: 700; font-size: 1.3rem; color: #6a4a7a;">${note ? '✏️ 编辑电影笔记' : '🎬 新建电影笔记'}</div>
-                        <button onclick="closeFilmPopup()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #8b7a7a;">×</button>
-                    </div>
-                    
-                    <div style="background: linear-gradient(135deg, rgba(232,138,76,0.1), rgba(212,112,160,0.1)); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">🎬 电影基本信息</div>
-                        <div style="display: flex; gap: 12px; margin-bottom: 12px;">
-                            <div style="flex: 2;">
-                                <input type="text" id="filmTitle" placeholder="电影名称" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;" value="${note ? escapeHtml(note.filmTitle) : ''}">
-                            </div>
-                            <div style="flex: 1;">
-                                <input type="text" id="filmYear" placeholder="年份" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;" value="${note ? escapeHtml(note.year) : ''}">
-                            </div>
-                        </div>
-                        <div style="display: flex; gap: 12px; margin-bottom: 12px;">
-                            <div style="flex: 1;">
-                                <input type="text" id="filmDirector" placeholder="导演" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;" value="${note ? escapeHtml(note.director) : ''}">
-                            </div>
-                            <div style="flex: 1;">
-                                <select id="filmCategory" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;">
-                                    <option value="">选择分类</option>
-                                    ${categories.map(c => `<option value="${escapeHtml(c.id)}" ${note && note.category === c.id ? 'selected' : ''}>${escapeHtml(c.emoji)} ${escapeHtml(c.name)}</option>`).join('')}
-                                </select>
-                            </div>
-                        </div>
-                        <div style="margin-bottom: 12px;">
-                            <select id="filmGenre" style="width: 100%; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 1rem;">
-                                <option value="">选择类型</option>
-                                <option value="剧情" ${note && note.genre === '剧情' ? 'selected' : ''}>剧情</option>
-                                <option value="喜剧" ${note && note.genre === '喜剧' ? 'selected' : ''}>喜剧</option>
-                                <option value="动作" ${note && note.genre === '动作' ? 'selected' : ''}>动作</option>
-                                <option value="科幻" ${note && note.genre === '科幻' ? 'selected' : ''}>科幻</option>
-                                <option value="悬疑" ${note && note.genre === '悬疑' ? 'selected' : ''}>悬疑</option>
-                                <option value="恐怖" ${note && note.genre === '恐怖' ? 'selected' : ''}>恐怖</option>
-                                <option value="爱情" ${note && note.genre === '爱情' ? 'selected' : ''}>爱情</option>
-                                <option value="纪录片" ${note && note.genre === '纪录片' ? 'selected' : ''}>纪录片</option>
-                                <option value="动画" ${note && note.genre === '动画' ? 'selected' : ''}>动画</option>
-                            </select>
-                        </div>
-                        <div style="margin-bottom: 12px;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 8px;">个人评分：<span id="filmRatingValue">${rating}</span>/10</div>
-                            <input type="range" id="filmRating" min="1" max="10" value="${rating}" oninput="document.getElementById('filmRatingValue').textContent = this.value" style="width: 100%;">
-                        </div>
-                        <div style="margin-bottom: 16px;">
-                            <label style="display: block; font-weight: 600; color: #6a4a7a; margin-bottom: 8px;">🖼️ 海报/截图上传</label>
-                            <input type="file" id="filmImage" accept="image/*" style="display: none;" onchange="previewFilmImage(event)">
-                            <button class="add-btn" style="background: rgba(232,138,76,0.2); color: #6a4a7a; border: 1px dashed rgba(232,138,76,0.4);" onclick="document.getElementById('filmImage').click()">上传图片</button>
-                            <div id="filmImagePreview" style="margin-top: 12px; display: flex; flex-wrap: wrap; gap: 12px;"></div>
-                        </div>
-                    </div>
-                    
-                    <div style="background: rgba(255,255,255,0.8); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">🎬 导演视角分析</div>
-                        <div style="margin-bottom: 12px;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 6px;">导演想要表达什么？叙事风格有何特点？</div>
-                            <textarea id="filmDirectorView" placeholder="从编导角度分析：&#10;• 导演的创作意图&#10;• 叙事结构与节奏把控&#10;• 镜头语言的运用" style="width: 100%; height: 80px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.directorView) : ''}</textarea>
-                        </div>
-                        <div>
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 6px;">技术层面的评价（摄影、剪辑、配乐等）</div>
-                            <textarea id="filmTechnical" placeholder="技术分析：&#10;• 摄影风格与画面构图&#10;• 剪辑节奏与转场效果&#10;• 配乐与声音设计" style="width: 100%; height: 80px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.technical) : ''}</textarea>
-                        </div>
-                    </div>
-                    
-                    <div style="background: linear-gradient(135deg, rgba(232,138,76,0.1), rgba(212,112,160,0.1)); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">🎭 影视鉴赏视角</div>
-                        <div style="margin-bottom: 12px;">
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 6px;">主题与内涵解读</div>
-                            <textarea id="filmTheme" placeholder="主题分析：&#10;• 核心主题是什么？&#10;• 表达了什么深层含义？&#10;• 与社会/文化有什么联系？" style="width: 100%; height: 80px; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.theme) : ''}</textarea>
-                        </div>
-                        <div>
-                            <div style="font-size: 0.85rem; color: #8b7a7a; margin-bottom: 6px;">符号、隐喻与象征手法</div>
-                            <textarea id="filmSymbolism" placeholder="符号分析：&#10;• 片中有哪些重要符号？&#10;• 有什么隐喻或象征？&#10;• 色彩/场景有何寓意？" style="width: 100%; height: 80px; padding: 12px; border: 2px solid rgba(232,138,76,0.3); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.symbolism) : ''}</textarea>
-                        </div>
-                    </div>
-                    
-                    <div style="background: rgba(255,255,255,0.8); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
-                        <div style="font-weight: 600; color: #6a4a7a; margin-bottom: 12px; font-size: 1.1rem;">💭 个人感受与反思</div>
-                        <textarea id="filmReflection" placeholder="写下你的观影感受：&#10;• 这部电影带给你什么触动？&#10;• 与你之前看过的同类型电影相比如何？&#10;• 会推荐给什么人看？" style="width: 100%; height: 120px; padding: 12px; border: 2px solid rgba(232,138,76,0.2); border-radius: 12px; font-size: 0.95rem; resize: vertical;">${note ? escapeHtml(note.reflection) : ''}</textarea>
-                    </div>
-                    
-                    <div style="display: flex; gap: 12px;">
-                        <button class="add-btn" style="flex: 1; background: rgba(200, 160, 200, 0.3);" onclick="closeFilmPopup()">取消</button>
-                        ${note ? `<button class="add-btn" style="flex: 1; background: linear-gradient(135deg, #c4679c, #8b5e9e);" onclick="deleteFilmNote(${inlineHandlerArg(note.id)})">删除</button>` : ''}
-                        <button class="add-btn" style="flex: 2; background: linear-gradient(135deg, #e88a4c, #d470a0);" onclick="saveFilmNote(${inlineHandlerArg(note ? note.id : null)})">保存笔记</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(filmCurrentPopup);
-            
-            if (filmImageData.length > 0) {
-                renderFilmImagePreviews();
-            }
-        }
-
-        function previewFilmImage(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                filmImageData.push(e.target.result);
-                renderFilmImagePreviews();
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function renderFilmImagePreviews() {
-            const container = document.getElementById('filmImagePreview');
-            if (!container) return;
-            
-            container.innerHTML = filmImageData.map((img, idx) => `
-                <div style="position: relative; width: 100px; height: 100px;">
-                    <img src="${escapeHtml(img)}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;">
-                    <button onclick="removeFilmImage(${idx})" style="position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; border-radius: 50%; background: #c4679c; color: white; border: none; cursor: pointer; font-size: 14px; line-height: 24px;">×</button>
-                </div>
-            `).join('');
-        }
-
-        function removeFilmImage(idx) {
-            filmImageData.splice(idx, 1);
-            renderFilmImagePreviews();
-        }
-
-        function saveFilmNote(noteId) {
-            const filmTitle = document.getElementById('filmTitle').value.trim();
-            const year = document.getElementById('filmYear').value.trim();
-            const director = document.getElementById('filmDirector').value.trim();
-            const genre = document.getElementById('filmGenre').value;
-            const rating = parseInt(document.getElementById('filmRating').value);
-            const category = document.getElementById('filmCategory').value;
-            const directorView = document.getElementById('filmDirectorView').value.trim();
-            const technical = document.getElementById('filmTechnical').value.trim();
-            const theme = document.getElementById('filmTheme').value.trim();
-            const symbolism = document.getElementById('filmSymbolism').value.trim();
-            const reflection = document.getElementById('filmReflection').value.trim();
-            
-            if (!filmTitle) { alert('请输入电影名称！'); return; }
-            
-            let notes = JSON.parse(localStorage.getItem('vitaflow_film_notes') || '[]');
-            
-            if (noteId && noteId !== 'null') {
-                const index = notes.findIndex(n => n.id === noteId);
-                if (index >= 0) {
-                    notes[index] = { ...notes[index], filmTitle, year, director, genre, rating, category: category || null, directorView, technical, theme, symbolism, reflection, images: filmImageData, date: new Date().toISOString() };
-                }
-            } else {
-                notes.push({ id: Date.now().toString(), filmTitle, year, director, genre, rating, category: category || null, directorView, technical, theme, symbolism, reflection, images: filmImageData, date: new Date().toISOString() });
-            }
-            
-            localStorage.setItem('vitaflow_film_notes', JSON.stringify(notes));
-            closeFilmPopup();
-            renderFilmNotes();
-            renderFilmCategories();
-            updateFilmCount();
-        }
-
-        function deleteFilmNote(noteId) {
-            if (!confirm('确定要删除这条电影笔记吗？')) return;
-            let notes = JSON.parse(localStorage.getItem('vitaflow_film_notes') || '[]');
-            notes = notes.filter(n => n.id !== noteId);
-            localStorage.setItem('vitaflow_film_notes', JSON.stringify(notes));
-            closeFilmPopup();
-            renderFilmNotes();
-            renderFilmCategories();
-            updateFilmCount();
-        }
-
-        function searchFilmNotes() {
-            const term = document.getElementById('filmSearch').value.trim();
-            renderFilmNotes(term);
-        }
-
-        function updateFilmCount() {
-            const notes = JSON.parse(localStorage.getItem('vitaflow_film_notes') || '[]');
-            const el = document.getElementById('filmCount');
-            if (el) el.textContent = notes.length + ' 个笔记';
-        }
-
-        // 自媒体运营日历模块
-        let mediaCalendarStatsChart = null;
-
-        function initMediaCalendarStorage() {
-            if (!localStorage.getItem('vitaflow_media_calendar')) {
-                localStorage.setItem('vitaflow_media_calendar', JSON.stringify({}));
-            }
-            const today = new Date();
-            const startDate = new Date(today);
-            startDate.setDate(startDate.getDate() - 6);
-            document.getElementById('mediaCalendarStartDate').value = formatLocalDate(startDate);
-            document.getElementById('mediaCalendarEndDate').value = formatLocalDate(today);
-        }
-
-        function renderMediaCalendar() {
-            const startDate = document.getElementById('mediaCalendarStartDate').value;
-            const endDate = document.getElementById('mediaCalendarEndDate').value;
-            
-            if (!startDate || !endDate) {
-                alert('请选择开始和结束日期');
-                return;
-            }
-            
-            const start = parseLocalDate(startDate);
-            const end = parseLocalDate(endDate);
-            
-            if (start > end) {
-                alert('开始日期不能晚于结束日期');
-                return;
-            }
-            
-            const data = JSON.parse(localStorage.getItem('vitaflow_media_calendar') || '{}');
-            const tableEl = document.getElementById('mediaCalendarTable');
-            
-            const dates = [];
-            const current = new Date(start);
-            while (current <= end) {
-                dates.push(formatLocalDate(current));
-                current.setDate(current.getDate() + 1);
-            }
-            
-            let html = `
-                <table style="width: 100%; border-collapse: separate; border-spacing: 0 12px;">
-                    <thead>
-                        <tr style="background: linear-gradient(135deg, rgba(196, 103, 156, 0.1), rgba(139, 94, 158, 0.1));">
-                            <th style="padding: 12px 16px; border-radius: 12px 0 0 12px; font-weight: 600; color: #6a4a5a; text-align: left; width: 120px;">日期</th>
-                            <th style="padding: 12px 8px; font-weight: 600; color: #ffb347; text-align: center; width: 60px;">抖音</th>
-                            <th style="padding: 12px 8px; font-weight: 600; color: #c4679c; text-align: center; width: 60px;">网易</th>
-                            <th style="padding: 12px 8px; font-weight: 600; color: #8b5e9e; text-align: center; width: 60px;">大号</th>
-                            <th style="padding: 12px 8px; font-weight: 600; color: #a78bfa; text-align: center; width: 60px;">小号</th>
-                            <th style="padding: 12px 8px; font-weight: 600; color: #e88a4c; text-align: center; width: 70px;">小小号</th>
-                            <th style="padding: 12px 16px; border-radius: 0 12px 12px 0; font-weight: 600; color: #6a4a5a; text-align: left;">运营想法</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-            `;
-            
-            dates.forEach(dateStr => {
-                const dateObj = parseLocalDate(dateStr);
-                const dayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-                const dayName = dayNames[dateObj.getDay()];
-                const dateDisplay = `${dateObj.getMonth() + 1}/${dateObj.getDate()} ${dayName}`;
-                const isToday = dateStr === formatLocalDate();
-                
-                const record = data[dateStr] || { douyin: false, wangyi: false, dahao: false, xiaohao: false, xiaoxiaohao: false, notes: '' };
-                
-                html += `
-                    <tr style="background: ${isToday ? 'rgba(196, 103, 156, 0.15)' : 'rgba(255, 250, 252, 0.7)'}; border-radius: 16px;">
-                        <td style="padding: 14px 16px; border-radius: 16px 0 0 16px; font-weight: ${isToday ? '700' : '500'}; color: ${isToday ? '#c4679c' : '#6a4a5a'};">
-                            ${dateDisplay}
-                            ${isToday ? '<span style="font-size: 0.7rem; background: rgba(196,103,156,0.3); padding: 2px 6px; border-radius: 6px; margin-left: 4px;">今天</span>' : ''}
-                        </td>
-                        <td style="padding: 14px 8px; text-align: center;">
-                            <input type="checkbox" ${record.douyin ? 'checked' : ''} onchange="saveMediaCalendarItem('${dateStr}', 'douyin', this.checked)" style="width: 20px; height: 20px; accent-color: #ffb347; cursor: pointer;">
-                        </td>
-                        <td style="padding: 14px 8px; text-align: center;">
-                            <input type="checkbox" ${record.wangyi ? 'checked' : ''} onchange="saveMediaCalendarItem('${dateStr}', 'wangyi', this.checked)" style="width: 20px; height: 20px; accent-color: #c4679c; cursor: pointer;">
-                        </td>
-                        <td style="padding: 14px 8px; text-align: center;">
-                            <input type="checkbox" ${record.dahao ? 'checked' : ''} onchange="saveMediaCalendarItem('${dateStr}', 'dahao', this.checked)" style="width: 20px; height: 20px; accent-color: #8b5e9e; cursor: pointer;">
-                        </td>
-                        <td style="padding: 14px 8px; text-align: center;">
-                            <input type="checkbox" ${record.xiaohao ? 'checked' : ''} onchange="saveMediaCalendarItem('${dateStr}', 'xiaohao', this.checked)" style="width: 20px; height: 20px; accent-color: #a78bfa; cursor: pointer;">
-                        </td>
-                        <td style="padding: 14px 8px; text-align: center;">
-                            <input type="checkbox" ${record.xiaoxiaohao ? 'checked' : ''} onchange="saveMediaCalendarItem('${dateStr}', 'xiaoxiaohao', this.checked)" style="width: 20px; height: 20px; accent-color: #e88a4c; cursor: pointer;">
-                        </td>
-                        <td style="padding: 14px 16px; border-radius: 0 16px 16px 0;">
-                            <input type="text" value="${record.notes ? escapeHtml(record.notes) : ''}" placeholder="记录运营想法..." onchange="saveMediaCalendarNotes('${dateStr}', this.value)" style="width: 100%; background: rgba(255, 245, 252, 0.9); border: 1px solid rgba(200, 160, 200, 0.3); border-radius: 12px; padding: 8px 12px; color: #4a3a4a; font-size: 0.9rem; outline: none;">
-                        </td>
-                    </tr>
-                `;
-            });
-            
-            html += '</tbody></table>';
-            tableEl.innerHTML = html;
-            renderMediaCalendarStats();
-        }
-
-        function saveMediaCalendarItem(dateStr, field, value) {
-            const data = JSON.parse(localStorage.getItem('vitaflow_media_calendar') || '{}');
-            if (!data[dateStr]) {
-                data[dateStr] = { douyin: false, wangyi: false, dahao: false, xiaohao: false, xiaoxiaohao: false, notes: '' };
-            }
-            data[dateStr][field] = value;
-            localStorage.setItem('vitaflow_media_calendar', JSON.stringify(data));
-            renderMediaCalendarStats();
-        }
-
-        function saveMediaCalendarNotes(dateStr, notes) {
-            const data = JSON.parse(localStorage.getItem('vitaflow_media_calendar') || '{}');
-            if (!data[dateStr]) {
-                data[dateStr] = { douyin: false, wangyi: false, dahao: false, xiaohao: false, xiaoxiaohao: false, notes: '' };
-            }
-            data[dateStr].notes = notes;
-            localStorage.setItem('vitaflow_media_calendar', JSON.stringify(data));
-        }
-
-        function renderMediaCalendarStats() {
-            const startDate = document.getElementById('mediaCalendarStartDate').value;
-            const endDate = document.getElementById('mediaCalendarEndDate').value;
-            
-            if (!startDate || !endDate) return;
-            
-            const start = parseLocalDate(startDate);
-            const end = parseLocalDate(endDate);
-            
-            const data = JSON.parse(localStorage.getItem('vitaflow_media_calendar') || '{}');
-            
-            let stats = { douyin: 0, wangyi: 0, dahao: 0, xiaohao: 0, xiaoxiaohao: 0 };
-            const current = new Date(start);
-            while (current <= end) {
-                const dateStr = formatLocalDate(current);
-                const record = data[dateStr] || { douyin: false, wangyi: false, dahao: false, xiaohao: false, xiaoxiaohao: false };
-                
-                if (record.douyin) stats.douyin++;
-                if (record.wangyi) stats.wangyi++;
-                if (record.dahao) stats.dahao++;
-                if (record.xiaohao) stats.xiaohao++;
-                if (record.xiaoxiaohao) stats.xiaoxiaohao++;
-                
-                current.setDate(current.getDate() + 1);
-            }
-            
-            document.getElementById('mediaStatsDouyin').textContent = stats.douyin;
-            document.getElementById('mediaStatsWangyi').textContent = stats.wangyi;
-            document.getElementById('mediaStatsDahao').textContent = stats.dahao;
-            document.getElementById('mediaStatsXiaohao').textContent = stats.xiaohao;
-            document.getElementById('mediaStatsXiaoxiaohao').textContent = stats.xiaoxiaohao;
-            
-            document.getElementById('mediaCalendarStatsContainer').style.display = 'block';
-            
-            const ctx = document.getElementById('mediaCalendarStatsChart').getContext('2d');
-            if (mediaCalendarStatsChart) mediaCalendarStatsChart.destroy();
-            
-            mediaCalendarStatsChart = createVitaFlowChart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: ['抖音', '网易', '大号', '小号', '小小号'],
-                    datasets: [{
-                        label: '更新次数',
-                        data: [stats.douyin, stats.wangyi, stats.dahao, stats.xiaohao, stats.xiaoxiaohao],
-                        backgroundColor: [
-                            'rgba(255, 179, 71, 0.6)',
-                            'rgba(196, 103, 156, 0.6)',
-                            'rgba(139, 94, 158, 0.6)',
-                            'rgba(167, 139, 250, 0.6)',
-                            'rgba(232, 138, 76, 0.6)'
-                        ],
-                        borderColor: [
-                            '#ffb347',
-                            '#c4679c',
-                            '#8b5e9e',
-                            '#a78bfa',
-                            '#e88a4c'
-                        ],
-                        borderWidth: 2,
-                        borderRadius: 8
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        title: {
-                            display: true,
-                            text: '时间区间内各平台更新统计',
-                            color: '#6a4a5a',
-                            font: { size: 14, weight: '600' }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            ticks: { color: '#8b7a7a', font: { size: 12 } },
-                            grid: { color: 'rgba(200, 160, 200, 0.2)' }
-                        },
-                        y: {
-                            beginAtZero: true,
-                            ticks: { color: '#8b7a7a', stepSize: 1 },
-                            grid: { color: 'rgba(200, 160, 200, 0.2)' }
-                        }
-                    }
-                }
-            });
+            if (!el) return;
+            const docs = JSON.parse(localStorage.getItem('vitaflow_deepseek_docs') || '[]');
+            el.textContent = (Array.isArray(docs) ? docs.length : 0) + ' 个文档';
         }
 
         // ============================================
@@ -3639,30 +1704,40 @@
                 renderCalendar();
                 renderTodoList();
                 renderTodoKanban();
+                renderTasksDistribution();
                 renderEmotionBoard();
                 renderPomodoroGrid();
                 renderReviewList();
                 renderEmotionNotesList();
                 updateMediaCounts();
                 updateDeepseekCount();
-                updateLiteratureCount();
-                updateNovelOutlineCount();
-                updateReadingNoteCount();
-                updateFilmCount();
-                renderMediaCalendar();
 
                 const activePage = document.querySelector('.detail-page.active');
                 if (!activePage) return;
-                if (activePage.id === 'deepseekPage') { renderDeepSeekCategories(); renderDeepSeekDocs(); }
-                if (activePage.id === 'literaturePage') { renderLiteratureCategories(); renderLiteratureDocs(); }
-                if (activePage.id === 'novelOutlinePage') renderNovelOutlines();
-                if (activePage.id === 'readingNotePage') { renderReadingCategories(); renderReadingNotes(); }
-                if (activePage.id === 'filmPage') { renderFilmCategories(); renderFilmNotes(); }
-                if (activePage.id === 'ideasPage') { updateMediaCounts(); renderIdeaVault(); }
+                if (activePage.id === 'deepseekPage') { renderDeepSeekCategories(); renderDeepSeekDocs(searchInputValue()); }
+                if (activePage.id === 'ideasPage') {
+                    const skillsTab = document.getElementById('ideas-skills');
+                    const listTab = document.getElementById('ideas-list');
+                    if (skillsTab && skillsTab.classList.contains('active')) renderSkillsList();
+                    else if (listTab && listTab.classList.contains('active')) renderIdeasDocs();
+                    else renderIdeaVault();
+                }
+                if (activePage.id === 'writingPage') renderWritingDocs();
                 if (activePage.id === 'streakPage') { renderStreakHistory(); renderStreakChart(); renderStreakAnalysis(); }
+                if (activePage.id === 'tasksPage') { renderAllTasks(); renderTasksDistribution(); }
+                if (['physicalPage', 'emotionalPage', 'focusPage', 'meaningPage'].includes(activePage.id)) {
+                    const key = activePage.id.replace('Page', '');
+                    renderAccountChart(key);
+                    renderHistory(key);
+                }
             } catch (e) {
                 console.warn('刷新可见数据失败:', e);
             }
+        }
+
+        function searchInputValue() {
+            const input = document.getElementById('deepseekSearch');
+            return input ? input.value.trim() : '';
         }
 
         // 读取当前 HTML 的源码字符串

@@ -20,7 +20,7 @@ test('backup and restore controls sit below the four-account overview and keep t
   const template = fs.readFileSync(path.join(__dirname, '../vitaflow/src/schedule-template.html'), 'utf8');
   const energyPosition = template.indexOf('id="energyOverview"');
   const backupPosition = template.indexOf('class="data-tools"');
-  assert.ok(energyPosition >= 0 && backupPosition > energyPosition, '备份与恢复应放在四账户精力之后');
+  assert.ok(energyPosition >= 0 && backupPosition > energyPosition, '备份与恢复应放在四维状态概览之后');
   assert.match(template, /<summary>\s*<span>备份与恢复\s*<span class="summary-hint">导入、导出与保存<\/span><\/span>\s*<span id="saveStatus"/);
   for (const id of ['exportHtmlBtn', 'saveFileBtn', 'exportJsonBtn', 'saveJsonBtn', 'autoSaveToggle']) {
     assert.ok(template.includes(`id="${id}"`), `备份控件 ID 不得改变：${id}`);

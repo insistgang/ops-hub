@@ -208,7 +208,7 @@ function initVitaFlow() {
 
   function permissionNotice() {
     if (bridgePermission === 'denied') status('本机网络权限已关闭，请在浏览器的网站设置中允许后启用后台同步。');
-    else status('日程与精力已就绪；本机后台同步需浏览器允许访问本机网络，可点击“启用本机后台同步”。');
+    else status('日程与状态已就绪；本机后台同步需浏览器允许访问本机网络，可点击“启用本机后台同步”。');
   }
 
   function applyBridgePermission() {
@@ -377,7 +377,7 @@ function initVitaFlow() {
     navigation.forEach(button => { button.disabled = false; });
     source();
     setTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-    status(connectionMessage || '日程与精力已就绪，与今日入口共用记录。');
+    status(connectionMessage || '日程与状态已就绪，与今日入口共用记录。');
     if (!readyHandled) {
       readyHandled = true;
       void startInitialConnection();

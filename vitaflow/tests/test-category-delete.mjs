@@ -18,93 +18,69 @@ class FakeStorage {
   }
 }
 
-const cases = [
-  {
-    label: 'learning',
-    functionName: 'deleteLearningCategory',
-    nextFunctionName: 'renderLearningNotes',
-    categoriesKey: 'vitaflow_learning_categories',
-    notesKey: 'vitaflow_learning_notes',
-    renderCategories: 'renderLearningCategories',
-    renderNotes: 'renderLearningNotes',
+const start = source.indexOf('function deleteDeepseekCategory(');
+const end = source.indexOf('function renderDeepSeekDocs(', start);
+assert.notEqual(start, -1, 'deleteDeepseekCategory should exist');
+assert.notEqual(end, -1, 'renderDeepSeekDocs boundary should exist');
+
+const storage = new FakeStorage({
+  vitaflow_deepseek_categories: JSON.stringify([
+    { id: 'a', name: 'A' },
+    { id: 'b', name: 'B' },
+  ]),
+  vitaflow_deepseek_docs: JSON.stringify([
+    { id: 'doc-a', category: 'a' },
+    { id: 'doc-b', category: 'b' },
+  ]),
+});
+let confirmCalls = 0;
+let renderCalls = 0;
+const context = vm.createContext({
+  localStorage: storage,
+  deepseekCurrentCategory: 'a',
+  document: { getElementById: () => ({ textContent: '' }) },
+  console,
+  confirm() {
+    confirmCalls++;
+    return true;
   },
-  {
-    label: 'reading',
-    functionName: 'deleteReadingCategory',
-    nextFunctionName: 'renderReadingNotes',
-    categoriesKey: 'vitaflow_reading_categories',
-    notesKey: 'vitaflow_reading_notes',
-    renderCategories: 'renderReadingCategories',
-    renderNotes: 'renderReadingNotes',
+  renderDeepSeekCategories() {
+    renderCalls++;
   },
-  {
-    label: 'film',
-    functionName: 'deleteFilmCategory',
-    nextFunctionName: 'renderFilmNotes',
-    categoriesKey: 'vitaflow_film_categories',
-    notesKey: 'vitaflow_film_notes',
-    renderCategories: 'renderFilmCategories',
-    renderNotes: 'renderFilmNotes',
+  renderDeepSeekDocs() {
+    renderCalls++;
   },
-];
+});
 
-for (const item of cases) {
-  const start = source.indexOf(`function ${item.functionName}(`);
-  const end = source.indexOf(`function ${item.nextFunctionName}(`, start);
-  assert.notEqual(start, -1, `${item.functionName} should exist`);
-  assert.notEqual(end, -1, `${item.nextFunctionName} should exist`);
+vm.runInContext(source.slice(start, end), context);
+vm.runInContext("deleteDeepseekCategory('missing')", context);
 
-  const storage = new FakeStorage({
-    [item.categoriesKey]: JSON.stringify([
-      { id: 'a', name: 'A' },
-      { id: 'b', name: 'B' },
-    ]),
-    [item.notesKey]: JSON.stringify([
-      { id: 'note-a', category: 'a' },
-      { id: 'note-b', category: 'b' },
-    ]),
-  });
-  let confirmCalls = 0;
-  let renderCalls = 0;
-  const context = vm.createContext({
-    localStorage: storage,
-    console,
-    confirm() {
-      confirmCalls++;
-      return true;
-    },
-    [item.renderCategories]() {
-      renderCalls++;
-    },
-    [item.renderNotes]() {
-      renderCalls++;
-    },
-  });
+assert.deepEqual(
+  JSON.parse(storage.getItem('vitaflow_deepseek_categories')),
+  [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }],
+  'a missing category id must not delete an existing category'
+);
+assert.deepEqual(
+  JSON.parse(storage.getItem('vitaflow_deepseek_docs')),
+  [{ id: 'doc-a', category: 'a' }, { id: 'doc-b', category: 'b' }],
+  'a missing category id should be a no-op for docs'
+);
+assert.equal(confirmCalls, 0, 'a missing category should not open a destructive confirmation');
+assert.equal(renderCalls, 0, 'a missing category should not trigger rerenders');
 
-  vm.runInContext(source.slice(start, end), context);
-  vm.runInContext(`${item.functionName}('missing')`, context);
+vm.runInContext("deleteDeepseekCategory('a')", context);
+assert.deepEqual(JSON.parse(storage.getItem('vitaflow_deepseek_categories')), [{ id: 'b', name: 'B' }]);
+assert.deepEqual(
+  JSON.parse(storage.getItem('vitaflow_deepseek_docs')),
+  [{ id: 'doc-a', category: null }, { id: 'doc-b', category: 'b' }],
+  'deleting a category unlinks its docs instead of deleting them'
+);
+assert.equal(confirmCalls, 1);
+assert.equal(renderCalls, 2);
+assert.equal(context.deepseekCurrentCategory, null, 'active category reset when deleted');
 
-  assert.deepEqual(
-    JSON.parse(storage.getItem(item.categoriesKey)),
-    [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }],
-    `${item.label}: a missing category id must not delete the last category`
-  );
-  assert.deepEqual(
-    JSON.parse(storage.getItem(item.notesKey)),
-    [{ id: 'note-a', category: 'a' }, { id: 'note-b', category: 'b' }],
-    `${item.label}: a missing category id should be a no-op`
-  );
-  assert.equal(confirmCalls, 0, `${item.label}: a missing category should not open a destructive confirmation`);
-  assert.equal(renderCalls, 0, `${item.label}: a missing category should not trigger rerenders`);
-
-  vm.runInContext(`${item.functionName}('a')`, context);
-  assert.deepEqual(JSON.parse(storage.getItem(item.categoriesKey)), [{ id: 'b', name: 'B' }]);
-  assert.deepEqual(
-    JSON.parse(storage.getItem(item.notesKey)),
-    [{ id: 'note-a', category: null }, { id: 'note-b', category: 'b' }]
-  );
-  assert.equal(confirmCalls, 1);
-  assert.equal(renderCalls, 2);
+for (const retired of ['deleteLearningCategory', 'deleteReadingCategory', 'deleteFilmCategory', 'deleteLiteratureCategory']) {
+  assert.ok(!source.includes(`function ${retired}(`), `retired category handler must be removed: ${retired}`);
 }
 
 console.log('category deletion tests passed');

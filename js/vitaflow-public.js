@@ -1,4 +1,4 @@
-/* Public VitaFlow reads stay in memory and never touch a visitor's editable records. */
+/* Public schedule snapshot reads stay in memory and never touch a visitor's editable records. */
 (() => {
   'use strict';
 
@@ -13,17 +13,13 @@
 
   const localReader = window.location?.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(window.location.hostname);
   const endpoint = localReader ? '/api/hub/vita' : 'https://finance.insistgang.top/api/public';
-  const accountTypes = [['physical', '体能'], ['emotional', '情感'], ['focus', '思维'], ['meaning', '意志']];
+  const accountTypes = [['physical', '精力'], ['emotional', '情绪'], ['focus', '专注'], ['meaning', '推进']];
   const noteTypes = [
-    ['vitaflow_writing', '写作', 'title', [['正文', 'content']]],
-    ['vitaflow_lazyy', '想法', 'title', [['正文', 'content']]],
-    ['vitaflow_ideas', '灵感', 'title', [['正文', 'content']]],
+    ['vitaflow_writing', '工程与论文备忘', 'title', [['正文', 'content']]],
+    ['vitaflow_ideas', '想法探索', 'title', [['正文', 'content']]],
+    ['vitaflow_deepseek_docs', '技术对话沉淀', 'title', [['正文', 'content']]],
     ['vitaflow_learning_notes', '学习笔记', 'title', [['正文', 'content']]],
-    ['vitaflow_deepseek_docs', '创作笔记', 'title', [['正文', 'content']]],
-    ['vitaflow_literature_docs', '文学笔记', 'title', [['正文', 'content']]],
-    ['vitaflow_reading_notes', '读书笔记', 'bookTitle', [['章节', 'chapter'], ['摘要', 'summary'], ['感想', 'thoughts'], ['摘录', 'quotes'], ['行动', 'action']]],
-    ['vitaflow_film_notes', '观影笔记', 'filmTitle', [['导演视角', 'directorView'], ['技术', 'technical'], ['主题', 'theme'], ['象征', 'symbolism'], ['感想', 'reflection']]],
-    ['vitaflow_novel_outlines', '小说大纲', 'title', [['构思', 'concept'], ['主角', 'protagonist'], ['对手', 'antagonist'], ['配角', 'supporting'], ['结构', 'structure'], ['情节', 'plotPoints'], ['主题', 'theme'], ['备注', 'notes']]],
+    ['vitaflow_reading_notes', '阅读笔记', 'bookTitle', [['章节', 'chapter'], ['摘要', 'summary'], ['感想', 'thoughts'], ['摘录', 'quotes'], ['行动', 'action']]],
   ];
   const maximumNotes = 200;
   let snapshot = null;
@@ -123,7 +119,7 @@
     }
     const hasRecords = snapshot.accounts.some(row => row.score !== null) || snapshot.todos.length || snapshot.notes.length;
     const age = snapshot.updatedAt ? Date.now() - Date.parse(snapshot.updatedAt) : null;
-    let text = hasRecords ? '公开只读 · 日程、精力和笔记由服务器提供。' : '公开只读 · 服务器尚无可展示的记录。';
+    let text = hasRecords ? '公开只读 · 日程、状态与笔记由服务器提供。' : '公开只读 · 服务器尚无可展示的记录。';
     if (snapshot.updatedAt) text += ' 更新于 ' + new Date(snapshot.updatedAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) + '。';
     else text += ' 服务器更新时间未提供。';
     if (age !== null && age > 24 * 60 * 60 * 1000) text += ' 快照已超过 24 小时，请核对更新状态。';

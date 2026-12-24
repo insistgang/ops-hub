@@ -1,4 +1,4 @@
-# VitaFlow 云同步
+# 日程与状态工作区云同步
 
 阿里云上的 Ops-Hub 地址为 `https://ops.insistgang.top/`；原阿里云地址 `https://finance.insistgang.top/ops-hub/` 和 GitHub Pages 地址仍可访问。阿里云网页通过独立发布目录部署，代码推送 GitHub 后不会自动更新该目录，需要另行发布。不同域名的浏览器存储各自独立，体重和首页重点等仅存在浏览器中的数据不会自动迁移。
 

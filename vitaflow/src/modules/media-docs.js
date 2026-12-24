@@ -6,34 +6,12 @@
                 contentInputId: 'writingContent',
                 listId: 'writingDocsList',
                 openFunctionName: 'openWritingDoc',
-                emptyText: '暂无文档，点击上方创建第一篇',
-                createTitleMessage: '请输入文档标题',
+                emptyText: '暂无工程或论文备忘，点击上方新建',
+                createTitleMessage: '请输入备忘标题',
                 saveTitleMessage: '请输入标题',
-                savedMessage: '✅ 文档已保存',
+                savedMessage: '备忘已保存',
                 showStatus: true,
                 showUpdatedDate: true
-            },
-            lazyy: {
-                storageKey: 'vitaflow_lazyy',
-                createInputId: 'lazyyTitleInput',
-                titleInputId: 'lazyyDocTitle',
-                contentInputId: 'lazyyContent',
-                listId: 'lazyyDocsList',
-                openFunctionName: 'openLazyyDoc',
-                emptyText: '暂无想法记录，开始记录吧',
-                createTitleMessage: '请输入想法标题',
-                savedMessage: '✅ 已保存'
-            },
-            ads: {
-                storageKey: 'vitaflow_ads',
-                createInputId: 'adsTitleInput',
-                titleInputId: 'adsDocTitle',
-                contentInputId: 'adsContent',
-                listId: 'adsDocsList',
-                openFunctionName: 'openAdsDoc',
-                emptyText: '暂无广告记录',
-                createTitleMessage: '请输入记录标题',
-                savedMessage: '✅ 已保存'
             },
             ideas: {
                 storageKey: 'vitaflow_ideas',
@@ -44,7 +22,9 @@
                 openFunctionName: 'openIdeasDoc',
                 emptyText: '暂无灵感记录',
                 createTitleMessage: '请输入灵感标题',
-                savedMessage: '✅ 已保存'
+                savedMessage: '灵感已保存',
+                showStatus: false,
+                showUpdatedDate: false
             }
         };
 
@@ -62,14 +42,24 @@
             localStorage.setItem(config.storageKey, JSON.stringify(docs));
         }
 
+        function formatMediaDocDate(value) {
+            if (value === null || value === undefined || value === '') return '';
+            const date = new Date(value);
+            return Number.isFinite(date.getTime()) ? date.toLocaleDateString() : '';
+        }
+
         function formatMediaDocMeta(doc, config) {
-            const created = new Date(doc.created).toLocaleDateString();
+            const created = formatMediaDocDate(doc.created || doc.updated);
             if (!config.showUpdatedDate) return created;
-            return '创建于 ' + created + ' | 更新于 ' + new Date(doc.updated).toLocaleDateString();
+            const updated = formatMediaDocDate(doc.updated || doc.created);
+            const parts = [];
+            if (created) parts.push('创建于 ' + created);
+            if (updated) parts.push('更新于 ' + updated);
+            return parts.join(' | ');
         }
 
         function renderMediaDocCard(doc, config) {
-            const status = config.showStatus ? `<span class="doc-status ${doc.content ? 'active' : 'pending'}">${doc.content ? '已写' : '草稿'}</span>` : '';
+            const status = config.showStatus ? `<span class="doc-status ${doc.content ? 'active' : 'pending'}">${doc.content ? '已记录' : '空草稿'}</span>` : '';
             return `
                 <div class="doc-card" onclick="${config.openFunctionName}(${inlineHandlerArg(doc.id)})">
                     <div class="doc-title">
@@ -100,8 +90,9 @@
             const config = getMediaDocModule(moduleName);
             const docs = readMediaDocs(config);
             const listEl = document.getElementById(config.listId);
+            if (!listEl) return;
             if (docs.length === 0) {
-                listEl.innerHTML = `<div style="text-align: center; color: #aa9a9a; padding: 30px;">${config.emptyText}</div>`;
+                listEl.innerHTML = `<div style="text-align: center; color: var(--muted); padding: 28px;">${config.emptyText}</div>`;
                 return;
             }
             listEl.innerHTML = docs.map(doc => renderMediaDocCard(doc, config)).join('');
@@ -125,7 +116,7 @@
             const title = document.getElementById(config.titleInputId).value.trim();
             const contentInput = document.getElementById(config.contentInputId);
             const content = contentInput.value;
-            const docId = parseInt(contentInput.dataset.docId);
+            const docId = parseInt(contentInput.dataset.docId, 10);
             if (config.saveTitleMessage && !title) { alert(config.saveTitleMessage); return; }
             const docs = readMediaDocs(config);
             const index = docs.findIndex(d => d.id === docId);
@@ -144,16 +135,7 @@
         function renderWritingDocs() { renderMediaDocs('writing'); }
         function openWritingDoc(id) { openMediaDoc('writing', id); }
         function saveWriting() { saveMediaDoc('writing'); }
-        function createLazyy() { createMediaDoc('lazyy'); }
-        function renderLazyyDocs() { renderMediaDocs('lazyy'); }
-        function openLazyyDoc(id) { openMediaDoc('lazyy', id); }
-        function saveLazyy() { saveMediaDoc('lazyy'); }
-        function createAds() { createMediaDoc('ads'); }
-        function renderAdsDocs() { renderMediaDocs('ads'); }
-        function openAdsDoc(id) { openMediaDoc('ads', id); }
-        function saveAds() { saveMediaDoc('ads'); }
         function createIdeas() { createMediaDoc('ideas'); }
         function renderIdeasDocs() { renderMediaDocs('ideas'); }
         function openIdeasDoc(id) { openMediaDoc('ideas', id); }
         function saveIdeas() { saveMediaDoc('ideas'); }
-

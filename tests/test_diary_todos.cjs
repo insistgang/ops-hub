@@ -57,7 +57,8 @@ test('renders only the matching date, keeps completed source state read-only, im
   const button = app.nodes['diary-todos-list'].children[0].children[2];
   button.click();
   assert.deepEqual(imports.map(item => [item.id, item.title, item.date]), [['id-1', '今日阅读', '2026-11-08']]);
-  assert.match(app.nodes['diary-todos-message'].textContent, /完成状态由 VitaFlow 单独记录/);
+  assert.match(app.nodes['diary-todos-message'].textContent, /已导入日程/);
+  assert.match(app.nodes['diary-todos-message'].textContent, /在日程清单单独勾选完成|在日程清单单独记录/);
   assert.equal(app.nodes['diary-todos-list'].children[0].children[2].textContent, '已导入');
   assert.equal(app.nodes['diary-todos-list'].children[1].children.length, 2, 'completed source items have no import button');
 });
@@ -69,12 +70,12 @@ test('text is rendered safely and duplicate results get explicit feedback', () =
   assert.equal(app.nodes['diary-todos-list'].children[0].children[0].textContent, maliciousTitle);
   assert.equal(app.nodes['diary-todos-list'].children[0].children[0].children.length, 0);
   app.nodes['diary-todos-list'].children[0].children[2].click();
-  assert.match(app.nodes['diary-todos-message'].textContent, /没有重复添加/);
+  assert.match(app.nodes['diary-todos-message'].textContent, /这条待办已存在于日程清单；没有重复添加/);
   app.events['ops:vitaflow-data']();
-  assert.match(app.nodes['diary-todos-message'].textContent, /没有重复添加/, 'VitaFlow refresh must not erase duplicate feedback');
+  assert.match(app.nodes['diary-todos-message'].textContent, /这条待办已存在于日程清单；没有重复添加/, '日程刷新不得清除重复提示');
 });
 
-test('imported state comes from current VitaFlow todos and clears after deletion', () => {
+test('imported state comes from current schedule todos and clears after deletion', () => {
   const id = 'diary-0123456789abcdef01234567';
   const todos = [{ id, text: '今天要做' }];
   const api = { isReady: () => true, getSummary: () => ({ todos }), importDiaryTodo: () => ({ added: false }) };
@@ -85,11 +86,11 @@ test('imported state comes from current VitaFlow todos and clears after deletion
   todos.length = 0;
   app.events['ops:vitaflow-data']();
   button = app.nodes['diary-todos-list'].children[0].children[2];
-  assert.equal(button.textContent, '导入 VitaFlow');
+  assert.equal(button.textContent, '导入日程');
   assert.equal(button.disabled, false);
 });
 
-test('successful import feedback survives immediate VitaFlow notifications and rerender', () => {
+test('successful import feedback survives immediate schedule notifications and rerender', () => {
   const todos = [];
   let app;
   const api = {
@@ -103,9 +104,9 @@ test('successful import feedback survives immediate VitaFlow notifications and r
   };
   app = setup({ snapshot: sample, api });
   app.nodes['diary-todos-list'].children[0].children[2].click();
-  assert.match(app.nodes['diary-todos-message'].textContent, /已导入 VitaFlow/);
+  assert.match(app.nodes['diary-todos-message'].textContent, /已导入日程/);
   app.events['ops:vitaflow-data']();
-  assert.match(app.nodes['diary-todos-message'].textContent, /已导入 VitaFlow/);
+  assert.match(app.nodes['diary-todos-message'].textContent, /已导入日程/);
 });
 
 test('stale date is not displayed as today and day changes recheck the snapshot', () => {
@@ -116,12 +117,14 @@ test('stale date is not displayed as today and day changes recheck the snapshot'
   assert.equal(app.nodes['diary-todos-list'].children.length, 0);
 });
 
-test('unavailable snapshot and not-ready VitaFlow give honest states', () => {
+test('unavailable snapshot and not-ready schedule workspace give honest states', () => {
   const empty = setup();
   assert.match(empty.nodes['diary-todos-message'].textContent, /没有可显示/);
   const loading = setup({ snapshot: sample, api: { isReady: () => false } });
   assert.equal(loading.nodes['diary-todos-list'].children[0].children[2].disabled, true);
   assert.match(loading.nodes['diary-todos-message'].textContent, /正在准备/);
+  loading.nodes['diary-todos-list'].children[0].children[2].click();
+  assert.match(loading.nodes['diary-todos-message'].textContent, /日程工作区尚未就绪/);
   loading.window.OpsVitaFlowNative = { isReady: () => true, importDiaryTodo: () => { throw new Error('nope'); } };
   loading.events['ops:vitaflow-ready']();
   loading.nodes['diary-todos-list'].children[0].children[2].click();
@@ -135,4 +138,11 @@ test('fetch refreshes a newer public snapshot without discarding a valid inline 
   resolveFetch({ ok: true, json: async () => sample });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(app.nodes['diary-todos-list'].children.length, 2);
+});
+
+test('diary todo UI strings and initial hint avoid legacy brand wording', () => {
+  const app = setup({ snapshot: sample, api: { isReady: () => true, getSummary: () => ({ todos: [] }), importDiaryTodo: () => ({ added: false }) } });
+  assert.match(app.nodes['diary-todos-message'].textContent, /在日程清单单独勾选完成/);
+  assert.equal(app.nodes['diary-todos-list'].children[0].children[2].textContent, '导入日程');
+  assert.ok(!script.includes('VitaFlow '), 'user-facing diary todo strings must not use English brand');
 });

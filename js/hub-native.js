@@ -224,7 +224,7 @@
       const trends = root.querySelector('#energyTrends');
       if (trends) foldContent(trends, 'hub-native-vita-trends', '精力趋势分析', '按日期回看');
       const emotions = root.querySelector('#emotionBoard')?.closest('.emotion-layout')?.parentNode;
-      if (emotions) foldContent(emotions, 'hub-native-vita-emotions', '情感标记与回顾');
+      if (emotions) foldContent(emotions, 'hub-native-vita-emotions', '情绪状态与波动记录');
       const goals = main.querySelector('.goal-section');
       if (goals) foldContent(goals, 'hub-native-vita-goals', '目标拆解');
       for (const [index, section] of Array.from(main.querySelectorAll(':scope > .media-section'))

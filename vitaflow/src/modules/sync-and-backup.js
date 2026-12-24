@@ -104,7 +104,7 @@
                 // 总台内挂 absolute，避免浮动层飘出原生工作区压到别的 Tab；
                 // 独立页仍用 fixed，保持原来的贴角提示。
                 const anchor = isNativeWorkspace() ? 'absolute' : 'fixed';
-                el.style.cssText = 'position:' + anchor + ';right:14px;bottom:14px;z-index:9999;max-width:280px;padding:9px 12px;border-radius:14px;font-size:12px;line-height:1.4;box-shadow:0 8px 24px rgba(40,20,50,.18);background:rgba(255,255,255,.95);border:1px solid rgba(180,140,190,.35);color:#5a3a66;';
+                el.style.cssText = 'position:' + anchor + ';right:14px;bottom:14px;z-index:9999;max-width:280px;padding:9px 12px;border-radius:14px;font-size:12px;line-height:1.4;box-shadow:0 8px 24px rgba(40,20,50,.18);background:rgba(255,255,255,.96);border:1px solid #dce2ea;color:#18202c;';
                 document.body.appendChild(el);
             }
             if (el) {
@@ -134,12 +134,12 @@
 	            const keepLocalButton = document.createElement('button');
 	            keepLocalButton.type = 'button';
 	            keepLocalButton.textContent = '保留本机';
-	            keepLocalButton.style.cssText = 'border:1px solid #8db8d8;background:#eaf6ff;color:#245c82;padding:5px 8px;border-radius:6px;cursor:pointer;';
+	            keepLocalButton.style.cssText = 'border:1px solid #8db8d8;background:#eaf6ff;color:#245c82;padding:5px 8px;border-radius:10px;cursor:pointer;';
 	            keepLocalButton.addEventListener('click', () => resolveLocalSyncConflict('local'));
 	            const useRemoteButton = document.createElement('button');
 	            useRemoteButton.type = 'button';
 	            useRemoteButton.textContent = '采用服务器';
-	            useRemoteButton.style.cssText = 'border:1px solid #b7c1c8;background:#fff;color:#46525a;padding:5px 8px;border-radius:6px;cursor:pointer;';
+	            useRemoteButton.style.cssText = 'border:1px solid #b7c1c8;background:#fff;color:#46525a;padding:5px 8px;border-radius:10px;cursor:pointer;';
 	            useRemoteButton.addEventListener('click', () => resolveLocalSyncConflict('remote'));
 	            actions.appendChild(keepLocalButton);
 	            actions.appendChild(useRemoteButton);
@@ -229,7 +229,7 @@
 	                try {
 	                    writeVitaFlowStorage(previousData);
 	                } catch (rollbackError) {
-	                    console.error('VitaFlow 数据回滚失败:', rollbackError);
+	                    console.error('日程与状态数据回滚失败:', rollbackError);
 	                    error.message += '；自动回滚也失败：' + rollbackError.message;
 	                }
 	                throw error;

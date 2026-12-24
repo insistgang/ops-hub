@@ -20,7 +20,7 @@
   ];
   const options = features.concat([
     ['plans', '我的安排', 'list-checks', '查看今日重点'],
-    ['vitaflow', '日程与精力', 'calendar-days', '打开日程'],
+    ['vitaflow', '日程与状态', 'calendar-days', '打开日程'],
     ['memory', '习惯与秩序', 'circle-check', '记录今日习惯'],
     ['weight', '体重管理', 'chart-no-axes-column', '记录与趋势'],
     ['career', '求职投递', 'briefcase-business', '跟进投递'],

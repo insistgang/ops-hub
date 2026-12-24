@@ -16,16 +16,21 @@ assert.ok(animation.includes('animation:vf-native-spin 1s'));
 const built = buildNative();
 assert.throws(() => buildNative({ hostHtml: '<div id="mainPage"></div>' }), /duplicate host ID/);
 assert.ok(built.js.includes('OpsVitaFlowNative'));
-assert.ok(built.js.includes('function openNovelOutlineEditor'));
+assert.ok(!built.js.includes('function openNovelOutlineEditor'));
+assert.ok(built.js.includes('function openReviewSection'));
+assert.ok(built.js.includes('function renderTasksDistribution'));
 assert.ok(built.js.includes('function renderIdeaVault'));
 assert.doesNotMatch(built.body, /<iframe\b|<script\b/i);
 assert.ok(!/^\s*window\.EMBEDDED_DATA\s*=/m.test(built.js), 'no snapshot assignment may be generated');
 assert.doesNotMatch(built.js, /\beval\s*\(|\bnew\s+Function\s*\(/);
 new vm.Script(built.js, { filename: 'native-workspace.js' });
 const names = JSON.parse(fs.readFileSync('src/native/ui-handlers.json', 'utf8'));
-assert.equal(names.length, 166);
-assert.equal(new Set(names).size, 166);
-for (const name of ['openWritingDoc', 'openLazyyDoc', 'openAdsDoc', 'openIdeasDoc', 'saveLearningNote']) assert.ok(names.includes(name));
+assert.equal(names.length, 73);
+assert.equal(new Set(names).size, 73);
+for (const name of ['openWritingDoc', 'openIdeasDoc', 'addSkillItem', 'startPomodoro', 'setHappiness']) assert.ok(names.includes(name), name);
+for (const name of ['openLazyyDoc', 'openAdsDoc', 'saveLearningNote', 'openFilmEditor', 'startBreathing', 'saveRitual', 'saveValues', 'saveSandwich', 'addFood', 'saveWaterIntake']) assert.ok(!names.includes(name), name);
+const bannedPattern = /维拓流|OMG摆烂|接广告赚钱|小小号|我学学学|小说大纲|电影鉴赏|三明治批评|点燃蜡烛|临终前最想|体力活动|体能账户|福建小城|#ffe2f0|#f0e0ff|#c4679c|#8b5e9e/i;
+for (const artifact of [built.js, built.css, built.body]) assert.doesNotMatch(artifact, bannedPattern);
 
 function fixture(initial = {}, host = {}, script = built.js, canvasContexts = false) {
   class Storage {
@@ -120,6 +125,9 @@ const originalTodos = JSON.stringify([{ id: 'original-id', text: 'synthetic task
 const live = fixture({ vitaflow_todos: originalTodos, vitaflow_accounts: JSON.stringify({ physical: { score: 0, history: [] }, emotional: { score: null, history: [] }, focus: { score: null, history: [] }, meaning: { score: null, history: [] } }), ops_focus_2026: 'untouched' });
 for (let i = 0; i < 8 && !live.api?.isReady(); i++) await Promise.resolve();
 assert.equal(live.api.isReady(), true);
+for (const method of ['isReady', 'activate', 'setTheme', 'getSummary', 'importDiaryTodo', 'addWorkspaceTask', 'toggleTodo', 'connect', 'useBrowser', 'refresh']) {
+  assert.equal(typeof live.api[method], 'function', `OpsVitaFlowNative.${method} must remain exposed`);
+}
 assert.equal(live.network.length, 0, 'browser mode must never probe a private API');
 assert.equal(live.bodyAppends(), 0, 'popups and diagnostics must remain in the native root');
 for (const name of names) assert.equal(typeof live.context[name], 'function', name);
@@ -140,7 +148,10 @@ for (const event of live.events.filter(event => event.type.startsWith('ops:vitaf
 const diary = fixture({ vitaflow_todos: originalTodos });
 for (let i = 0; i < 8 && !diary.api.isReady(); i++) await Promise.resolve();
 const item = { id: 'diary-0123456789abcdef01234567', title: '示例待办', date: day };
+const diaryDistEl = diary.elements.get('tasksDistributionList');
+diaryDistEl.innerHTML = '';
 assert.equal(diary.api.importDiaryTodo(item).added, true);
+assert.ok(diaryDistEl.innerHTML.includes('共 1 项'), 'importDiaryTodo via appendTask must refresh the task distribution summary');
 let diaryRows = JSON.parse(diary.context.localStorage.getItem('vitaflow_todos'));
 assert.equal(diaryRows.length, 2);
 assert.equal(diaryRows[1].text, item.title);

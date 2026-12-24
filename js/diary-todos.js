@@ -1,4 +1,4 @@
-/* Public, read-only diary projection with an explicit import action into VitaFlow. */
+/* Public, read-only diary projection with an explicit import action into the schedule workspace. */
 (() => {
   'use strict';
 
@@ -57,9 +57,9 @@
     const api = window.OpsVitaFlowNative;
     const canImport = !!api?.isReady?.() && typeof api.importDiaryTodo === 'function';
     const previouslyImported = importedItems(api, today);
-    if (!feedback) message.textContent = canImport
-      ? '来自日记的只读待办。导入后在 VitaFlow 单独勾选完成。'
-      : '日记待办可查看；VitaFlow 正在准备导入功能。';
+    message.textContent = feedback || (canImport
+      ? '来自日记的只读待办。导入后在日程清单单独勾选完成。'
+      : '日记待办可查看；日程工作区正在准备导入功能。');
 
     for (const item of snapshot.items) {
       const row = document.createElement('li');
@@ -71,14 +71,14 @@
 
       if (!item.completed) {
         const isImported = previouslyImported.has(item.id);
-        const button = textElement('button', 'diary-todo-import', isImported ? '已导入' : '导入 VitaFlow');
+        const button = textElement('button', 'diary-todo-import', isImported ? '已导入' : '导入日程');
         button.type = 'button';
         button.disabled = isImported || !canImport;
-        button.setAttribute('aria-label', (isImported ? '已导入：' : '导入 VitaFlow：') + item.title);
+        button.setAttribute('aria-label', (isImported ? '已导入：' : '导入日程：') + item.title);
         button.addEventListener('click', () => {
           const currentApi = window.OpsVitaFlowNative;
           if (!currentApi?.isReady?.() || typeof currentApi.importDiaryTodo !== 'function') {
-            feedback = 'VitaFlow 尚未就绪，请稍后重试。';
+            feedback = '日程工作区尚未就绪，请稍后重试。';
             render({ clearFeedback: false });
             return;
           }
@@ -100,12 +100,12 @@
 
           function handleResult(result) {
             if (result?.added === true) {
-              feedback = '已导入 VitaFlow；完成状态由 VitaFlow 单独记录。';
+              feedback = '已导入日程；完成状态在日程清单单独记录。';
               message.textContent = feedback;
               render();
             } else {
               button.disabled = false;
-              feedback = '这条待办已存在于 VitaFlow；没有重复添加。';
+              feedback = '这条待办已存在于日程清单；没有重复添加。';
               message.textContent = feedback;
             }
           }

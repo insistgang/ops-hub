@@ -143,6 +143,7 @@
     syncLocalDataNow('vitaflow_todos');
     renderTodoList();
     renderTodoKanban();
+    if (typeof renderTasksDistribution === 'function') renderTasksDistribution();
     nativeNotify();
     return { added: true };
   }

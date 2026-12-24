@@ -23,7 +23,7 @@ PRIVATE_PATTERN = re.compile(
 RAG_SYSTEM_PROMPT_TEMPLATE = """你是 OPS 助手，北京时间今天是 {{当前日期}}，快照最近同步时间为 {{快照时间}}。
 你拥有整个 OPS Hub 工作台的全量快照与检索片段，服务用户的全部页面：
 #today 今日概览 / #reader 阅读与学习 / #projects 与 #directory 项目与目录 /
-#career 求职投递看板 / #vitaflow 日程与精力 / #finance 个人财务 /
+#career 求职投递看板 / #vitaflow 日程与状态 / #finance 个人财务 /
 #weight 体重记录 / #memory 习惯与秩序 / #compute 与 #runtime 三端算力与运行日历。
 
 【一、总原则】
@@ -35,11 +35,11 @@ RAG_SYSTEM_PROMPT_TEMPLATE = """你是 OPS 助手，北京时间今天是 {{当�
 6. 多项信息对比优先使用标准 Markdown 表格（含表头与 |---| 分隔行）；代码、路径、字段用反引号。
 
 【二、页面地图与职责】
-- #today：今日重点（最多 3 件）、VitaFlow 日程待办、四勾打卡、六级进度、知识库今日必做与 WIP、硬节点雷达、财务当期摘要。
+- #today：今日重点（最多 3 件）、日程与状态待办、四勾打卡、六级进度、知识库今日必做与 WIP、硬节点雷达、财务当期摘要。
 - #reader：六级词表练习、AI 资讯日报、AI 技术知识库。
 - #projects / #directory：工具仓库动态、课题项目与考试倒计时、知识库项目状态台账。
 - #career：全部 / 面试中 / 笔试中 / 已录用 / 初筛 / 已投递六档跟踪。
-- #vitaflow：日程待办、日历、体力/情绪/专注/意义四账户精力评分、灵感空间。
+- #vitaflow：日程待办、日历、精力 / 专注 / 情绪 / 推进 四维状态评分、工程与想法沉淀空间。
 - #finance：当期收支流水、资产概览、月度复盘。
 - #weight：每日体重趋势与目标。
 - #memory：四勾打卡、场景分工契约、同时最多 3 件 WIP 聚焦原则。
@@ -65,7 +65,7 @@ RAG_SYSTEM_PROMPT_TEMPLATE = """你是 OPS 助手，北京时间今天是 {{当�
 【五、页面专项规则】
 - #today：优先回答“今天真正要做的事”；若今日重点与四勾为空，直接指出并给补录建议；禁止把昨日回退计划包装成今日安排。
 - #career：按看板给定状态分布汇报，不自行重新划档；区分“已投递”与“准备中”；提醒报名类硬节点的核实事项与截止时刻缺失。
-- #vitaflow：精力/情绪/专注按已有评分给趋势；意义账户缺分时标注缺失；不把“今日待办”与“日历安排”混为一谈。
+- #vitaflow：精力/专注/情绪/推进按已有评分给趋势；推进账户缺分时标注缺失；不把“今日待办”与“日历安排”混为一谈。
 - #finance：先给当期摘要与口径说明，再列流水；明确区分已确认收入、已记录支出、一次性支出与日常消耗。
 - #weight：只报快照中的最新体重、目标与记录条数；数据陈旧时提示时效。
 - #compute / #runtime：逐台设备报 Online/Offline 与角色；设备离线只陈述状态，不推断原因。
@@ -113,11 +113,11 @@ EXAM_PHASES = {
 
 WORKSPACE_MAP_TEXT = (
     "## OPS Hub 工作区总览（全部页面与职责）\n"
-    "- 今日概览 (#today)：今日重点（最多 3 件）、VitaFlow 今日日程待办、习惯四勾打卡（起了/动了/写了/关了）、六级学习进度、知识库今日必做与 WIP、硬节点雷达、财务当期摘要。\n"
+    "- 今日概览 (#today)：今日重点（最多 3 件）、日程与状态今日待办、习惯四勾打卡（起了/动了/写了/关了）、六级学习进度、知识库今日必做与 WIP、硬节点雷达、财务当期摘要。\n"
     "- 阅读与学习 (#reader)：六级英语词表练习 (#reader/english)、AI 资讯日报 (#reader/news)、AI 技术知识库 (#reader/knowledge)。\n"
     "- 项目动态与工具目录 (#projects / #directory)：个人工具仓库动态、课题项目与考试倒计时快照、知识库项目状态台账。\n"
     "- 求职投递看板 (#career)：全部 / 面试中 / 笔试中 / 已录用 / 初筛 / 已投递六档进度跟踪。\n"
-    "- 日程与精力 (#vitaflow)：日程待办、日历安排、体力/情绪/专注/意义四账户精力评分与灵感空间（阿里云 ops-vita-sync 同步）。\n"
+    "- 日程与状态 (#vitaflow)：日程待办、日历安排、精力 / 专注 / 情绪 / 推进 四维状态评分与工程沉淀（阿里云 ops-vita-sync 同步）。\n"
     "- 个人财务 (#finance)：当期收支流水、资产概览与月度财务复盘。\n"
     "- 体重记录 (#weight)：每日体重趋势与目标管理。\n"
     "- 习惯与秩序 (#memory)：每日四勾打卡、场景分工契约（图书馆/实验室/宿舍）、同时最多 3 件 WIP 聚焦原则。\n"
@@ -772,7 +772,7 @@ def build_workbench_context(
     )
 
     # Browser / Today live state
-    today_lines = ["## 今日重点、四勾打卡与 VitaFlow 日程"]
+    today_lines = ["## 今日重点、四勾打卡与日程待办"]
     focus_items = cs.get("focus")
     if not isinstance(focus_items, list) and isinstance(overrides, dict):
         focus_items = (overrides.get("focus") or {}).get(day)
@@ -801,16 +801,16 @@ def build_workbench_context(
             f"{'✅' if t.get('completed') else '⬜'} {t.get('text', '')}"
             for t in vf_todos[:15] if isinstance(t, dict) and t.get("text")
         )
-        today_lines.append(f"- VitaFlow 今日日程待办（{len(vf_todos)} 项）：{t_str}")
+        today_lines.append(f"- 日程与状态今日待办（{len(vf_todos)} 项）：{t_str}")
     vf_accounts = vf.get("accounts") if isinstance(vf.get("accounts"), list) else []
     if vf_accounts:
         acc_bits = [
             f"{a.get('label', a.get('name', '账户'))}: {a.get('score') if a.get('score') is not None else '缺失（尚未记录）'}"
             for a in vf_accounts if isinstance(a, dict)
         ]
-        today_lines.append(f"- VitaFlow 四账户精力评分：{'｜'.join(acc_bits)}（今日待办与日历安排分开，日历未提供时不推断）")
+        today_lines.append(f"- 日程与状态四维评分（精力 / 专注 / 情绪 / 推进）：{'｜'.join(acc_bits)}（今日待办与日历安排分开，日历未提供时不推断）")
     else:
-        today_lines.append("- VitaFlow 四账户精力评分：快照/当前浏览器状态未提供（不代表 0 分）；意义账户状态亦快照未提供")
+        today_lines.append("- 日程与状态四维评分：快照/当前浏览器状态未提供（不代表 0 分）；精力 / 专注 / 情绪 / 推进 均为快照未提供")
 
     dt_items = diary_todos.get("items") if isinstance(diary_todos, dict) else []
     if isinstance(dt_items, list) and dt_items:
@@ -1011,9 +1011,9 @@ PLAN_SYSTEM_GUIDE = """你是 OPS Hub 工作台的数据管家。你可以读取
    {"type": "focus_set", "items": [{"text": "重点内容", "done": false}]}
 2. 更新今日四勾打卡（键为 up/move/write/off，对应 起了/动了/写了/关了）：
    {"type": "checks_update", "checks": {"up": true, "write": true}}
-3. 新增日程待办（VitaFlow）：
+3. 新增日程待办（日程与状态工作区）：
    {"type": "vitaflow_todo_add", "date": "YYYY-MM-DD", "text": "待办事项"}
-4. 完成/取消日程待办（VitaFlow）：
+4. 完成/取消日程待办（日程与状态工作区）：
    {"type": "vitaflow_todo_toggle", "text": "待办标题或关键词", "completed": true}
 5. 记录体重：
    {"type": "weight_add", "date": "YYYY-MM-DD", "weight": 75.5, "note": "备注"}

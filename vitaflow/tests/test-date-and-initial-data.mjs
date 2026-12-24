@@ -191,8 +191,7 @@ const calendarChildren = [];
 const calendarContext = vm.createContext({
   Date: FixedDate,
   currentYear: 2026, currentMonth: 6, selectedDate: '2026-07-01',
-  happyEmojis: { 5: '😐', 7: '😊', 9: '😄' },
-  localStorage: new FakeStorage({ vitaflow_happiness: JSON.stringify({ '2026-07-01': 6, '2026-07-02': 8 }) }),
+  localStorage: new FakeStorage({ vitaflow_happiness: JSON.stringify({ '2026-07-01': 0, '2026-07-02': 8, '2026-07-03': null }) }),
   document: {
     createElement: () => ({ style: {}, innerHTML: '' }),
     getElementById: id => id === 'calendar'
@@ -204,9 +203,14 @@ vm.runInContext(fs.readFileSync('src/modules/date-utils.js', 'utf8'), calendarCo
 vm.runInContext(fs.readFileSync('src/modules/calendar-todos.js', 'utf8'), calendarContext);
 vm.runInContext('renderCalendar()', calendarContext);
 assert.ok(calendarChildren.every(child => !String(child.innerHTML).includes('undefined')),
-  'intermediate happiness scores must not render undefined on the calendar');
-assert.ok(calendarChildren.some(child => String(child.innerHTML).includes('😐')),
-  'intermediate happiness scores should use the same neutral fallback as the emotion board');
+  'calendar markers must never render undefined');
+const dotted = calendarChildren.filter(child => String(child.innerHTML).includes('cal-status-dot'));
+assert.equal(dotted.length, 2, 'only non-null recorded status days render a status dot');
+assert.ok(calendarChildren.some(child => String(child.innerHTML).includes('title="状态分: 0"')),
+  'a recorded zero status must render a status dot instead of being skipped as falsy');
+assert.ok(calendarChildren.some(child => String(child.innerHTML).includes('title="状态分: 8"')));
+assert.ok(calendarChildren.every(child => !/😀|😐|😊|😄|😣|😕|🤩/.test(String(child.innerHTML))),
+  'calendar cells must use status dots rather than emojis');
 
 const appSource = fs.readFileSync('src/app.js', 'utf8');
 const rangeStart = appSource.indexOf('        function renderAllTrendCharts()');

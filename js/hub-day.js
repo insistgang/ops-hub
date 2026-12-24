@@ -203,7 +203,7 @@
                 finance: '核对财务流水',
                 news: '阅读 AI 资讯',
                 knowledge: '查看技术知识库',
-                vitaflow: '日程与精力',
+                vitaflow: '日程与状态',
               }[kind];
         bar.innerHTML =
           btn('home', icon('arrow-left') + '回到今天') +

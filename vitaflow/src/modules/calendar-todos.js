@@ -1,12 +1,14 @@
         function renderCalendar() {
             const calendarEl = document.getElementById('calendar');
+            if (!calendarEl) return;
             calendarEl.innerHTML = '';
 
             const firstDay = new Date(currentYear, currentMonth, 1).getDay();
             const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
             const happiness = JSON.parse(localStorage.getItem('vitaflow_happiness') || '{}');
 
-            document.getElementById('currentMonth').textContent = currentYear + '年' + (currentMonth + 1) + '月';
+            const monthLabel = document.getElementById('currentMonth');
+            if (monthLabel) monthLabel.textContent = currentYear + '年' + (currentMonth + 1) + '月';
 
             for (let i = 0; i < firstDay; i++) {
                 const empty = document.createElement('div');
@@ -19,9 +21,10 @@
                 const dateStr = formatLocalDate(new Date(currentYear, currentMonth, day));
                 const dayEl = document.createElement('div');
                 dayEl.className = 'cal-day' + (dateStr === selectedDate ? ' selected' : '');
-                dayEl.innerHTML = day;
-                if (happiness[dateStr]) {
-                    dayEl.innerHTML += '<div class="happy-marker">' + (happyEmojis[happiness[dateStr]] || '😐') + '</div>';
+                dayEl.innerHTML = String(day);
+                if (Object.prototype.hasOwnProperty.call(happiness, dateStr) && happiness[dateStr] !== null) {
+                    const safeValue = String(happiness[dateStr]).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+                    dayEl.innerHTML += '<div class="cal-status-dot" title="状态分: ' + safeValue + '"></div>';
                 }
                 dayEl.onclick = () => selectDate(dateStr, day);
                 calendarEl.appendChild(dayEl);
@@ -37,7 +40,6 @@
                 currentMonth = 11;
                 currentYear--;
             }
-            // 限制在2026-2030年
             if (currentYear > 2030) { currentYear = 2030; currentMonth = 11; }
             if (currentYear < 2026) { currentYear = 2026; currentMonth = 0; }
             renderCalendar();
@@ -49,13 +51,25 @@
             renderTodoList();
         }
 
+        function getTodoAccountLabel(account) {
+            return (account && typeof accountNames === 'object' && accountNames[account]) ? accountNames[account] : '未分类';
+        }
+
+        function formatTodoStatusBadge(todo) {
+            if (todo.happy === null || todo.happy === undefined || (typeof todo.happy === 'string' && todo.happy.trim() === '')) return '';
+            const value = Number(todo.happy);
+            if (!Number.isFinite(value)) return '';
+            return '<span class="todo-happy">状态 ' + value + '</span>';
+        }
+
         function renderTodoList() {
             const todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
-            const filtered = todos.filter(t => t.date === selectedDate);
+            const filtered = (Array.isArray(todos) ? todos : []).filter(t => t && t.date === selectedDate);
             const todoListEl = document.getElementById('todoList');
+            if (!todoListEl) return;
 
             if (filtered.length === 0) {
-                todoListEl.innerHTML = '<div style="text-align: center; color: #aa9a9a; padding: 30px;">今日暂无待办，点击添加</div>';
+                todoListEl.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 28px;">当日暂无待办，可在上方添加</div>';
                 return;
             }
 
@@ -65,10 +79,10 @@
                         <input type="checkbox" class="todo-check" ${todo.completed ? 'checked' : ''} onchange="toggleTodo(${inlineHandlerArg(todo.id)})">
                         <span class="todo-text ${todo.completed ? 'completed' : ''}">${escapeHtml(todo.text)}</span>
                     </div>
-                    <div>
-                        <span class="todo-account">${escapeHtml(accountNames[todo.account])}</span>
-                        <span class="todo-happy">${escapeHtml(happyEmojis[todo.happy])}</span>
-                        <button class="delete-btn" onclick="deleteTodo(${inlineHandlerArg(todo.id)})"><i class="fas fa-times"></i></button>
+                    <div style="display: flex; align-items: center; flex-shrink: 0;">
+                        <span class="todo-account">${escapeHtml(getTodoAccountLabel(todo.account))}</span>
+                        ${formatTodoStatusBadge(todo)}
+                        <button class="delete-btn" onclick="deleteTodo(${inlineHandlerArg(todo.id)})" title="删除"><i class="fas fa-times"></i></button>
                     </div>
                 </div>
             `).join('');
@@ -83,103 +97,93 @@
 
         function addTodo() {
             const input = document.getElementById('todoInput');
+            if (!input) return;
             const text = input.value.trim();
-            const happy = parseInt(document.getElementById('happySelect').value);
             if (!text) return;
+            const happyEl = document.getElementById('happySelect');
+            const parsedHappy = happyEl ? parseInt(happyEl.value, 10) : null;
+            const happy = Number.isFinite(parsedHappy) ? parsedHappy : null;
 
             const todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
-            todos.push({ id: Date.now(), text, account: selectedAddAccount, happy, date: selectedDate, completed: false });
-            localStorage.setItem('vitaflow_todos', JSON.stringify(todos));
+            const list = Array.isArray(todos) ? todos : [];
+            list.push({ id: Date.now(), text, account: selectedAddAccount, happy, date: selectedDate, completed: false });
+            localStorage.setItem('vitaflow_todos', JSON.stringify(list));
             input.value = '';
             renderTodoList();
             renderTodoKanban();
+            if (typeof renderTasksDistribution === 'function') renderTasksDistribution();
             syncLocalDataNow('vitaflow_todos');
         }
 
         function toggleTodo(id) {
             const todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
-            const todo = todos.find(t => t.id === id);
+            const list = Array.isArray(todos) ? todos : [];
+            const todo = list.find(t => t && t.id === id);
             if (todo) {
                 todo.completed = !todo.completed;
-                if (todo.completed) {
-                    const completed = parseInt(localStorage.getItem('vitaflow_completed') || '0') + 1;
-                    localStorage.setItem('vitaflow_completed', completed);
-                    document.getElementById('completedTasks').textContent = completed;
-                } else {
-                    const completed = Math.max(0, parseInt(localStorage.getItem('vitaflow_completed') || '0') - 1);
-                    localStorage.setItem('vitaflow_completed', completed);
-                    document.getElementById('completedTasks').textContent = completed;
-                }
-                localStorage.setItem('vitaflow_todos', JSON.stringify(todos));
+                const currentCompleted = parseInt(localStorage.getItem('vitaflow_completed') || '0', 10) || 0;
+                const completed = todo.completed ? currentCompleted + 1 : Math.max(0, currentCompleted - 1);
+                localStorage.setItem('vitaflow_completed', completed);
+                const completedEl = document.getElementById('completedTasks');
+                if (completedEl) completedEl.textContent = completed;
+                localStorage.setItem('vitaflow_todos', JSON.stringify(list));
                 renderTodoList();
                 renderTodoKanban();
+                if (typeof renderTasksDistribution === 'function') renderTasksDistribution();
                 syncLocalDataNow('vitaflow_todos');
             }
         }
 
         function deleteTodo(id) {
             let todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
-            todos = todos.filter(t => t.id !== id);
+            todos = (Array.isArray(todos) ? todos : []).filter(t => t && t.id !== id);
             localStorage.setItem('vitaflow_todos', JSON.stringify(todos));
             renderTodoList();
             renderTodoKanban();
+            if (typeof renderTasksDistribution === 'function') renderTasksDistribution();
             syncLocalDataNow('vitaflow_todos');
         }
 
         function renderTodoKanban() {
             const todos = JSON.parse(localStorage.getItem('vitaflow_todos') || '[]');
-            const pending = todos.filter(t => !t.completed);
-            const completed = todos.filter(t => t.completed);
+            const list = Array.isArray(todos) ? todos : [];
+            const pending = list.filter(t => t && !t.completed);
+            const completed = list.filter(t => t && t.completed);
 
             const pendingEl = document.getElementById('todoKanbanPending');
             const completedEl = document.getElementById('todoKanbanCompleted');
+            const pendingCount = document.getElementById('todoPendingCount');
+            const completedCount = document.getElementById('todoCompletedCount');
+            if (pendingCount) pendingCount.textContent = pending.length;
+            if (completedCount) completedCount.textContent = completed.length;
 
-            document.getElementById('todoPendingCount').textContent = pending.length;
-            document.getElementById('todoCompletedCount').textContent = completed.length;
-
-            if (pending.length === 0) {
-                pendingEl.innerHTML = '<div style="text-align: center; color: #aa9a9a; padding: 30px;">暂无未完成任务</div>';
-            } else {
-                pendingEl.innerHTML = pending.map(todo => `
-                    <div style="background: #fffbfe; border-radius: 16px; padding: 14px; margin-bottom: 10px; border: 1px solid #fbe0f0; display: flex; justify-content: space-between; align-items: center;">
-                        <div style="flex: 1;">
-                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
-                                <input type="checkbox" onchange="toggleTodo(${inlineHandlerArg(todo.id)})" style="width: 18px; height: 18px; accent-color: #c4679c;">
-                                <span style="color: #4a3a4a; font-size: 0.95rem;">${escapeHtml(todo.text)}</span>
-                            </div>
-                            <div style="display: flex; gap: 8px; font-size: 0.8rem;">
-                                <span style="background: linear-gradient(135deg, #ffe0f0, #f0e0ff); border-radius: 16px; padding: 3px 10px; color: #8b5e9e;">${escapeHtml(accountNames[todo.account])}</span>
-                                <span>${escapeHtml(happyEmojis[todo.happy])}</span>
-                                <span style="color: #aa9a9a;">${escapeHtml(todo.date)}</span>
-                            </div>
+            const renderCard = (todo, isDone) => `
+                <div style="background: var(--surface); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                            <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleTodo(${inlineHandlerArg(todo.id)})" style="width: 16px; height: 16px; accent-color: var(--accent);">
+                            <span style="color: var(--text); font-size: 0.92rem; ${isDone ? 'text-decoration: line-through; color: var(--muted);' : ''} overflow-wrap: anywhere;">${escapeHtml(todo.text)}</span>
                         </div>
-                        <button onclick="deleteTodo(${inlineHandlerArg(todo.id)})" style="background: none; border: none; color: #c4679c; cursor: pointer; padding: 6px; margin-left: 10px;" title="删除">
-                            <i class="fas fa-trash-alt"></i>
-                        </button>
+                        <div style="display: flex; gap: 8px; align-items: center; font-size: 0.78rem; color: var(--muted); flex-wrap: wrap;">
+                            <span class="todo-account" style="margin-right: 0;">${escapeHtml(getTodoAccountLabel(todo.account))}</span>
+                            ${formatTodoStatusBadge(todo)}
+                            <span>${escapeHtml(todo.date || '')}</span>
+                        </div>
                     </div>
-                `).join('');
+                    <button class="delete-btn" onclick="deleteTodo(${inlineHandlerArg(todo.id)})" title="删除" style="padding: 4px;">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+            `;
+
+            if (pendingEl) {
+                pendingEl.innerHTML = pending.length === 0
+                    ? '<div style="text-align: center; color: var(--muted); padding: 24px;">暂无未完成待办</div>'
+                    : pending.map(todo => renderCard(todo, false)).join('');
             }
-
-            if (completed.length === 0) {
-                completedEl.innerHTML = '<div style="text-align: center; color: #aa9a9a; padding: 30px;">暂无已完成任务</div>';
-            } else {
-                completedEl.innerHTML = completed.map(todo => `
-                    <div style="background: #f0fff4; border-radius: 16px; padding: 14px; margin-bottom: 10px; border: 1px solid #d4f5e8; display: flex; justify-content: space-between; align-items: center; opacity: 0.8;">
-                        <div style="flex: 1;">
-                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
-                                <input type="checkbox" checked onchange="toggleTodo(${inlineHandlerArg(todo.id)})" style="width: 18px; height: 18px; accent-color: #22c55e;">
-                                <span style="color: #6a8a7a; font-size: 0.95rem; text-decoration: line-through;">${escapeHtml(todo.text)}</span>
-                            </div>
-                            <div style="display: flex; gap: 8px; font-size: 0.8rem;">
-                                <span style="background: rgba(74, 222, 128, 0.2); border-radius: 16px; padding: 3px 10px; color: #22c55e;">${escapeHtml(accountNames[todo.account])}</span>
-                                <span>${escapeHtml(happyEmojis[todo.happy])}</span>
-                                <span style="color: #aa9a9a;">${escapeHtml(todo.date)}</span>
-                            </div>
-                        </div>
-                        <button onclick="deleteTodo(${inlineHandlerArg(todo.id)})" style="background: none; border: none; color: #6a8a7a; cursor: pointer; padding: 6px; margin-left: 10px;" title="删除">
-                            <i class="fas fa-trash-alt"></i>
-                        </button>
-                    </div>
-                `).join('');
+            if (completedEl) {
+                completedEl.innerHTML = completed.length === 0
+                    ? '<div style="text-align: center; color: var(--muted); padding: 24px;">暂无已完成待办</div>'
+                    : completed.map(todo => renderCard(todo, true)).join('');
             }
         }
