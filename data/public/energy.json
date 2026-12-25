@@ -1,6 +1,6 @@
 {
   "available": true,
-  "generated_at": "2026-12-25T09:00:18+08:00",
+  "generated_at": "2026-12-25T21:00:17+08:00",
   "latest": {
     "date": "2026-12-24"
   },
@@ -153,5 +153,7 @@
       "extra": {}
     }
   ],
-  "unscored_dates": []
+  "unscored_dates": [
+    "2026-12-25"
+  ]
 }
