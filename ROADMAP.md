@@ -2,6 +2,8 @@
 
 ## 近期里程碑
 
+- 2026-12-26 10:10，新增行动工作台只读投影：`scripts/workbench_source.py`（规则移植自 guihua v2.2 的 `parsers.js`、`daily-context-core.js`、`decision-engine.js`）只读 `日记.md`、`微信.md`、`01-Daily/` 与项目状态文件，产出 25 分钟行动建议、项目真实状态、今日时间线与微信摘要；`knowledge_source.collect()` 将其写入 `workbench` 字段，`js/workbench-today.js` 在今日页渲染「下一步与项目状态」卡片（`index.html` 新增 `#workbench-card` 与脚本）。项目状态文件经本机私有映射 `data/private/workbench_paths.json` 指向论文总库 `/Users/insistgang/Documents/论文/01-大论文-违建识别/项目状态.md`。公开边界：`sanitize_public.build_public_knowledge` 白名单不变，`tests/test_workbench_source.py` 断言 `workbench` 不进入公开产物。新增 13 项 Python 回归与 2 项渲染器测试。
+
 - 2026-12-23 10:03，修复首页启动前闪现旧版外壳与静态占位：脚本就绪前只显示中性启动画面，版本徽标更新为 v3.4，关键脚本缺失时显示刷新提示。`knowledge_source.py` 支持 `YYYY-MM-DD-HHMM.md` 今日计划文件，公开脱敏别名补登 12 月新增姓名。阿里云 OPS 站点新增 `Cache-Control: no-cache, must-revalidate`。OPS 提交 `03ff945` 已推送并发布，线上核验 60/60，当日计划识别为 `2026-12-23-0955.md`；财务看板 `0094215` 已部署至 12-22（90 笔、4,316.51 元），OPS 财务工作区实测可读取。
 
 - 2026-12-15 11:53，工具目录与首页快捷入口选项新增「模型探测」，链接到独立 Model Probe 服务。OPS 提交 `a2d67d1` 已推送并发布到阿里云，线上三个入口资源版本与内容均已核对；Model Probe 页面、静态资源和健康接口返回正常。OPS 253 项 Node 测试及原生构建一致性检查通过。真实供应商 Key 与浏览器交互验证范围见 Model Probe 项目记录。

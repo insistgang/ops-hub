@@ -193,3 +193,48 @@ test('日记卡放入四账户区域，原生工作区延迟就绪时也能重�
   assert.equal(placed[0], 'afterend');
   assert.equal(placed[1], store['knowledge-energy']);
 });
+
+const WORKBENCH_IDS = [
+  'workbench-card', 'workbench-date', 'workbench-action', 'workbench-source', 'workbench-alternatives',
+  'workbench-project', 'workbench-project-title', 'workbench-project-milestone', 'workbench-project-blockers',
+  'workbench-project-next', 'workbench-timeline-wrap', 'workbench-timeline',
+  'workbench-wechat-wrap', 'workbench-wechat-meta', 'workbench-wechat-list', 'workbench-warning',
+];
+
+test('行动工作台渲染下一步、项目状态、时间线与微信摘要并转义外部文本', () => {
+  const payload = {
+    available: true,
+    workbench: {
+      date: '2026-12-26',
+      next_action: {
+        action: '只推进第三章 <img src=x onerror=alert(1)>',
+        source_label: '今日计划',
+        source_path: '01-Daily/今日计划/2026-12-26-0900.md',
+        alternatives: [{ source_label: 'TODO 唯一 WIP', action: '把规则移植进 OPS' }],
+      },
+      project_status: {
+        state: 'ready', title: '大论文', phase: 'IMPLEMENT', modified: '2026-11-27',
+        milestone: 'M4 自采数据与类别验收', blockers: ['剩余段待查项（待处理）'], next_action: '完成第三章',
+      },
+      timeline: { entries: [{ time: '09:10', text: '整理补充验证记录' }] },
+      wechat: { is_current: true, covered_through: '2026-12-26 00:10:00', daily_facts: ['微信事实'], current_actions: [] },
+      warnings: ['微信摘要：测试提示'],
+    },
+  };
+  const store = run('workbench-today.js', { __OPS_KNOWLEDGE__: payload }, WORKBENCH_IDS);
+
+  assert.equal(store['workbench-card'].hidden, false);
+  assert.match(store['workbench-action'].textContent, /只推进第三章/);
+  assert.match(store['workbench-source'].textContent, /今日计划/);
+  assert.equal(store['workbench-alternatives'].children.length, 1);
+  assert.equal(store['workbench-project'].hidden, false);
+  assert.match(store['workbench-project-milestone'].textContent, /M4/);
+  assert.equal(store['workbench-timeline'].children.length, 1);
+  assert.match(store['workbench-wechat-meta'].textContent, /2026-12-26 00:10:00/);
+  assert.match(store['workbench-warning'].textContent, /测试提示/);
+});
+
+test('行动工作台缺少工作台投影时整卡隐藏', () => {
+  const store = run('workbench-today.js', { __OPS_KNOWLEDGE__: { available: true } }, WORKBENCH_IDS);
+  assert.equal(store['workbench-card'].hidden, true);
+});

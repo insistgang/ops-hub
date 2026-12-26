@@ -374,6 +374,31 @@
           <ol id="knowledge-items" class="knowledge-items"></ol>
           <p id="knowledge-empty" class="today-empty" hidden></p>
         </section>
+        <section class="today-card" id="workbench-card" aria-labelledby="workbench-title" hidden>
+          <div class="today-card-heading"><div><p class="today-kicker">ACTION WORKBENCH</p><h3 id="workbench-title">下一步与项目状态</h3></div><span id="workbench-date" class="today-chip">—</span></div>
+          <p class="today-muted">只读自个人知识库的日记、微信摘要与项目状态，不改写任何文件。</p>
+          <p class="today-kicker">25 MIN NEXT</p>
+          <p id="workbench-action" class="knowledge-direction"></p>
+          <p id="workbench-source" class="today-muted"></p>
+          <ul id="workbench-alternatives" class="knowledge-items" hidden></ul>
+          <div id="workbench-project" hidden>
+            <p class="today-kicker">PROJECT REALITY</p>
+            <p id="workbench-project-title" class="today-muted"></p>
+            <p id="workbench-project-milestone"></p>
+            <ul id="workbench-project-blockers" class="knowledge-items"></ul>
+            <p id="workbench-project-next" class="today-muted"></p>
+          </div>
+          <div id="workbench-timeline-wrap" hidden>
+            <p class="today-kicker">TODAY TIMELINE</p>
+            <ul id="workbench-timeline" class="knowledge-items"></ul>
+          </div>
+          <div id="workbench-wechat-wrap" hidden>
+            <p class="today-kicker">WECHAT DIGEST</p>
+            <p id="workbench-wechat-meta" class="today-muted"></p>
+            <ul id="workbench-wechat-list" class="knowledge-items"></ul>
+          </div>
+          <p id="workbench-warning" class="today-feedback" role="status" aria-live="polite" hidden></p>
+        </section>
         </div>
         <div class="today-side">
       <section class="today-card today-life" aria-labelledby="vita-today-title">
@@ -735,6 +760,7 @@
   <script defer src="js/vitaflow-today.js?v=1.0.1"></script>
   <script defer src="js/life-today.js?v=1.0.2"></script>
   <script defer src="js/knowledge-today.js?v=1.3.0"></script>
+  <script defer src="js/workbench-today.js?v=1.0.0"></script>
   <script defer src="js/knowledge-projects.js?v=3.1.1"></script>
   <script defer src="js/knowledge-finance.js?v=1.1.0"></script>
   <script defer src="data/public/energy.js?v=1.0.0"></script>

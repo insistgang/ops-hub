@@ -48,7 +48,8 @@ Desktop/个人工具/ops-hub/
 │   ├── knowledge-today.js     # 知识库今日必做、WIP 与硬节点雷达渲染
 │   ├── knowledge-projects.js  # 知识库项目台账渲染（归档结构 + 旧结构回退）
 │   ├── knowledge-finance.js   # 知识库月度财务复盘投影渲染
-│   └── knowledge-energy.js    # 日记最近 7 天精力/情绪/专注参考投影
+│   ├── knowledge-energy.js    # 日记最近 7 天精力/情绪/专注参考投影
+│   └── workbench-today.js     # 行动工作台只读投影（25 分钟行动建议 + 项目状态 + 今日时间线 + 微信摘要，仅本机私有）
 ├── data/                      # 本地真源（git-ignore）与 public/ 脱敏公开产物
 │   ├── status.{json,js}       # 本机运行时完整快照与 file:/// 预加载镜像
 │   ├── career_records.json    # Career-Copilot 采集投影与本地回退记录
@@ -69,6 +70,7 @@ Desktop/个人工具/ops-hub/
 │   ├── collector.py           # 全量采集、脱敏触发与 GitOps 自动提交推送核心
 │   ├── sanitize_public.py     # 白名单裁剪、姓名/路径/私网 IP 脱敏与泄露阻断器
 │   ├── knowledge_source.py    # 知识库只读解析器（今日计划 + 硬节点 + 项目台账 + 财务复盘 + 日记精力/待办）
+│   ├── workbench_source.py    # 行动工作台只读解析（规则移植自 guihua v2.2：项目状态、今日时间线、微信摘要、25 分钟行动建议）
 │   ├── sync_all.py            # 五步定时同步总入口：采集+GitOps → 阿里云发布 → 账本同步 → 线上核验 → 同步服务核对
 │   ├── publish_aliyun.py      # 阿里云独立 release 发布、MD5 复核、nginx 切换与历史滚动清理
 │   ├── deploy_vita_sync.py    # 阿里云 ops-vita-sync 同步服务：只读核对与显式部署（不碰口令与数据目录）
@@ -123,6 +125,7 @@ Desktop/个人工具/ops-hub/
 ### 知识库接入边界
 - **单向只读**：`~/Documents/knowledge`（可用 `OPS_KNOWLEDGE_DIR` 覆盖）是唯一写入口，任何回写均视为 bug。
 - **白名单与诚实降级**：仅解析 `01-Daily/今日计划/`、`00-Inbox/硬节点台账.md`、`04-Resources/Archive/项目管理/`（`项目索引/*.md` 条目 + `03-Projects.md` 的「当前主线」表格，旧结构 `03-Projects/` 回退）、财务月度复盘（真源 `~/Desktop/个人工具/finance` 的 `*-review.md`，可用 `OPS_FINANCE_DIR` 覆盖；优先目录不存在或没有复盘文件时，继续检查财务真源及知识库 `03-Growth/Finance/`、旧 `06-Growth/Finance/` 回退路径）与日记状态/待办复选项；缺失或无法解析时写 `warnings` 或隐藏对应区块，严禁造假或阻断硬件探针。
+- **行动工作台只读投影**：`scripts/workbench_source.py` 只读 `日记.md`、`微信.md`、`01-Daily/` 与项目状态文件，产出 `workbench` 字段（25 分钟行动建议、项目真实状态、今日时间线、微信摘要）。它只写进本机 `data/private/knowledge.js` 与 `data/knowledge.json`，不进入 `sanitize_public.build_public_knowledge` 白名单，公开站既无数据也无卡片；不提供任何回写知识库或复盘确认入口。项目状态文件默认取知识库内候选路径，可用环境变量 `OPS_PROJECT_STATUS_FILE` 或本机私有映射 `data/private/workbench_paths.json`（已 gitignore）指向论文总库中的文件。
 - **公开脱敏授权**：本人已明确选择公开个人计划、WIP、硬节点、项目台账、月度财务复盘摘要、最近 7 天日记精力（含依据）及指定日记待办复选项（仅本人，同事与外部导师一律经 `private_aliases.json` 代号化，本地绝对路径与私网 IP 全部剥离/掩码）。公开产物进入 Git 历史与公网，扩大公开范围前必须经本人明确确认。
 
 ### 体重与财务接入边界

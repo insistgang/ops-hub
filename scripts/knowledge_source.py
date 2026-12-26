@@ -1365,6 +1365,7 @@ def collect(knowledge_dir: Path | None = None, today: date | None = None) -> dic
         "finance": None,
         "energy": None,
         "recent_diary_activity": [],
+        "workbench": None,
     }
 
     if not root.is_dir():
@@ -1428,6 +1429,29 @@ def collect(knowledge_dir: Path | None = None, today: date | None = None) -> dic
         result["warnings"].append(f"日记精力：{exc}")
 
     result["recent_diary_activity"] = parse_recent_diary_activity(root, reference_day=today)
+
+    # 行动工作台只读投影（今日时间线、微信摘要、项目状态与 25 分钟行动建议）；
+    # 仅写入本机私有快照，不进入 sanitize_public 的公开白名单。
+    try:
+        import importlib.util as _ilu
+
+        _spec = _ilu.spec_from_file_location(
+            "workbench_source", Path(__file__).with_name("workbench_source.py")
+        )
+        _module = _ilu.module_from_spec(_spec)
+        _spec.loader.exec_module(_module)
+        workbench = _module.collect(
+            root,
+            day=today.isoformat(),
+            today_plan=result.get("today_plan"),
+            wip=result.get("wip"),
+        )
+        result["workbench"] = workbench
+        # 工作台的警告只留在 workbench 内部：顶层 warnings 会进入公开脱敏产物，
+        # 不应把微信摘要、项目状态等私有来源的提示带到公开站。
+    except Exception as exc:  # 只读投影不允许阻断主流程
+        degraded = True
+        result["warnings"].append(f"行动工作台：{type(exc).__name__}: {exc}")
 
     result["available"] = bool(
         result["today_plan"] or result["hard_nodes"] or result.get("wip")
