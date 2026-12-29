@@ -10,6 +10,8 @@
 
 Use **添加重点** on the home page to save up to three daily priorities. The six configurable shortcuts sit just below the progress rings. The **需留意** and **稍后** filters keep source alerts separate from personal tasks.
 
+The [diary progress panel](docs/workbench.md#日记进度) refreshes at 10:00, 15:00, 20:00 and midnight in Beijing. Visitors can see task topics, progress and the next suggested step. The midnight report stays with the day that just ended.
+
 Open [AI quota](https://ops.insistgang.top/#quota) or search with ⌘ K / Ctrl K for daily usage (每日消耗) or subscriptions (订阅账单). GitHub entries in the knowledge catalogue link to both the analysis and the original repository.
 
 [Today](https://ops.insistgang.top/#today) brings priorities, calendar tasks, lesson progress and the selected financial period together. Add a lesson or a financial review to your schedule and return to it from the checklist. You can also preview and merge learned words from a CET-6 JSON backup in your browser. Select a row to compare the last check with the date of the underlying data. Press ⌘ K or Ctrl K to find a workspace or project.

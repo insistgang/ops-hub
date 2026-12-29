@@ -794,7 +794,10 @@
     dayView.reset();
     if (route !== 'today' || !loaded) dayView.refresh();
     if (record) routeHistory(hash);
-    if (route === 'today') renderHome();
+    if (route === 'today') {
+      renderHome();
+      refreshDiary();
+    }
     drawWorkspace(route === 'reader' ? readerSection : undefined);
     if (changed) window.OpsMotion?.enter(id);
     window.scrollTo(0, 0);
@@ -840,9 +843,34 @@
     }
     if (route === 'runtime' && loaded) drawWorkspace();
   }
+  // Keep the small diary snapshot current without reloading all workspaces.
+  let diaryBusy = false;
+  let diaryKey = '';
+  let diaryCache = null;
+  async function refreshDiary() {
+    const card = $('diary-progress');
+    if (!card || !window.OpsDiaryProgress || diaryBusy || document.hidden) return;
+    diaryBusy = true;
+    try {
+      diaryCache = await kit.diaryProgress();
+    } catch {
+      // Keep a dated snapshot during a temporary outage, never relabel it as today.
+    } finally {
+      diaryBusy = false;
+    }
+    const today = kit.shanghai(new Date()).slice(0, 10);
+    const key = today + JSON.stringify(diaryCache);
+    if (diaryKey === key) return;
+    const expanded = card.querySelector('details.diary-progress__previous[open]') !== null;
+    window.OpsDiaryProgress.render(card, diaryCache, today);
+    const previous = card.querySelector('details.diary-progress__previous');
+    if (expanded && previous && diaryKey.startsWith(today)) previous.open = true;
+    diaryKey = key;
+  }
   async function update(force = false) {
     if (busy) return;
     busy = true;
+    refreshDiary();
     const refresh = $('hub-refresh');
     refresh.disabled = true;
     refresh.setAttribute('aria-busy', 'true');
@@ -1192,7 +1220,10 @@
     }
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) dayView.conceal();
-      else dayView.refresh();
+      else {
+        dayView.refresh();
+        refreshDiary();
+      }
     });
     window.addEventListener('ops:reader-progress', (event) => {
       dayView.refresh();
@@ -1217,6 +1248,7 @@
       }
     }).observe($('focus-list'), { childList: true, subtree: true });
     const autoRefresh = () => {
+      if (route === 'today') refreshDiary();
       if (
         document.visibilityState !== 'hidden' &&
         Date.now() - lastLoad >= (data.mode === 'local' ? 180000 : 900000)

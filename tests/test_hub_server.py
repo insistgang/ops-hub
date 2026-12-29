@@ -219,6 +219,14 @@ class HubTests(unittest.TestCase):
                 for headers in ({}, dict(head,Host="example.invalid"), dict(head,Origin="https://example.invalid"),
                                 {**head,"Sec-Fetch-Site":"cross-site"}):
                     self.assertEqual(request("/api/hub",headers)[0],403)
+                    self.assertEqual(request("/api/hub/diary-progress",headers)[0],403)
+                with patch.object(hub.diary_refresh, "view", return_value={"date":"2030-01-01"}) as reader:
+                    code,cache,body=request("/api/hub/diary-progress",head)
+                    self.assertEqual(code,200)
+                    self.assertIn("no-store",cache)
+                    self.assertEqual(json.loads(body),{"date":"2030-01-01"})
+                    reader.assert_called_once()
+                self.assertEqual(request("/data/private/diary-progress/job.json",head)[0],404)
                 self.assertEqual(request("/api/hub/ledger",{})[0],403)
                 self.assertEqual(request("/api/hub/vita",{})[0],403)
                 self.assertEqual(request("/api/hub",head,"POST")[0],501)

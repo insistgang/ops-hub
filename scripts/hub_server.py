@@ -23,6 +23,7 @@ from urllib.parse import unquote, urlsplit
 
 import assistant_history
 import assistant_models
+import diary_refresh
 import finance_publish
 import hub_sources
 import ops_common
@@ -624,6 +625,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/assistant/overrides":
                 return self.respond(200, json.dumps({"overrides": self._read_local_overrides()}, ensure_ascii=False).encode(),
+                                    "application/json; charset=utf-8")
+            if path == "/api/hub/diary-progress":
+                if self.headers.get("X-Ops-Workbench") != "1":
+                    return self.respond(403)
+                data = diary_refresh.view(now(), ROOT / "data/private/diary-progress")
+                return self.respond(200, json.dumps(data, ensure_ascii=False, allow_nan=False).encode(),
                                     "application/json; charset=utf-8")
             if path in ("/api/hub/ledger", "/api/hub/vita"):
                 # Same public GET as the native page, with no local credentials or SSH fallback.

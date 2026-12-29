@@ -254,3 +254,36 @@ test('finance waits on the existing ops schedule only after a successful review'
   assert.equal(result.waitingUntil, '09:00');
   assert.deepEqual(result.schedule, ['21:00', '09:00']);
 });
+
+test('diary progress only consults the private reader on loopback and rejects unmarked public payloads', async () => {
+  const { location: oldLocation, fetch: oldFetch } = globalThis;
+  try {
+    const requests = [];
+    let content = { date: '2030-01-01', public: true };
+    globalThis.fetch = async (url, options) => {
+      requests.push({ url, options });
+      return { ok: true, json: async () => content };
+    };
+    globalThis.location = new URL('https://example.invalid/ops-hub/');
+    assert.deepEqual(await hub.diaryProgress(), content);
+    assert.match(requests[0].url, /^data\/public\/diary-progress\.json\?t=/);
+    assert.equal(requests[0].options.cache, 'no-store');
+    assert.equal(requests[0].options.credentials, 'omit');
+    content = { date: '2030-01-01', public: true, previous: { date: '2029-12-31' } };
+    assert.equal(await hub.diaryProgress(), null);
+    content = { date: '2030-01-01' };
+    assert.equal(await hub.diaryProgress(), null);
+    assert.ok(requests.every(req => !req.url.startsWith('/api')));
+    globalThis.location = new URL('http://127.0.0.1:3000/');
+    assert.deepEqual(await hub.diaryProgress(), content);
+    assert.equal(requests.at(-1).url, '/api/hub/diary-progress');
+    assert.equal(requests.at(-1).options.headers['X-Ops-Workbench'], '1');
+    globalThis.location = new URL('file:///ops-hub/index.html');
+    assert.equal(await hub.diaryProgress(), null);
+    assert.equal(requests.length, 4);
+  } finally {
+    globalThis.fetch = oldFetch;
+    if (oldLocation === undefined) delete globalThis.location;
+    else globalThis.location = oldLocation;
+  }
+});

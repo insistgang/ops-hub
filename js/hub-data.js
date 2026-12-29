@@ -240,6 +240,23 @@
     if (data.quota.date === today) data.quota.times = [...new Set([...quota, ...data.quota.times])].sort();
     return data;
   }
+  async function diaryProgress() {
+    if (local(scope.location)) {
+      try {
+        const reply = await read('/api/hub/diary-progress', 'json', {
+          headers: { 'X-Ops-Workbench': '1' }, timeout: 3500,
+        });
+        if (reply.content?.date) return reply.content;
+      } catch {
+        // Static previews can only serve the allowlisted projection.
+      }
+    }
+    if (!['https:', 'http:'].includes(scope.location?.protocol)) return null;
+    const url = 'data/public/diary-progress.json?t=' + Math.floor(Date.now() / 60000);
+    const { content } = await read(url, 'json', { timeout: 6000 });
+    if (content?.public !== true || (content.previous && content.previous.public !== true)) return null;
+    return content;
+  }
   async function load(force = false) {
     let unavailable = false;
     if (local(scope.location)) {
@@ -433,7 +450,7 @@
     });
     return { today, now, services: rows };
   }
-  const api = { load, services, local, dates, shanghai, articles, quotaInfo, lesson, publishedTimes };
+  const api = { load, diaryProgress, services, local, dates, shanghai, articles, quotaInfo, lesson, publishedTimes };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else scope.OpsHubData = api;
 })(typeof window === 'object' ? window : globalThis);
