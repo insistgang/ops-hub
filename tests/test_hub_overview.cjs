@@ -110,3 +110,49 @@ test('model probe is available as an external shortcut', () => {
   assert.ok(html.includes('hq-model-probe'));
 });
 
+
+test('current mixed windows keep a separate label and validated aggregate only', () => {
+  const html = '更新于 2030-01-03 13:35 ' + [
+    ['监控源总数','9'],['正常可用','4'],['快刷新 / 关注','3'],['限流 / 已耗尽','2'],['平均剩余','75%']
+  ].map(([k,v]) => '<span class="kpi-label">' + k + '</span><span class="kpi-val">' + v + '</span>').join('');
+  const quota = hub.quotaInfo(html, '2030-01-03');
+  assert.equal(quota.mainRemaining,75);
+  assert.equal(quota.weeklyRemaining,null);
+  assert.equal(hub.quotaInfo(html.replace('75%','101%'),'2030-01-03').mainRemaining,null);
+  const snap = hub.services({ quota }, null, null, new Date('2030-01-03T06:01:00Z'));
+  const div = {};
+  view.quota(div, snap, { quota });
+  assert.match(div.innerHTML, /主窗口平均剩余 75%/);
+  assert.doesNotMatch(div.innerHTML,/平均周剩余/);
+  for (const page of ['history','subscriptions']) assert.ok(div.innerHTML.includes('https://insistgang.top/ai-quota-monitor/' + page + '.html'));
+});
+
+test('later reminders stay distinct from scheduled or restricted sources', () => {
+  const feed = { quota: {warningCount: 2}, knowledge:{pending:1}, news:{private:true} };
+  const snapshot = hub.services(feed,null,null,new Date('2030-01-03T06:01:00Z'));
+  const bins = view.sourceGroups(snapshot, feed, new Set(['quota']));
+  assert.ok(bins.later.some(service => service.id === 'quota'));
+  assert.ok(bins.attention.some(service => service.id === 'knowledge'));
+  const all = Object.values(bins).flat();
+  assert.equal(new Set(all.map(service => service.id)).size,all.length);
+});
+
+test('only static quota destinations are offered, never the search text', () => {
+  const {matches} = require('../js/hub-tools.js');
+  const results = view.quotaLinks('订阅账单', matches);
+  assert.match(results, /ai-quota-monitor\/subscriptions\.html/);
+  assert.doesNotMatch(results, /history\.html/);
+  assert.equal(view.quotaLinks('unexpected.invalid', matches),'');
+  assert.match(view.quotaLinks('额度 趋势', matches), /ai-quota-monitor\/history\.html/);
+});
+
+test('idle running summary separates upcoming scheduled slots from actual events', () => {
+  const snapshot = {now:'2030-04-01T07:15:00+08:00',services:[
+    {name:'not displayed',restricted:true,schedule:['07:30']},
+    {name:'Project update',events:[],schedule:['08:00','20:00']},
+  ]};
+  assert.match(view.pulse(snapshot),/08:00/);
+  assert.doesNotMatch(view.pulse(snapshot),/07:30|not displayed|条记录/);
+  snapshot.services[1].events.push({time:'06:00'});
+  assert.match(view.pulse(snapshot),/1 条记录/);
+});

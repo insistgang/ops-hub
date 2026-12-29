@@ -72,6 +72,9 @@
     ['xcx', '语文学习小程序', '面向体育生的语文学习与练习。'],
   ].map(([slug, label, description]) => ({ slug, label, description }));
   const later = new Set();
+  let sourceTab = 'all';
+  let draftDay = '';
+  let sourceOrigin = null;
   let libraryFilter = '我的工具',
     libraryQuery = '';
   const nameFor = (p) =>
@@ -143,6 +146,7 @@
       if (data.finance?.missingCount > 0) label = `核对 ${data.finance.missingCount} 笔未同步的支出`;
       else if (s.asOf && s.asOf < snapshot.today) label = '查看账本更新情况';
       if (s.asOf) copy = '账本截至 ' + date(s.asOf);
+      if (s.locked) copy = '账本需要授权，金额已隐藏';
     } else if (key === 'knowledge') {
       if (data.knowledge?.pending > 0 && data.knowledge?.origin !== 'local') label = '查看待审的技术文章';
       else if (data.knowledge?.origin === 'local') label = '核对知识库云端状态';
@@ -167,7 +171,7 @@
     if (s.asOf && s.asOf < snapshot.today && !['finance', 'english'].includes(key))
       copy += '，截至 ' + date(s.asOf);
     const meta =
-      s.status === 'error' ? '读取异常' : attention ? '待核对' : s.waitingUntil ? s.waitingUntil + ' 计划' : s.updatedAt ? time(s.updatedAt) : '';
+      s.locked ? '需要授权' : s.status === 'error' ? '读取异常' : attention ? '待核对' : s.waitingUntil ? s.waitingUntil + ' 计划' : s.updatedAt ? time(s.updatedAt) : '';
     return `<button class="hub-task ${key}" data-hub-select="${key}" type="button" aria-pressed="${key === active}">
       <span class="hub-glyph">${icon(moduleIcons[key])}</span><span class="hub-task-text"><strong>${esc(label)}</strong><small>${esc(copy)}</small></span>
       <span class="hub-meta ${attention ? 'is-alert' : ''}">${esc(meta)}</span>${icon('chevron-right')}</button>`;
@@ -213,6 +217,12 @@
         '<button type="button" class="hub-btn is-secondary" data-day-action="spend">逐笔流水</button>' +
         '<button type="button" class="hub-btn is-secondary" data-finance-view="assets">资产与应收</button>' +
         '<button type="button" class="hub-btn is-secondary" data-finance-view="review">历史复盘</button>';
+      if (s.locked) {
+        heading = '账本需要授权';
+        summary = '打开财务站完成授权后，可回到这里重新读取。';
+        body = '';
+        actions = ext(links.finance, '前往财务站') + btn('finance', '查看财务工作区', true);
+      }
       minor = '只读检查，任何操作都不会改动账本。';
     } else if (k === 'knowledge') {
       heading =
@@ -292,11 +302,11 @@
         body += item('监控范围', `共 ${v.accountCount} 个来源，${v.warningCount ?? '未知'} 个需要留意。`);
       if (v.times?.length > 1)
         body += item('今天的采集记录', `已采集 ${v.times.length} 次，最近一次在 ${v.times.at(-1)}。`);
-      if (Number.isFinite(v.weeklyRemaining))
-        body += item('平均周剩余', v.weeklyRemaining + '%（按提供周用量的来源计算）');
+      const average = overview.balance(v);
+      if (average) body += item(average.label, average.value + '% · ' + average.note);
       if (!v.publicOnly && v.warningCount > 0)
         body += item('提醒范围', '用量达到 80%、来源异常、快照失效或缺少可用余量均会提醒。', 'is-alert');
-      actions = btn('quota', '查看额度详情') + ext(links.quota, '独立看板');
+      actions = btn('quota', '查看额度详情') + ext(links.quota, '独立看板') + overview.quotaLinks();
     } else {
       heading = '工作总台';
       summary = s.description;
@@ -322,18 +332,23 @@
   function renderHome() {
     if (!loaded) return;
     snapshot = kit.services(data, status, finance);
-    const lookup = (id) => snapshot.services.find((r) => r.id === id);
-    const items = ['finance', 'knowledge', 'quota', 'english', 'news', 'ops'].map(lookup);
-    const needs = (s) =>
-      ['warning', 'error'].includes(s.status) || (s.id === 'knowledge' && data.knowledge?.pending > 0);
-    const todo = items.filter((s) => needs(s) && !later.has(s.id));
-    const fresh = ['english', 'news', 'knowledge', 'quota', 'finance']
-      .map(lookup)
-      .filter((s) => !needs(s) && !s.waitingUntil && s.status === 'ok');
-    const waiting = items.filter((s) => s.waitingUntil && !needs(s));
-    const restricted = items.filter((s) => s.status === 'unknown');
-    const deferred = items.filter((s) => needs(s) && later.has(s.id));
-
+    const groups = overview.sourceGroups(snapshot, data, later);
+    const todo = groups.attention;
+    if (sourceTab !== 'all' && !groups[sourceTab].length) sourceTab = 'all';
+    const visible = sourceTab === 'all' ? Object.values(groups).flat() : groups[sourceTab];
+    if (!visible.some(row => row.id === active)) active = visible[0]?.id;
+    const alerts = $('home-alerts');
+    alerts.disabled = false;
+    alerts.querySelector('span').textContent = todo.length ? '需留意 ' + todo.length : '来源动态';
+    alerts.classList.toggle('has-alerts', todo.length > 0);
+    for (const button of $('source-tabs').querySelectorAll('button')) {
+      const key = button.dataset.sourceTab;
+      const count = key === 'all' ? snapshot.services.length : groups[key].length;
+      const label = {all:'全部', attention:'需留意', later:'稍后'}[key];
+      button.textContent = label + ' ' + count;
+      button.disabled = !count;
+      button.setAttribute('aria-pressed', String(key === sourceTab));
+    }
     const hubDate = new Date(snapshot.now);
     $('hub-date').textContent = new Intl.DateTimeFormat('zh-CN', {
       month: 'long',
@@ -347,28 +362,68 @@
     $('hq-pulse').innerHTML = overview.pulse(snapshot);
     $('hq-pulse').setAttribute('aria-label', '今天的运行记录，打开全天日历');
     renderShortcuts();
-    const focusBtn = document.querySelector('[data-hub-action="focus"]');
-    focusBtn.innerHTML =
-      $('focus-input')?.disabled
-        ? icon('list-checks') + '查看重点'
-        : icon('plus') + '添加重点';
+    syncFocusButton();
     const badge = $('hub-badge');
     badge.hidden = !todo.length;
     badge.textContent = todo.length;
     badge.setAttribute('aria-label', `${todo.length} 条来源提醒`);
-    if (!active || !lookup(active)) active = (todo[0] || fresh[0] || waiting[0] || restricted[0] || lookup('ops')).id;
-    const cards = (label, rows, att = false) =>
-      section(label, rows.map((s) => row(s, att)).join(''), rows.length);
-    const extra = `<div class="hub-secondary"><button data-hub-action="ideas">${icon('lightbulb')}记下新想法</button><button data-hub-nav="directory">工具目录${icon('chevron-right')}</button></div>`;
+    const cards = (key, label, att = false) => {
+      if (sourceTab !== 'all' && sourceTab !== key) return '';
+      const items = groups[key];
+      return section(label, items.map(service => row(service, att)).join(''), items.length);
+    };
     $('hub-agenda').innerHTML =
-      cards('需要留意', todo, true) +
-      cards('今日更新', fresh) +
-      cards('等待计划更新', waiting.sort((a, b) => a.waitingUntil.localeCompare(b.waitingUntil))) +
-      cards('稍后处理', deferred) +
-      cards('其他来源', restricted) +
-      extra;
-    renderDetail(lookup(active));
+      cards('attention','需要留意',true) +
+      cards('later','稍后处理') +
+      cards('fresh','今日更新') +
+      cards('waiting','等待计划更新') +
+      cards('other','其他来源') +
+      `<div class="hub-secondary"><button data-hub-action="ideas">${icon('lightbulb')}记下新想法</button><button data-hub-nav="directory">工具目录${icon('chevron-right')}</button></div>`;
+    const current = visible.find(service => service.id === active);
+    if (current) renderDetail(current);
+    else $('hub-inspector').replaceChildren();
     icons();
+  }
+
+  function syncFocusButton() {
+    const open = !$('home-compose').hidden;
+    const btn = $('home-add');
+    const summary = window.OpsFocus?.getSummary();
+    const full = !summary?.available || summary.items.length >= 3;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.innerHTML = open ? icon('x') + '收起输入' :
+      full ? icon('list-checks') + '管理重点' : icon('plus') + '添加重点';
+    $('home-capacity').textContent = summary?.available ? summary.items.length + ' / 3' : '暂不可用';
+  }
+  function foldFocus(clear = false) {
+    $('home-compose').hidden = true;
+    $('home-focus-note').textContent = '';
+    if (clear) {
+      $('home-focus-text').value = '';
+      draftDay = '';
+    }
+    syncFocusButton();
+  }
+  function quickFocus() {
+    if (!$('home-compose').hidden) { foldFocus(); icons(); return; }
+    const state = window.OpsFocus?.getSummary();
+    if (!state?.available || state.items.length >= 3) return handleAction('focus');
+    if (!draftDay || !$('home-focus-text').value.trim()) draftDay = state.day;
+    $('home-compose').hidden = false;
+    syncFocusButton();
+    icons();
+    $('home-focus-text').focus();
+  }
+  function showSourceTab(tab, scroll) {
+    if (!loaded || !['all','attention','later'].includes(tab)) return;
+    sourceTab = tab;
+    active = null;
+    back();
+    renderHome();
+    if (scroll) {
+      $('source-head').scrollIntoView({block:'start'});
+      $('source-tabs').querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    }
   }
 
   function navButton(id, label, i, extra = '') {
@@ -600,6 +655,7 @@
       ['knowledge', 'AI 技术知识库', 'book-marked'],
     ].filter(([key, t]) => tools.matches([t, aliases[key]], query));
     const rows = projectRows().filter((p) => (!p.extra || query) && projectMatches(p, query));
+    const quotaResults = query ? overview.quotaLinks(query,tools.matches) : '';
     const jump = shortcuts
       .map(
         ([id, label, i]) =>
@@ -613,7 +669,7 @@
       )
       .join('');
     $('hub-results').innerHTML =
-      section('工作区', jump) + section('项目', records, rows.length) || '<p>没有匹配的功能或项目。</p>';
+      section('额度看板', quotaResults) + section('工作区', jump) + section('项目', records, rows.length) || '<p>没有匹配的功能或项目。</p>';
     icons();
   }
   function search() {
@@ -662,18 +718,27 @@
     );
   }
   function select(id, openMobile = true) {
+    if (![...$('hub-agenda').querySelectorAll('[data-hub-select]')].some(node => node.dataset.hubSelect === id)) sourceTab = 'all';
     active = id;
     renderHome();
     if (mobile() && openMobile) {
+      sourceOrigin = {id, top:window.scrollY};
       $('hub-home').classList.add('hub-drill');
       $('hub-back').hidden = false;
       window.scrollTo(0, 0);
       $('hub-back').focus({ preventScroll: true });
     }
   }
-  function back() {
+  function back(restore = false) {
     $('hub-home').classList.remove('hub-drill');
     $('hub-back').hidden = true;
+    if (restore && sourceOrigin && route === 'today') {
+      window.scrollTo(0, sourceOrigin.top);
+      const button = [...$('hub-agenda').querySelectorAll('[data-hub-select]')]
+        .find(node => node.dataset.hubSelect === sourceOrigin.id);
+      button?.focus({preventScroll:true});
+    }
+    sourceOrigin = null;
   }
   function jump(id) {
     if (Object.hasOwn(sectionNames, id)) go('reader', id);
@@ -717,6 +782,7 @@
   function routeChanged(id, record = true) {
     const changed = route !== id;
     route = id;
+    if (route !== 'today' && !$('home-compose').hidden) foldFocus();
     closeNav();
     back();
     document.body.classList.toggle('hub-plan', route === 'plans');
@@ -853,6 +919,14 @@
     };
   }
   function handleAction(action) {
+    if (action === 'home-add') return quickFocus();
+    if (action === 'cancel-focus') {
+      foldFocus(true);
+      icons();
+      $('home-add').focus();
+      return;
+    }
+    if (action === 'home-alerts') return showSourceTab('attention', true);
     if (action === 'edit-shortcuts') return editShortcuts();
     if (action === 'focus') {
       go('plans');
@@ -863,7 +937,7 @@
       $('hq-library-search').value = '';
       catalogue();
     } else if (action === 'dismiss') dismiss();
-    else if (action === 'back') back();
+    else if (action === 'back') back(true);
     else if (action === 'search') {
       closeNav();
       search();
@@ -889,8 +963,10 @@
       if (later.has(previous)) later.delete(previous);
       else later.add(previous);
       active = null;
+      const drilled = $('hub-home').classList.contains('hub-drill');
       back();
       renderHome();
+      if (drilled) $('source-head').scrollIntoView({block:'start'});
     } else if (sectionNames[action]) go('reader', action);
     else if (menu.some((r) => r[0] === action)) go(action);
   }
@@ -980,6 +1056,21 @@
       toggle.classList.add('hub-icon-btn');
       document.querySelector('.hub-tools').appendChild(toggle);
     }
+    syncFocusButton();
+    $('home-compose').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const input = $('home-focus-text');
+      const result = window.OpsFocus.add(draftDay, input.value);
+      if (!result.ok) {
+        draftDay = window.OpsFocus.getSummary().day;
+        $('home-focus-note').textContent = result.message;
+        input.focus();
+      } else {
+        foldFocus(true);
+        $('home-add').focus({preventScroll:true});
+      }
+      dayView.refresh();
+    });
     $('hub-close-menu').addEventListener('click', closeNav);
     $('hub-shade').addEventListener('click', closeNav);
     $('hub-menu').addEventListener('click', () => {
@@ -1002,7 +1093,8 @@
         financeSection = d.financeTab;
         routeHistory('#finance/' + financeSection);
       }
-      if (d.hubPart) go('reader', d.hubPart);
+      if (d.sourceTab) showSourceTab(d.sourceTab, false);
+      else if (d.hubPart) go('reader', d.hubPart);
       else if (d.hubLaunch) launch(d.hubLaunch);
       else if (d.hubFilter) {
         libraryFilter = d.hubFilter;
@@ -1079,8 +1171,11 @@
         search();
       }
       if (e.key === 'Escape' && !dialog().open) {
+        if (!$('home-compose').hidden && $('home-compose').contains(document.activeElement)) {
+          foldFocus(); icons(); $('home-add').focus(); return;
+        }
         closeNav();
-        back();
+        back(true);
       }
     });
     window.addEventListener('popstate', followHash);
@@ -1109,13 +1204,17 @@
     window.addEventListener('ops:finance-data', refreshFinance);
     window.addEventListener('ops:day-changed', () => {
       later.clear();
+      sourceTab = 'all';
       checked.clear();
       active = null;
       dayView.reset(); dayView.refresh();
       update(true);
     });
     new MutationObserver(() => {
-      if (route === 'today') dayView.refresh();
+      if (route === 'today') {
+        syncFocusButton();
+        dayView.refresh();
+      }
     }).observe($('focus-list'), { childList: true, subtree: true });
     const autoRefresh = () => {
       if (

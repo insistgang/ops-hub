@@ -287,6 +287,24 @@ class SourcesTest(unittest.TestCase):
         self.assertNotIn('sensitive', json.dumps(result))
         self.assertNotIn('sk-', json.dumps(result))
 
+    def test_quota_monthly_is_not_weekly_and_private_names_stay_local(self):
+        self.write('ai-quota-monitor/last-good.json', {
+            'captured_at': '2026-12-11T17:05:00Z',
+            'rows': [
+                {'status': 'ok', 'used_pct': 20, 'window_kind': 'week'},
+                {'status': 'ok', 'used_pct': 90, 'window_kind': 'month', 'name': 'private-id'},
+                {'status': 'ok', 'fiveh_pct': 100},
+                {'status': 'ok', 'used_pct': 50, 'cache_fallback': True},
+                {'status': 'ok', 'used_pct': 100, 'stale': True},
+            ]})
+        with patch.object(hub, '_git', return_value=''):
+            result = hub.collect_sources(self.root, online=False)['quota']
+        self.assertEqual(result['weeklyRemaining'], 80)
+        self.assertEqual(result['mainRemaining'], 45)
+        self.assertEqual(result['limitedCount'], 1)
+        self.assertEqual(result['warningCount'], 4)
+        self.assertNotIn('private-id', json.dumps(result))
+
     def test_snapshot_commits_do_not_imply_available_quota(self):
         with patch.object(hub, '_git', return_value='2026-12-12T01:30:00+08:00\tchore: 每日额度快照 2026-12-12_0130'):
             result = hub.collect_sources(self.root, online=False)['quota']

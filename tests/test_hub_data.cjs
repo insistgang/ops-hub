@@ -28,6 +28,7 @@ test('a fresh check does not move a stale financial cutoff or publish amounts', 
   assert.match(s.summary, /2 笔/);
   const locked = service({}, 'finance', { status: 'locked', asOf: '2030-04-01', expenseTotal: 999 });
   assert.equal(locked.status, 'error');
+  assert.equal(locked.locked, true);
   assert.equal(locked.asOf, '');
   assert.doesNotMatch(JSON.stringify(locked), /999/);
 });

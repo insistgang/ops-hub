@@ -585,6 +585,20 @@ html.dark .hub-reader {
 .hub-reader .hub-reader-entry a {
   margin-top: 5px;
 }
+.hub-reader .hub-reader-entry-summary--repository {
+  overflow-wrap: anywhere;
+}
+.hub-reader .hub-reader-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin-top: 5px;
+}
+.hub-reader .hub-reader-entry-actions a {
+  min-height: 44px;
+  margin-top: 0;
+}
 .hub-reader .hub-reader-history {
   padding-left: 30px;
   border-left: 1px solid var(--reader-border);
@@ -764,4 +778,22 @@ html.dark .hub-reader {
 @container hub-reader (max-width: 490px) {
   .hub-reader .hub-reader-catalog-search { flex-basis: 100%; }
   .hub-reader .hub-reader-archive-head a { margin-left: 0; }
+}
+
+.hub-reader summary.hub-reader-chart-title {
+  cursor:pointer;
+  padding:6px 0;
+  min-height:36px;
+  color:var(--reader-accent);
+}
+.hub-reader .hub-reader-entry h4 {overflow-wrap:anywhere}
+@container hub-reader (max-width: 680px) {
+  .hub-reader .hub-reader-knowledge-overview {padding:4px 0 8px}
+  .hub-reader .hub-reader-knowledge-stats {gap:24px;margin-bottom:6px}
+  .hub-reader .hub-reader-knowledge-stats > div {flex-direction:row;gap:6px;align-items:baseline}
+  .hub-reader .hub-reader-knowledge-stats b {font:600 20px/1.4 system-ui,sans-serif}
+  .hub-reader .hub-reader-history {padding-top:3px}
+  .hub-reader .hub-reader-knowledge .hub-reader-archive-head {margin:12px 0 0;gap:8px}
+  .hub-reader .hub-reader-knowledge .hub-reader-catalog-search {font-size:16px}
+  .hub-reader .hub-reader-entry {padding:14px 0 10px}
 }

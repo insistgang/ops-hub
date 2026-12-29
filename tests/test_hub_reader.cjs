@@ -737,6 +737,78 @@ test('knowledge pages use actual source domains and valid counts', () => {
   assert.equal(app.button('下一页 →').disabled, true);
 });
 
+test('catalog GitHub repositories get a canonical direct analysis link and keep source, search and pages', () => {
+  const app = setup();
+  const input = data();
+  const repeatedTitle = 'Distinctive Technical Repository Overview';
+  input.knowledge.catalog = Array.from({ length: 7 }, (_, i) => ({
+    title: i === 0 ? 'InsistGang/Analysis-Repo: ' + repeatedTitle : `Catalog entry ${i}`,
+    summary: i === 0 ? `${repeatedTitle} — complete summary with details that remain intact.` : `Summary ${i}`,
+    url: i === 0
+      ? 'https://GitHub.com/InsistGang/Analysis-Repo?tab=readme%2Fprivate#details'
+      : `https://example.org/article/${i}`,
+    date: '2026-12-12',
+    tags: ['technical'],
+  }));
+  app.render(input, 'knowledge');
+
+  const first = app.find('hub-reader-entries').children[0];
+  const firstLinks = walk(first).filter((node) => node.tag === 'a');
+  assert.equal(first.children.find((node) => node.tag === 'h4').textContent, 'insistgang/analysis-repo');
+  assert.match(first.children.find((node) => (node.className || '').includes('hub-reader-entry-summary')).textContent, /complete summary with details that remain intact/);
+  assert.equal(firstLinks[0].textContent, '阅读分析 ↗');
+  assert.equal(
+    firstLinks[0].href,
+    'https://insistgang.top/ai-knowledge-base/#read=' +
+      encodeURIComponent('https://github.com/insistgang/analysis-repo')
+  );
+  assert.equal(firstLinks[1].textContent, '打开原始仓库 ↗');
+  assert.equal(firstLinks[1].href, 'https://github.com/InsistGang/Analysis-Repo?tab=readme%2Fprivate#details');
+  assert.doesNotMatch(firstLinks[0].href, /private|Distinctive|details/);
+  for (const anchor of firstLinks) {
+    assert.equal(anchor.target, '_blank');
+    assert.equal(anchor.rel, 'noopener noreferrer');
+  }
+
+  const search = app.nodes().find((node) => node.attrs['aria-label'] === '搜索技术知识库');
+  search.value = 'distinctive technical repository';
+  search.listeners.input[0]();
+  assert.equal(app.find('hub-reader-entries').children.length, 1);
+  assert.equal(app.find('hub-reader-entries').children[0].children.find((node) => node.tag === 'h4').textContent, 'insistgang/analysis-repo');
+  search.value = '';
+  search.listeners.input[0]();
+  app.button('下一页 →').click();
+  assert.equal(app.find('hub-reader-entries').children.length, 1);
+  assert.match(app.find('hub-reader-entries').textContent, /Catalog entry 6/);
+});
+
+test('catalog direct analysis link rejects noncanonical, non-HTTPS and credentialed GitHub URLs', () => {
+  const app = setup();
+  const input = data();
+  input.knowledge.catalog = [
+    { title: 'HTTP is not eligible', url: 'http://github.com/owner/repo' },
+    { title: 'Nested path is not a repository root', url: 'https://github.com/owner/repo/issues' },
+    { title: 'Lookalike host is not GitHub', url: 'https://github.com.evil.example/owner/repo' },
+    { title: 'Credentials are not eligible', url: 'https://user@github.com/owner/repo' },
+    { title: 'Nondefault port is not eligible', url: 'https://github.com:444/owner/repo' },
+    { title: 'Ordinary source stays ordinary', url: 'https://example.org/article' },
+    { title: 'Missing source uses honest fallback', summary: 'No source was supplied.' },
+  ];
+  app.render(input, 'knowledge');
+  const entries = app.find('hub-reader-entries').children;
+  assert.equal(entries.length, 6, 'six visible entries retain normal pagination');
+  for (const entry of entries) {
+    const anchors = walk(entry).filter((node) => node.tag === 'a');
+    assert.equal(anchors.some((node) => node.textContent === '阅读分析 ↗'), false, entry.textContent);
+  }
+  assert.equal(walk(entries[0]).find((node) => node.tag === 'a').href, 'http://github.com/owner/repo');
+  assert.equal(walk(entries[5]).find((node) => node.tag === 'a').href, 'https://example.org/article');
+  assert.equal(app.button('下一页 →').disabled, false);
+  app.button('下一页 →').click();
+  assert.match(app.find('hub-reader-entries').textContent, /Missing source uses honest fallback/);
+  assert.equal(walk(app.find('hub-reader-entries').children[0]).find((node) => node.tag === 'a').href, 'https://insistgang.top/ai-knowledge-base/');
+});
+
 test('daily news archives and the knowledge catalogue filter without rewriting source counts', () => {
   const app = setup(), input = data();
   const editions = [

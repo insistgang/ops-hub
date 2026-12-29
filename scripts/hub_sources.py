@@ -453,13 +453,18 @@ def _quota(root, deadline):
                            or not any(_pct(row.get(k)) for k in ('used_pct', 'fiveh_pct'))
                            or any(_pct(row.get(k)) and row[k] >= 80 for k in ('used_pct', 'fiveh_pct'))
                            for row in rows)
-            # Aggregate only valid weekly windows. A five-hour figure is not a weekly balance.
-            weekly = [100 - row['used_pct'] for row in rows
-                      if row.get('status') == 'ok' and not row.get('stale')
-                      and not row.get('cache_fallback') and _pct(row.get('used_pct'))]
+            # Primary windows may cover a week or a month. Never substitute a 5h reading.
+            fresh = [row for row in rows if row.get('status') == 'ok'
+                     and not row.get('stale') and not row.get('cache_fallback')]
+            main = [100 - row['used_pct'] for row in fresh if _pct(row.get('used_pct'))]
+            weekly = [100 - row['used_pct'] for row in fresh
+                      if row.get('window_kind', 'week') == 'week' and _pct(row.get('used_pct'))]
+            limited = sum(any(_pct(row.get(key)) and row[key] == 100
+                              for key in ('used_pct', 'fiveh_pct')) for row in fresh)
             result.update(date=dt.date().isoformat(), updatedAt=dt.isoformat(),
+                          mainRemaining=round(sum(main) / len(main)) if main else None,
                           weeklyRemaining=round(sum(weekly) / len(weekly)) if weekly else None,
-                          accountCount=len(rows), warningCount=warnings,
+                          accountCount=len(rows), warningCount=warnings, limitedCount=limited,
                           error='只读缓存，未重新采集额度')
             if any(not any(_pct(row.get(k)) for k in ('used_pct', 'fiveh_pct')) for row in rows):
                 result['error'] = '部分缓存缺少额度余量'

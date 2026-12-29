@@ -8,6 +8,10 @@
 
 **[Open OPS Hub](https://ops.insistgang.top/)** · [Tool directory](https://ops.insistgang.top/#directory) · [Quota monitor](https://ops.insistgang.top/#quota) · [GitHub Pages](https://insistgang.top/ops-hub/) · [Source and privacy notes (Chinese)](docs/workbench.md)
 
+Use **添加重点** on the home page to save up to three daily priorities. The six configurable shortcuts sit just below the progress rings. The **需留意** and **稍后** filters keep source alerts separate from personal tasks.
+
+Open [AI quota](https://ops.insistgang.top/#quota) or search with ⌘ K / Ctrl K for daily usage (每日消耗) or subscriptions (订阅账单). GitHub entries in the knowledge catalogue link to both the analysis and the original repository.
+
 [Today](https://ops.insistgang.top/#today) brings priorities, calendar tasks, lesson progress and the selected financial period together. Add a lesson or a financial review to your schedule and return to it from the checklist. You can also preview and merge learned words from a CET-6 JSON backup in your browser. Select a row to compare the last check with the date of the underlying data. Press ⌘ K or Ctrl K to find a workspace or project.
 
 The home rings show completed plans, words learned in the selected lesson and today's habits. Select a count to open its workspace. Motion follows the system preference and can be disabled in display settings.

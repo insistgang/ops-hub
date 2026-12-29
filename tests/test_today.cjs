@@ -202,3 +202,36 @@ test('the home checklist and My plans share focus items and decline stale edits'
   assert.equal(app.focus.toggle(next.day, 0, next.items[0]), false);
   assert.equal(app.storage.get('ops_focus_'+next.day), external);
 });
+
+test('home can add a focus without navigating or overwriting the plans draft', () => {
+  const app = setup();
+  const day = app.focus.getSummary().day;
+  app.ids['focus-input'].value = 'draft';
+  assert.equal(app.focus.add(day, '  first  ').ok, true);
+  assert.equal(app.focus.getSummary().items[0].text, 'first');
+  assert.equal(app.ids['focus-input'].value, 'draft');
+  for (const value of ['first','  ', 'a'.repeat(121)]) {
+    assert.equal(app.focus.add(day,value).ok,false);
+  }
+  app.add('second');
+  app.add('third');
+  assert.equal(app.focus.add(day,'fourth').ok,false);
+  assert.equal(app.focus.getSummary().items.length,3);
+});
+
+test('home rejects stale writes, blocked storage and drafts from a different day', () => {
+  const app = setup();
+  const day = app.focus.getSummary().day;
+  const key = 'ops_focus_' + day;
+  const changed = JSON.stringify([{text:'other tab',done:true}]);
+  app.storage.set(key,changed);
+  assert.equal(app.focus.add(day,'mine').ok,false);
+  assert.equal(app.storage.get(key),changed);
+  assert.equal(app.focus.add('2000-01-01','yesterday').ok,false);
+  app.storage.set = () => { throw Error('blocked'); };
+  assert.equal(app.focus.add(day,'retry').ok,false);
+  assert.equal(app.storage.get(key),changed);
+  const broken = setup(new Map([[key,'{']]));
+  assert.equal(broken.focus.add(day,'do not overwrite').ok,false);
+  assert.equal(broken.storage.get(key),'{');
+});

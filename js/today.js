@@ -185,6 +185,20 @@
     getSummary() {
       return { day, available: storageAvailable, items: items.map(({ text, done }) => ({ text, done })) };
     },
+    add(shownDay, value) {
+      const text = typeof value === 'string' ? value.trim() : '';
+      if (rollover() || day !== shownDay) {
+        render();
+        return {ok: false, message: '已跨天，请核对日期后再添加。'};
+      }
+      if (!storageAvailable) return {ok: false, message: '无法读取原记录，请先检查浏览器存储。'};
+      if (!text || text.length > 120) return {ok: false, message: '请输入 1 至 120 个字符。'};
+      if (items.some(item => item.text.trim() === text)) return {ok: false, message: '这件事已在今日重点中。'};
+      if (items.length >= 3) return {ok: false, message: '今日重点已满，可到「我的安排」管理。'};
+      const ok = save([...items, { text, done: false }]);
+      render();
+      return {ok, message: ok ? '已加入今日清单。' : feedback.textContent};
+    },
     toggle(shownDay, index, original) {
       const item = items[index];
       if (rollover() || day !== shownDay || !item || item.text !== original?.text || item.done !== original?.done) {

@@ -8,6 +8,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -109,18 +110,20 @@ class ChunkTests(unittest.TestCase):
 
 class BuildIndexTests(unittest.TestCase):
     def test_build_index_skips_without_api_key(self):
-        env = os.environ.get("OPENAI_API_KEY")
-        if "OPENAI_API_KEY" in os.environ:
-            del os.environ["OPENAI_API_KEY"]
-        try:
-            with tempfile.TemporaryDirectory() as tmpdir:
-                path = Path(tmpdir) / "embeddings.jsonl"
-                with self.assertRaises(RuntimeError):
-                    assistant_index.build_index()
-                self.assertFalse(path.exists())
-        finally:
-            if env is not None:
-                os.environ["OPENAI_API_KEY"] = env
+        # Exercise the missing-key branch even on a clean clone with no private data.
+        with tempfile.TemporaryDirectory() as tmpdir:
+            folder = Path(tmpdir)
+            path = folder / "embeddings.jsonl"
+            with (
+                patch.dict(os.environ, {"OPENAI_API_KEY": ""}),
+                patch.object(assistant_index, "load_all_chunks", return_value=[{"text": "index test"}]),
+                patch.object(assistant_index, "EMBEDDINGS_DIR", folder),
+                patch.object(assistant_index, "EMBEDDINGS_PATH", path),
+                patch.object(assistant_index, "embed_texts", side_effect=AssertionError("unexpected request")),
+                self.assertRaises(RuntimeError),
+            ):
+                assistant_index.build_index()
+            self.assertFalse(path.exists())
 
 
 class SearchTests(unittest.TestCase):

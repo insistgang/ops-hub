@@ -8,7 +8,11 @@
 
 **[打开 OPS 总台](https://ops.insistgang.top/#today)**　[工具目录](https://ops.insistgang.top/#directory)　[运行日历](https://ops.insistgang.top/#runtime)　[GitHub Pages](https://insistgang.top/ops-hub/)　[本机使用说明](docs/workbench.md)
 
-首页直接显示今天的重点、日程、六级学习进度和所选财务期间。从词表或[财务流水](https://ops.insistgang.top/#finance/spend)加入日程，回到今天即可继续。点击[使用说明](docs/workbench.md)查看进度导入、提醒与隐私设置。点开提醒，可以核对来源和数据日期，再进入对应工具。按 `⌘ K` 或 `Ctrl K` 搜索，方向键选择，回车打开。
+点「添加重点」即可在首页写下今天最重要的三件事，按回车保存。常用工具位于进度环下方。点「需留意」可集中核对来源，暂时不处理的事项可以放进「稍后」。这两组提醒与个人清单分开统计。
+
+在 [AI 额度](https://ops.insistgang.top/#quota)里可以直接查看每日消耗和订阅账单，按 `⌘ K` 或 `Ctrl K` 也能搜到这两个入口。技术知识库中的 GitHub 项目可打开对应分析或原始仓库。
+
+首页显示今天的重点、日程、六级学习进度和所选财务期间。从词表或[财务流水](https://ops.insistgang.top/#finance/spend)加入日程，回到今天即可继续。点击[使用说明](docs/workbench.md)查看进度导入、提醒与隐私设置。点开提醒，可以核对来源和数据日期，再进入对应工具。按 `⌘ K` 或 `Ctrl K` 搜索，方向键选择，回车打开。
 
 在[工具目录](https://ops.insistgang.top/#directory)选择「公开源码」可直接浏览 GitHub 仓库。输入关键词后，各分类会同步显示匹配数量。「仅本机」列出需要本地运行的工具和使用说明。
 

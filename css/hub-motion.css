@@ -433,3 +433,38 @@ html[data-ops-style='ocean'] #hub-home #ops-glance {
     display: none;
   }
 }
+
+/* Keep the progress rings visible without competing with the first action. */
+#hub-home #ops-glance {padding-block:20px}
+#hub-home #ops-glance .glance-light {opacity:.65}
+#hub-home #ops-glance .glance-rings {max-width:156px;max-height:156px}
+#hub-home #ops-glance #home-alerts {border:1px solid #ffffff3d;background:#ffffff0e}
+#hub-home #ops-glance #home-alerts:hover {background:#ffffff22}
+#hub-home #ops-glance #home-alerts.has-alerts svg {color:#ffda9e}
+#hub-home #ops-glance .hq-upcoming {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:13px;
+  font-size:14px;
+  text-align:left;
+}
+#hub-home #ops-glance .hq-upcoming b {font-size:26px;letter-spacing:-.6px;font-weight:620;font-variant-numeric:tabular-nums}
+#hub-home #ops-glance .hq-upcoming small {display:block;color:#d8e5ff;font-size:12px}
+@media(max-width:1220px){
+  #hub-home #ops-glance .hq-upcoming {margin:0}
+  #hub-home #ops-glance .hq-upcoming b {font-size:16px}
+  #hub-home #ops-glance .hq-upcoming small {display:inline;margin-right:7px}
+}
+@media(max-width:760px){
+  #hub-home #ops-glance {padding:15px;gap:12px 6px}
+  #hub-home #ops-glance .hq-hero-actions {gap:6px}
+  #hub-home #ops-glance .hq-hero-actions button {gap:5px;padding:0 9px}
+  #hub-home #ops-glance .glance-key button {min-height:47px}
+}
+@media(max-width:390px) {
+  #hub-home #ops-glance {padding:13px;grid-template-columns:minmax(0,1fr) 25%}
+  #hub-home #ops-glance .hq-hero-actions button {font-size:12px;padding-inline:7px}
+  #hub-home #ops-glance .hq-hero-actions svg {width:14px}
+  #hub-home #ops-glance #hub-summary {font-size:21px}
+}

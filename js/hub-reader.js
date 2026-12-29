@@ -37,6 +37,38 @@
       return '';
     }
   }
+  function githubRepository(value) {
+    const raw = text(value);
+    if (!raw || /[\s\u0000-\u001f\u007f\\]/.test(raw)) return null;
+    const match = /^https:\/\/github\.com\/([a-z0-9-]{1,39})\/([a-z0-9._-]{1,100})\/?(?:[?#][\s\S]*)?$/i.exec(raw);
+    if (!match || match[2] === '.' || match[2] === '..') return null;
+    try {
+      const parsed = new URL(raw);
+      if (
+        parsed.protocol !== 'https:' ||
+        parsed.hostname !== 'github.com' ||
+        parsed.port ||
+        parsed.username ||
+        parsed.password
+      ) return null;
+      const owner = match[1].toLowerCase();
+      const name = match[2].toLowerCase();
+      return {
+        url: `https://github.com/${owner}/${name}`,
+        name: `${owner}/${name}`,
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+  function repeatsSummary(title, summary, repository) {
+    const cleanTitle = text(title).normalize('NFKC').replace(/\s+/g, ' ').toLowerCase();
+    const cleanSummary = text(summary).normalize('NFKC').replace(/\s+/g, ' ').toLowerCase();
+    const prefix = cleanTitle.split(':',1)[0];
+    const intro = cleanTitle.includes(':') && [repository, repository.split('/')[1]].includes(prefix)
+      ? cleanTitle.slice(prefix.length + 1).trim() : cleanTitle;
+    return intro.length >= 12 && cleanSummary.startsWith(intro);
+  }
   function safeImage(value) {
     const raw = text(value);
     if (!raw || /[\s\u0000-\u001f\u007f\\]/.test(raw)) return '';
@@ -1128,7 +1160,9 @@
       .sort((a, b) => a.date.localeCompare(b.date))
       .slice(-7);
     if (history.length) {
-      const chart = element('div', 'hub-reader-history');
+      const chart = element('details', 'hub-reader-history');
+      chart.open = !global.matchMedia?.('(max-width: 760px)').matches;
+      chart.appendChild(element('summary', 'hub-reader-chart-title', '最近入库记录'));
       const bars = element('div', 'hub-reader-bars');
       bars.setAttribute('role', 'list');
       bars.setAttribute('aria-label', '最近 ' + history.length + ' 条入库记录');
@@ -1149,7 +1183,6 @@
       });
       add(
         chart,
-        element('h4', 'hub-reader-chart-title', '最近入库记录'),
         element('p', 'hub-reader-meta', history[0].date + ' — ' + history[history.length - 1].date + ' · 篇'),
         bars
       );
@@ -1210,15 +1243,27 @@
       matches.slice(view.knowledgePage * 6, (view.knowledgePage + 1) * 6).forEach((item) => {
         const entry = element('article', 'hub-reader-entry');
         const url = safeLink(item.url);
+        const repository = catalog.length ? githubRepository(item.url) : null;
+        const summaryText = text(item.summary) || '本条收录未提供摘要。';
+        const displayTitle = repository && repeatsSummary(item.title, summaryText, repository.name) ? repository.name : text(item.title);
         let source = text(item.source);
         if (!source && url) source = new URL(url).hostname;
         add(
           entry,
           element('p', 'hub-reader-article-meta', [day(item.date), source || '来源未提供', ...list(item.tags).map(text).slice(0, 3)].filter(Boolean).join(' · ')),
-          element('h4', '', text(item.title)),
-          element('p', '', text(item.summary) || '本条收录未提供摘要。')
+          element('h4', '', displayTitle),
+          element('p', 'hub-reader-entry-summary' + (repository ? ' hub-reader-entry-summary--repository' : ''), summaryText)
         );
-        add(entry, url ? link('打开原始来源 ↗', url) : link('到知识库查阅 ↗', sites.knowledge));
+        const actions = element('div', 'hub-reader-entry-actions');
+        if (repository) {
+          actions.appendChild(
+            link('阅读分析 ↗', sites.knowledge + '#read=' + encodeURIComponent(repository.url))
+          );
+          actions.appendChild(link('打开原始仓库 ↗', url));
+        } else {
+          actions.appendChild(url ? link('打开原始来源 ↗', url) : link('到知识库查阅 ↗', sites.knowledge));
+        }
+        entry.appendChild(actions);
         entryList.appendChild(entry);
       });
       paginate(

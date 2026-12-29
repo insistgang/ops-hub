@@ -63,6 +63,7 @@
     if (!snapshot) return '打开';
     if (id === 'runtime') return '查看全天记录';
     if (s?.restricted) return data.knowledge?.publicReading?.length ? '公开技术动态' : '仅本机可见';
+    if (s?.locked) return '需要授权';
     if (s?.status === 'error') return '来源异常';
     if (!s?.asOf) return '暂无数据';
     if (s.asOf !== snapshot.today) return '截至 ' + short(s.asOf);
@@ -112,6 +113,13 @@
     const peak = Math.max(1, ...bins);
     const height = 54;
     const n = bins.reduce((a, b) => a + b, 0);
+    if (!n) {
+      const next = snapshot.services.filter(s => !s.restricted)
+        .flatMap(s => (s.schedule || []).filter(t => hm(t) && t > snapshot.now.slice(11, 16))
+          .map(time => ({time, name:s.name}))).sort((a,b) => a.time.localeCompare(b.time))[0];
+      if (next) return `<div class="hq-chart-top"><b>今日运行</b><span>暂无记录${glyph('arrow-up-right')}</span></div>
+        <div class="hq-upcoming"><b>${esc(next.time)}</b><span><small>下次计划</small>${esc(next.name)}</span></div>`;
+    }
     const bars = bins
       .map((count, h) => {
         const hgt = count ? Math.round(10 + (count / peak) * height) : 3;
@@ -124,6 +132,40 @@
       <svg class="hq-chart" aria-hidden="true" viewBox="0 0 384 72" preserveAspectRatio="none">${bars}</svg>
       <div class="hq-scale"><span>00</span><span>06</span><span>12</span><span>18</span><span>24 时</span></div>`;
   }
+  // Keep each source in one group. A missing service never becomes a recorded run.
+  function sourceGroups(snapshot, data, postponed) {
+    const groups = {attention: [], fresh: [], waiting: [], later: [], other: []};
+    for (const key of ['finance', 'knowledge', 'quota', 'english', 'news', 'ops']) {
+      const source = snapshot.services.find(s => s.id === key);
+      if (!source) continue;
+      const check = ['error','warning'].includes(source.status) ||
+        (key === 'knowledge' && data.knowledge?.pending > 0);
+      if (check) groups[postponed.has(key) ? 'later' : 'attention'].push(source);
+      else if (source.waitingUntil) groups.waiting.push(source);
+      else if (source.status === 'ok' && !source.restricted) groups.fresh.push(source);
+      else groups.other.push(source);
+    }
+    groups.waiting.sort((a, b) => a.waitingUntil.localeCompare(b.waitingUntil));
+    return groups;
+  }
+
+  function balance(q) {
+    if (number(q.mainRemaining) && q.mainRemaining <= 100)
+      return {label: '主窗口平均剩余', value:q.mainRemaining, note:'有效周窗和月窗等权计算，5 小时窗单独统计。'};
+    if (number(q.weeklyRemaining) && q.weeklyRemaining <= 100)
+      return {label: '平均周剩余', value:q.weeklyRemaining, note:'仅包含提供周用量的来源。'};
+    return null;
+  }
+
+  function quotaLinks(query, matches) {
+    const base = 'https://insistgang.top/ai-quota-monitor/';
+    return [
+      ['history.html', '每日消耗', 'chart-no-axes-column', '额度 用量 历史 趋势'],
+      ['subscriptions.html', '订阅账单', 'credit-card', '额度 续费 月度 冲抵'],
+    ].filter(([,label,,terms]) => !query || matches([label,terms],query))
+      .map(([path,label,icon]) => `<a class="${query ? 'hub-result' : 'quota-deep-link'}" href="${base}${path}" target="_blank" rel="noopener noreferrer">${glyph(icon)}<span>${label}</span>${glyph('arrow-up-right')}</a>`).join('');
+  }
+
   function quota(container, snap, data) {
     const s = snap.services.find((x) => x.id === 'quota');
     const q = data.quota || {};
@@ -140,29 +182,25 @@
         return `<li class="${ran ? 'done' : t > current ? 'pending' : 'unseen'}">${glyph(ran ? 'circle-check' : t > current ? 'clock-3' : 'circle-dashed')}<div><b>${esc(t)}</b><span>${text}</span></div></li>`;
       })
       .join('');
-    const state =
-      s.status === 'error'
-        ? '暂时无法读取额度快照'
-        : s.summary === '额度快照已过期'
-          ? '额度快照已过期'
-          : number(q.weeklyRemaining)
-            ? `平均周剩余 ${q.weeklyRemaining}%`
-            : number(q.warningCount)
-              ? `${q.warningCount} 个来源需要留意`
-              : '当前只显示公开快照';
-    const caption = number(q.warningCount)
-      ? `共 ${q.accountCount} 个来源，${q.warningCount} 个需留意${number(q.limitedCount) ? '，其中 ' + q.limitedCount + ' 个限流或不可用' : ''}。${q.publicOnly ? '按公开看板统计。' : '使用本机缓存，仅有效的周用量参与平均。'}`
+    const metric = balance(q);
+    const state = s.status === 'error' ? '暂时无法读取额度快照'
+      : s.summary === '额度快照已过期' ? s.summary
+      : metric ? `${metric.label} ${metric.value}%`
+      : number(q.warningCount) ? `${q.warningCount} 个来源需要留意` : '暂未取得余量';
+    const caption = number(q.warningCount) && number(q.accountCount)
+      ? `共 ${q.accountCount} 个来源，${q.warningCount} 个需留意${number(q.limitedCount) && q.limitedCount > 0 ? '，其中 ' + q.limitedCount + ' 个限流或耗尽' : ''}。${q.publicOnly ? '来自公开看板。' : '来自本机缓存。'}${metric?.note || ''}`
       : '账号明细保留在额度看板，未取得的余量不会按零处理。';
     container.innerHTML = `<div class="hq-page-head"><div><h2>AI 额度监控</h2><p>查看最近一次采集和今天的执行记录。</p></div><a class="hq-primary" target="_blank" rel="noopener noreferrer" href="https://insistgang.top/ai-quota-monitor/">打开额度看板 ${glyph('arrow-up-right')}</a></div>
     <section class="hq-quota-focus"><span class="hq-quota-orb">${glyph('gauge')}</span><div><h3>${esc(state)}</h3><p>${esc(caption)}</p></div><dl>
     <div><dt>最近快照</dt><dd>${esc(short(s.asOf))} ${esc(last)}</dd></div>
     <div><dt>今天已记录</dt><dd>${s.events.length ? s.events.length + ' 次' : '—'}</dd></div>
     <div><dt>下次计划</dt><dd>${esc(next?.[0] || (s.schedule.length ? '明天 ' + s.schedule[0] : '待核实'))}</dd></div></dl></section>
+    <nav class="quota-links" aria-label="额度看板分区">${quotaLinks()}</nav>
     <section class="hq-surface hq-slots"><div><h3>采集时间表</h3><button data-hub-nav="runtime">查看运行日历 ${glyph('chevron-right')}</button></div>
     <ul>${slotHTML || '<li>还没有可用记录</li>'}</ul>
     <p>按北京时间排列，实际采集可能晚于计划。</p></section>`;
   }
-  const api = { features, describe, shortcuts, histogram, pulse, quota, options, defaults, setting, readShortcuts, saveShortcuts, swap };
+  const api = { features, describe, shortcuts, histogram, pulse, quota, balance, quotaLinks, sourceGroups, options, defaults, setting, readShortcuts, saveShortcuts, swap };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else scope.OpsOverview = api;
 })(typeof window !== 'undefined' ? window : globalThis);

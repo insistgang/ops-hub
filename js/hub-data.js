@@ -152,7 +152,7 @@
     const healthy = Number(fields.get('正常可用'));
     const watch = Number(fields.get('快刷新 / 关注'));
     const limited = Number(fields.get('限流 / 已耗尽'));
-    const weekly = fields.get('平均周剩余');
+    const percentage = value => /^\d+%$/.test(value) && parseInt(value, 10) <= 100 ? parseInt(value, 10) : null;
     if (
       ![total, healthy, watch, limited].every((n) => Number.isSafeInteger(n) && n >= 0) ||
       !total ||
@@ -163,7 +163,8 @@
       accountCount: total,
       warningCount: watch + limited,
       limitedCount: limited,
-      weeklyRemaining: /^\d+%$/.test(weekly) && parseInt(weekly, 10) <= 100 ? parseInt(weekly, 10) : null,
+      weeklyRemaining: percentage(fields.get('平均周剩余')),
+      mainRemaining: percentage(fields.get('平均剩余')),
     };
   }
   function quotaInfo(html, today) {
@@ -416,6 +417,7 @@
       return {
         id,
         restricted: src.private === true,
+        ...(id === 'finance' && finance?.status === 'locked' ? {locked: true} : {}),
         name: names[id],
         source: origins[id],
         updatedAt,

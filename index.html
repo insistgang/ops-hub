@@ -29,13 +29,13 @@
   <link rel="stylesheet" href="css/site-styles.css?v=1.3.2">
   <link rel="stylesheet" href="css/assistant.css?v=1.7.0">
   <link rel="stylesheet" href="css/workbench.css?v=3.1.0">
-  <link rel="stylesheet" href="css/hub-reader.css?v=3.3.0">
+  <link rel="stylesheet" href="css/hub-reader.css?v=3.5.0">
   <link rel="stylesheet" href="css/hub-runtime.css?v=3.1.0">
   <link rel="stylesheet" href="css/hub-sections.css?v=3.2.0">
   <link rel="stylesheet" href="css/hub-native.css?v=3.1.0">
-  <link rel="stylesheet" href="css/hub-layout.css?v=3.2.0">
+  <link rel="stylesheet" href="css/hub-layout.css?v=3.5.0">
   <link rel="stylesheet" href="css/hub-day.css?v=3.3.0">
-  <link rel="stylesheet" href="css/hub-motion.css?v=3.4.0">
+  <link rel="stylesheet" href="css/hub-motion.css?v=3.5.0">
   <!-- Theme bootstrap: apply saved theme before first paint (anti-FOUC) -->
   <script>
     try { if (localStorage.getItem("ops_theme") === "light") document.documentElement.classList.remove("dark"); } catch (e) {}
@@ -292,7 +292,10 @@
           <div class="hq-intro">
             <div class="hq-date-row"><i data-lucide="calendar-days"></i><time id="hub-date"></time><span id="hq-mode"></span></div>
             <h1 id="hub-summary" role="status">今日工作台</h1>
-            <div class="hq-hero-actions"><button type="button" data-hub-action="focus"><i data-lucide="plus"></i>添加重点</button><button type="button" data-hub-nav="plans">我的安排<i data-lucide="chevron-right"></i></button></div>
+            <div class="hq-hero-actions">
+              <button id="home-add" type="button" data-hub-action="home-add" aria-controls="home-compose" aria-expanded="false"><i data-lucide="plus"></i>添加重点</button>
+              <button id="home-alerts" type="button" data-hub-action="home-alerts" aria-controls="source-head" disabled><i data-lucide="bell"></i><span>来源动态</span></button>
+            </div>
           </div>
           <section id="glance-progress" aria-label="清单、学习与习惯进度">
             <svg class="glance-rings" viewBox="0 0 168 168" fill="none" aria-hidden="true" focusable="false">
@@ -323,19 +326,33 @@
           </section>
           <button id="hq-pulse" data-hub-nav="runtime" type="button" aria-label="查看今天的运行日历">查看运行日历</button>
         </div>
-        <section id="day-board" aria-label="今天的安排和进度">
-          <section id="day-list" class="day-panel" aria-label="今日重点和日程"></section>
-          <section id="day-study" class="day-panel" aria-label="六级学习进度"></section>
-          <section id="day-money" class="day-panel" aria-label="当前财务期间"></section>
-        </section>
+        <form id="home-compose" hidden>
+          <label for="home-focus-text">今日重点 <small id="home-capacity"></small></label>
+          <input type="text" id="home-focus-text" maxlength="120" required autocomplete="off" placeholder="写下一件今天想完成的事" aria-describedby="home-focus-note">
+          <div><button type="submit">添加到清单</button><button type="button" data-hub-action="cancel-focus">取消</button></div>
+          <p id="home-focus-note" role="status"></p>
+        </form>
         <div class="hq-quick-head">
           <h2>常用工具</h2>
           <div><button type="button" data-hub-action="edit-shortcuts"><i data-lucide="sliders-horizontal"></i>自定义</button>
           <button type="button" data-hub-nav="directory">工具目录<i data-lucide="chevron-right"></i></button></div>
         </div>
         <nav id="hq-shortcuts" aria-label="常用入口"></nav>
+        <section id="day-board" aria-label="今天的安排和进度">
+          <section id="day-list" class="day-panel" aria-label="今日重点和日程"></section>
+          <section id="day-study" class="day-panel" aria-label="六级学习进度"></section>
+          <section id="day-money" class="day-panel" aria-label="当前财务期间"></section>
+        </section>
+        <div id="source-head" class="hq-quick-head">
+          <h2>来源动态</h2>
+          <div id="source-tabs" role="group" aria-label="筛选来源">
+            <button type="button" data-source-tab="all" aria-pressed="true">全部</button>
+            <button type="button" data-source-tab="attention" aria-pressed="false">需留意</button>
+            <button type="button" data-source-tab="later" aria-pressed="false">稍后</button>
+          </div>
+        </div>
         <div id="hub-notice" role="status" hidden></div>
-        <button type="button" id="hub-back" data-hub-action="back" hidden><i data-lucide="arrow-left"></i>返回今天</button>
+        <button type="button" id="hub-back" data-hub-action="back" hidden><i data-lucide="arrow-left"></i>返回来源动态</button>
         <div class="hub-desk">
           <div id="hub-agenda"></div>
           <section id="hub-inspector" aria-label="事项详情"></section>
@@ -756,7 +773,7 @@
   <script defer src="finance/native-workspace.js?v=3.3.0"></script>
   <script defer src="js/compute.js?v=3.1.0"></script>
   <script defer src="js/app.js?v=3.5.0"></script>
-  <script defer src="js/today.js?v=3.3.0"></script>
+  <script defer src="js/today.js?v=3.5.0"></script>
   <script defer src="js/vitaflow-today.js?v=1.0.1"></script>
   <script defer src="js/life-today.js?v=1.0.2"></script>
   <script defer src="js/knowledge-today.js?v=1.3.0"></script>
@@ -767,12 +784,12 @@
   <script defer src="js/knowledge-energy.js?v=1.4.0"></script>
   <script defer src="data/public/diary-todos.js?v=1.0.0"></script>
   <script defer src="js/diary-todos.js?v=1.1.1"></script>
-  <script defer src="js/hub-data.js?v=3.3.0"></script>
-  <script defer src="js/hub-reader.js?v=3.4.0"></script>
+  <script defer src="js/hub-data.js?v=3.5.0"></script>
+  <script defer src="js/hub-reader.js?v=3.5.0"></script>
   <script defer src="js/hub-runtime.js?v=3.1.0"></script>
-  <script defer src="js/hub-overview.js?v=3.3.2"></script>
+  <script defer src="js/hub-overview.js?v=3.5.0"></script>
   <script defer src="js/hub-tools.js?v=3.3.1"></script>
-  <script defer src="js/workbench.js?v=3.4.5"></script>
+  <script defer src="js/workbench.js?v=3.5.0"></script>
   <script defer src="js/assistant.js?v=1.7.0"></script>
   <script defer src="js/hub-sections.js?v=3.2.0"></script>
   <script defer src="js/hub-native.js?v=3.1.1"></script>
