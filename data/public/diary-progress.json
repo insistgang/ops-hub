@@ -1,14 +1,26 @@
 {
   "public": true,
   "date": "2026-12-30",
-  "slot": "manual",
-  "updatedAt": "2026-12-30T01:10:20+08:00",
+  "slot": "10:00",
+  "updatedAt": "2026-12-30T10:00:05+08:00",
   "mode": "minimax",
   "model": "MiniMax-M3.1-Flash",
-  "summary": "共 4 项安排，已完成 0 项，进行中 0 项，待做 3 项，待核实 1 项。",
+  "summary": "共 7 项安排，已完成 0 项，进行中 1 项，待做 6 项，待核实 0 项。",
   "tasks": [
     {
-      "text": "出行与返程安排",
+      "text": "出行与返程安排 · 1",
+      "status": "todo"
+    },
+    {
+      "text": "论文写作与修改",
+      "status": "todo"
+    },
+    {
+      "text": "求职与申请 · 1",
+      "status": "todo"
+    },
+    {
+      "text": "出行与返程安排 · 2",
       "status": "todo"
     },
     {
@@ -16,15 +28,15 @@
       "status": "todo"
     },
     {
-      "text": "求职与申请",
+      "text": "求职与申请 · 2",
       "status": "todo"
     },
     {
-      "text": "学习与阅读",
-      "status": "unknown"
+      "text": "其他事项",
+      "status": "doing"
     }
   ],
-  "next": "优先处理「求职与申请」",
+  "next": "优先处理「出行与返程安排 · 1」",
   "note": "仅展示脱敏主题和进度。草稿及核对依据保留在本机。",
   "previous": {
     "public": true,
@@ -75,5 +87,5 @@
     "next": "优先处理「出行与返程安排」",
     "note": "仅展示脱敏主题和进度。草稿及核对依据保留在本机。"
   },
-  "nextAt": "2026-12-30T10:00:00+08:00"
+  "nextAt": "2026-12-30T15:00:00+08:00"
 }
