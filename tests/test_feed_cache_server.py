@@ -29,7 +29,7 @@ class FeedCacheTests(unittest.TestCase):
             self.payload[0] = self.payload[0]
             body = b'{"version": 1, "items": ["a", "b"]}'
             if b"daily_words" in url.encode():
-                body = b'{"lessons": [{"date": "2026-12-31", "words": []}]}'
+                body = b'{"lessons": [{"date": "2026-12-31", "words": [{"word": "demo"}]}]}'
             return body, "application/json", "Wed, 31 Dec 2026 12:00:00 GMT"
 
         self.calls = []
@@ -107,6 +107,18 @@ class FeedCacheTests(unittest.TestCase):
         self.assertIsNotNone(entry)
         self.assertTrue(warm)
         self.assertEqual(len(self.calls), 1)
+
+
+    def test_compact_words_strips_unused_markdown(self):
+        raw = json.dumps({"lessons": [{"date": "2027-01-01", "title": "T", "markdown": "x" * 5000,
+                                      "words": [{"word": "apple", "phonetic": "ae", "junk": "y" * 500, "definition_cn": "苹果"}]}]}).encode()
+        out = mod._compact_words(raw)
+        self.assertLess(len(out), 500)
+        j = json.loads(out)
+        self.assertEqual(j["lessons"][0]["words"][0]["word"], "apple")
+        self.assertIn("definition_cn", j["lessons"][0]["words"][0])
+        self.assertNotIn("markdown", j["lessons"][0])
+        self.assertNotIn("junk", j["lessons"][0]["words"][0])
 
 
 if __name__ == "__main__":

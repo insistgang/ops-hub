@@ -99,6 +99,32 @@ def _save_disk(key, entry):
         pass
 
 
+_WORD_KEYS = ("id", "word", "phonetic", "definition_cn", "example_en", "example_cn", "group", "memory")
+_LESSON_KEYS = ("date", "title", "image")
+
+
+def _compact_words(raw):
+    """Strip upstream-only fields unused by Ops lesson() and emit compact JSON."""
+    try:
+        data = json.loads(raw.decode("utf-8"))
+        lessons = []
+        for item in data.get("lessons") or []:
+            if not isinstance(item, dict):
+                continue
+            words = []
+            for w in item.get("words") or []:
+                if isinstance(w, dict) and isinstance(w.get("word"), str) and w.get("word").strip():
+                    words.append({k: v for k in _WORD_KEYS if isinstance((v := w.get(k)), str)})
+            if words:
+                lessons.append({
+                    **{k: item[k] for k in _LESSON_KEYS if isinstance(item.get(k), str)},
+                    "words": words,
+                })
+        return json.dumps({"lessons": lessons}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    except (ValueError, UnicodeDecodeError):
+        return raw
+
+
 def refresh(key, fetch=None):
     fetch = fetch or default_fetch
     if key not in FEEDS:
@@ -106,6 +132,8 @@ def refresh(key, fetch=None):
     url, _, mode = FEEDS[key]
     try:
         raw, content_type, last_modified = fetch(url, mode)
+        if key == "words":
+            raw = _compact_words(raw)
         etag = '"' + hashlib.sha256(raw).hexdigest()[:24] + '"'
         entry = {
             "raw": raw,
