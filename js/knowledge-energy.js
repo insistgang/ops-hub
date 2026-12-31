@@ -149,7 +149,7 @@
   // 线上改为直接取 energy.json（带时间戳、no-store）；file:// 或离线时 fetch 失败，
   // 保留上面的内联数据，不报错、不显示假数据。
   if (!privateEnergy && (location.protocol === 'http:' || location.protocol === 'https:')) {
-    fetch('data/public/energy.json?t=' + Date.now(), { cache: 'no-store' })
+    fetch('data/public/energy.json', { cache: 'no-cache' })
       .then(response => (response.ok ? response.json() : null))
       .then(fresh => { if (fresh && Array.isArray(fresh.days) && fresh.days.length) render(fresh); })
       .catch(() => { if (!rendered) box.hidden = true; });

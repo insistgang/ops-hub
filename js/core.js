@@ -135,7 +135,7 @@
     if (typeof window.fetch !== 'function') {
       return Promise.resolve(current || null);
     }
-    return window.fetch('data/public/knowledge.json?t=' + Date.now(), { cache: 'no-store' })
+    return window.fetch('data/public/knowledge.json', { cache: 'no-cache' })
       .then(response => (response.ok ? response.json() : null))
       .then(fresh => {
         if (fresh && typeof fresh === 'object' && fresh.available === true) {

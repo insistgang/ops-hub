@@ -198,7 +198,7 @@ test('hosted pages request public status only and reuse their embedded public ru
   };
   await app.context.loadData();
   assert.deepEqual(calls.map(call => call.url), ['data/public/status.json']);
-  assert.equal(calls[0].options.cache, 'no-store');
+  assert.equal(calls[0].options.cache, 'no-cache');
   assert.ok(calls[0].options.signal instanceof AbortSignal);
   assert.equal(app.read('globalStatus'), snapshot);
   assert.equal(app.read('memoryRules'), rules);

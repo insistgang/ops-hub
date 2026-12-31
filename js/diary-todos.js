@@ -122,7 +122,7 @@
   render();
 
   if (location.protocol === 'http:' || location.protocol === 'https:') {
-    fetch('data/public/diary-todos.json?t=' + Date.now(), { cache: 'no-store' })
+    fetch('data/public/diary-todos.json', { cache: 'no-cache' })
       .then(response => response.ok ? response.json() : null)
       .then(fresh => {
         const normalized = normalize(fresh);

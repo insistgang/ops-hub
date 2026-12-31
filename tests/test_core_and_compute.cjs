@@ -65,8 +65,8 @@ test('refreshPublicKnowledge bypasses static cache on public HTTP(S) and never o
     },
     fetch: async (url, opts) => {
       fetchCalls += 1;
-      assert.match(url, /^data\/public\/knowledge\.json\?t=\d+$/);
-      assert.equal(opts.cache, 'no-store');
+      assert.equal(url, 'data/public/knowledge.json');
+      assert.equal(opts.cache, 'no-cache');
       return { ok: true, json: async () => freshPayload };
     },
   };

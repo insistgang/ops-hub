@@ -293,7 +293,7 @@ async function loadData() {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 8000);
       try {
-        const response = await fetch(`${path}?t=${Date.now()}`, { cache: "no-store", signal: controller.signal });
+        const response = await fetch(path, { cache: "no-cache", signal: controller.signal });
         if (!response.ok) continue;
         const data = await response.json();
         if (!data || typeof data !== "object" || Array.isArray(data)) continue;
