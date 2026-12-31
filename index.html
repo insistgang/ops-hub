@@ -18,12 +18,12 @@
     body:not(.hub-on) #ops-classic-header,
     body:not(.hub-on) #ops-workspaces { display: none !important; }
   </style>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons (version pinned) -->
-  <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.37.0/dist/umd/lucide.min.js"></script>
-  <link rel="stylesheet" href="css/custom.css?v=1.9.5">
-  <link rel="stylesheet" href="vitaflow/native-workspace.css?v=1.1.1">
+  <!-- 本地预编译样式与本地静态库（无外网 CDN 阻塞） -->
+  <link rel="stylesheet" href="vendor/tailwind.css?v=3.4.17">
+  <!-- Lucide Icons (version pinned, local) -->
+  <script defer src="vendor/lucide.min.js?v=1.37.0"></script>
+  <link rel="stylesheet" href="css/custom.css?v=1.9.7">
+  <link rel="stylesheet" href="vitaflow/native-workspace.css?v=1.1.1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="weight-tracker/native-workspace.css?v=1.1.1">
   <link rel="stylesheet" href="finance/native-workspace.css?v=3.3.0">
   <link rel="stylesheet" href="css/site-styles.css?v=1.3.2">
@@ -72,23 +72,6 @@
   <!-- 体重与健康私有投影：仅本机/私有环境，公开站不请求私有投影 -->
   <template id="ops-private-weight"><script src="data/private/weight.js?v=1.0.0"></script></template>
   <script>preloadLocal('ops-private-weight');</script>
-  <script>
-    if (window.tailwind) window.tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#eef2ff',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
-            }
-          }
-        }
-      }
-    }
-  </script>
 </head>
 <body class="min-h-screen antialiased selection:bg-indigo-500 selection:text-white pb-16">
 
@@ -772,7 +755,7 @@
   <script defer src="js/vitaflow.js?v=2.2.4"></script>
   <script defer src="js/vitaflow-public.js?v=1.2.1"></script>
   <script defer src="weight-tracker/native-workspace.js?v=1.0.2"></script>
-  <script defer src="finance/native-workspace.js?v=3.3.0"></script>
+  <script defer src="finance/native-workspace.js?v=3.3.1"></script>
   <script defer src="js/compute.js?v=3.1.0"></script>
   <script defer src="js/app.js?v=3.5.0"></script>
   <script defer src="js/today.js?v=3.5.0"></script>

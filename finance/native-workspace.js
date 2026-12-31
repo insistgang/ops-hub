@@ -697,7 +697,7 @@ let financialData = null;
       button.disabled = true;
       chartLibraryLoad = new Promise(resolve => {
         const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js';
+        script.src = 'vendor/echarts.min.js?v=5.4.3';
         script.async = true;
         let settled = false;
         const finish = loaded => {
