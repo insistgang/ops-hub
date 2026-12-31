@@ -282,7 +282,7 @@ class Snapshot:
 
 def static_path(root, path):
     part = path.lstrip("/") or "index.html"
-    if not (part in SITE or re.fullmatch(r"(?:js/[\w-]+\.js|css/[\w-]+\.css|data/public/[\w-]+\.(?:js|json))", part)):
+    if not (part in SITE or re.fullmatch(r"(?:js/[\w-]+\.js|css/[\w-]+\.css|vendor/[\w.-]+\.(?:js|css)|data/public/[\w-]+\.(?:js|json))", part)):
         return None
     target = (root / part).resolve()
     return target if target == root / part and target.is_file() else None

@@ -187,6 +187,9 @@ class HubTests(unittest.TestCase):
     def test_files_and_symlinks_outside_allowlist_are_rejected(self):
         (self.root/"index.html").write_text("ok")
         (self.root/"js").mkdir()
+        (self.root/"vendor").mkdir()
+        (self.root/"vendor/tailwind.css").write_text("ok")
+        self.assertEqual(hub.static_path(self.root, "/vendor/tailwind.css"), self.root/"vendor/tailwind.css")
         (self.root/"js/bad.js").symlink_to(self.root/"index.html")
         self.assertEqual(hub.static_path(self.root,"/"),self.root/"index.html")
         for path in ["/js/bad.js", "/.git/config", "/../index.html","/data/private/hub-runs.json",

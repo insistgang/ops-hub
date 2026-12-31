@@ -111,3 +111,8 @@ test('修改过的前端文件必须同步提升版本号', { skip: hasGit() ? f
     `这些文件已改动但 index.html 未提升版本号，浏览器会继续用旧缓存：${stale.join('、')}`,
   );
 });
+
+test('首屏不引用外部 CDN 脚本或样式表（静态库已本地化）', () => {
+  assert.doesNotMatch(indexHtml, /<script\b[^>]+\bsrc="https?:\/\//i);
+  assert.doesNotMatch(indexHtml, /<link\b[^>]+\brel="stylesheet"[^>]+\bhref="https?:\/\//i);
+});
