@@ -17,7 +17,7 @@ Ops-Hub 是承载个人的三端算力调度（Mac + Windows 4070S + Jetson 边�
    - 严禁制造任何捏造的假数据。所有展示的数据必须 100% 真实、有据可循。
    - 求职记录必须来自真实来源：`scripts/collector.py::load_career_records()` 优先单向读取 `../Career-Copilot/data/applications.json` 投影至本机 `data/career_records.json`，上游不可用时才回退本地记录。Ops-Hub 不回写 Career-Copilot，不得宣称双向同步；公开字段与托管边界见 `docs/career-copilot-integration.md`。项目和设备信息来自真实工程与硬件探针。
 2. ⚡ **零构建纯净单页架构 (Zero-Build Vanilla Stack)**：
-   - 页面采用 `HTML5 + Tailwind CSS (CDN) + Lucide Icons (锁版本)`。
+   - 页面采用 `HTML5 + 本地预编译 Tailwind CSS（`vendor/tailwind.css`，改类名后跑 `scripts/rebuild_tailwind.sh`）+ 本地自托管 Lucide Icons（`vendor/lucide.min.js` 锁版本 `1.37.0`）`。
    - 根目录下直接放置 `index.html`，无需 Node 运行时打包步骤。克隆即用、双击即看、GitHub Pages 秒级上线。
 3. 🏛️ **三端算力分工与场景秩序**：
    - **MacBook Air (M5)**：移动生产力中枢，负责思考、写作、投递跟踪、总台控制。原则：**带去图书馆专注完成**。
@@ -73,6 +73,7 @@ Desktop/个人工具/ops-hub/
 │   ├── workbench_source.py    # 行动工作台只读解析（规则移植自 guihua v2.2：项目状态、今日时间线、微信摘要、25 分钟行动建议）
 │   ├── sync_all.py            # 五步定时同步总入口：采集+GitOps → 阿里云发布 → 账本同步 → 线上核验 → 同步服务核对
 │   ├── publish_aliyun.py      # 阿里云独立 release 发布、MD5 复核、nginx 切换与历史滚动清理
+│   ├── feed_cache_server.py   # 公开外部卡片来源的白名单缓存代理（SWR、gzip、ETag，仅监听回环）
 │   ├── deploy_vita_sync.py    # 阿里云 ops-vita-sync 同步服务：只读核对与显式部署（不碰口令与数据目录）
 │   ├── assistant_history.py   # 助手聊天记录 SQLite 存储、全文搜索、软删除与确定性合并
 │   ├── sync_assistant_chats.py # 本机与阿里云助手聊天数据库经 SSH 双向同步（不进公开 Git）

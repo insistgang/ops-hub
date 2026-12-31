@@ -26,10 +26,11 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), opts.timeout || 8500);
     try {
+      const sameOriginLocal = typeof url === 'string' && url.startsWith('/');
       const r = await scope.fetch(url, {
         signal: controller.signal,
-        cache: 'no-store',
-        credentials: 'omit',
+        cache: opts.cache || 'no-cache',
+        credentials: sameOriginLocal ? 'same-origin' : 'omit',
         referrerPolicy: 'no-referrer',
         headers: opts.headers || {},
       });
@@ -42,6 +43,18 @@
       clearTimeout(timer);
     }
   }
+  // 优先走同源白名单缓存服务（服务端预压 gzip、SWR、ETag），镜像站无此服务时回退直连原地址。
+  async function cachedRead(key, upstreamUrl, kind, opts = {}) {
+    if (scope.location && (scope.location.protocol === 'http:' || scope.location.protocol === 'https:')) {
+      try {
+        return await read('/feed-cache/f/' + key, kind, { ...opts, timeout: opts.timeout || 8000 });
+      } catch (_) {
+        // Mirror or static host without feed-cache: fall back to public upstream with ETag revalidation.
+      }
+    }
+    return read(upstreamUrl, kind, opts);
+  }
+
   function lesson(feed, today) {
     // Keep the same lesson identifiers on both sites. Never copy raw markdown or extra fields.
     const catalog = new Map();
@@ -196,7 +209,8 @@
   }
   async function publishedRuns(repository, id, today) {
     try {
-      const log = await read(repos + repository + '/commits?sha=main&per_page=30', 'json', { timeout: 4500 });
+      const key = repository === 'ops-hub' ? 'commits-ops' : 'commits-quota';
+      const log = await cachedRead(key, repos + repository + '/commits?sha=main&per_page=30', 'json', { timeout: 7000 });
       return publishedTimes(log.content, id, today);
     } catch {
       return [];
@@ -204,12 +218,12 @@
   }
   async function publicFeeds(today) {
     const jobs = {
-      english: read(BASE + 'liuji/data/daily_words.json').then((r) => lesson(r, today)),
-      quota: read(BASE + 'ai-quota-monitor/', 'html').then((r) => quotaInfo(r.content, today)),
+      english: cachedRead('words', BASE + 'liuji/data/daily_words.json', 'json').then((r) => lesson(r, today)),
+      quota: cachedRead('quota', BASE + 'ai-quota-monitor/', 'html').then((r) => quotaInfo(r.content, today)),
       knowledge: Promise.allSettled([
-        read(BASE + 'ai-knowledge-base/', 'html'),
-        read(repos + 'ai-knowledge-base/commits?path=knowledge&sha=main&per_page=32', 'json', {
-          timeout: 4900,
+        cachedRead('knowledge', BASE + 'ai-knowledge-base/', 'html'),
+        cachedRead('commits-knowledge', repos + 'ai-knowledge-base/commits?path=knowledge&sha=main&per_page=32', 'json', {
+          timeout: 7000,
         }),
       ]).then(([page, log]) => articles(page.value?.content, log.value?.content, today)),
     };

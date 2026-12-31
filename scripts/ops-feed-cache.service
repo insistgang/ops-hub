@@ -1,0 +1,23 @@
+[Unit]
+Description=Ops-Hub Whitelisted Feed Cache Proxy
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/ops-feed-cache/feed_cache_server.py
+WorkingDirectory=/opt/ops-feed-cache
+Restart=always
+RestartSec=2
+Environment=FEED_CACHE_PORT=18797
+Environment=FEED_CACHE_DIR=/var/lib/ops-feed-cache
+Environment=FEED_CACHE_PROXY=http://127.0.0.1:7897
+Environment=PYTHONDONTWRITEBYTECODE=1
+User=root
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+StateDirectory=ops-feed-cache
+
+[Install]
+WantedBy=multi-user.target

@@ -267,7 +267,7 @@ test('diary progress only consults the private reader on loopback and rejects un
     globalThis.location = new URL('https://example.invalid/ops-hub/');
     assert.deepEqual(await hub.diaryProgress(), content);
     assert.match(requests[0].url, /^data\/public\/diary-progress\.json\?t=/);
-    assert.equal(requests[0].options.cache, 'no-store');
+    assert.equal(requests[0].options.cache, 'no-cache');
     assert.equal(requests[0].options.credentials, 'omit');
     content = { date: '2030-01-01', public: true, previous: { date: '2029-12-31' } };
     assert.equal(await hub.diaryProgress(), null);
