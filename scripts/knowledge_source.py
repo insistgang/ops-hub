@@ -785,12 +785,13 @@ def _status_date_hint(status: str, fallback_ts: float) -> str:
     for m in re.finditer(r"(?<!\d)(\d{1,2})月(\d{1,2})日|(?<!\d)(\d{1,2})/(\d{1,2})(?!\d)", status):
         month = int(m.group(1) or m.group(3))
         day = int(m.group(2) or m.group(4))
-        try:
-            d = date(fallback.year, month, day)
-        except ValueError:
-            continue
-        if d <= fallback and (fallback - d).days <= 120:
-            found.append(d)
+        for year in (fallback.year, fallback.year - 1):
+            try:
+                d = date(year, month, day)
+            except ValueError:
+                continue
+            if d <= fallback and (fallback - d).days <= 120:
+                found.append(d)
     return max(found).isoformat() if found else fallback.isoformat()
 
 

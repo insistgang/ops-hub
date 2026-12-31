@@ -1,7 +1,8 @@
+import os
 import sys
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -164,10 +165,17 @@ class KnowledgeSourceTests(unittest.TestCase):
             "| 英语六级（CET-6） | 12/12 笔试已完成，成绩待公布 [[01-Daily/2026-12/2026-12-12]] | 不自动换项 | 等成绩 |\n\n"
             "### 已完成且不再进入待办\n\n| 旧项 | 已完成 |\n|---|---|\n"
         )
-        (self.root / "00-Inbox" / "TODO.md").write_text(todo, encoding="utf-8")
+        todo_path = self.root / "00-Inbox" / "TODO.md"
+        todo_path.write_text(todo, encoding="utf-8")
+        fixed_ts = datetime(2026, 12, 31, 12, 0).timestamp()
+        os.utime(todo_path, (fixed_ts, fixed_ts))
         rows = knowledge_source.parse_todo_project_ledger(self.root)
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[0]["date_hint"], "2026-12-22")
+        self.assertEqual(
+            knowledge_source._status_date_hint("12/22 已跑完", datetime(2027, 1, 5, 12, 0).timestamp()),
+            "2026-12-22",
+        )
         self.assertNotIn("file://", rows[0]["summary"])
         merged = knowledge_source._merge_todo_gathered([
             {"name": "档案 MCP", "kind": "file", "relative": "old", "times": [1], "file_count": 1, "summary": "11/30 旧状态"},

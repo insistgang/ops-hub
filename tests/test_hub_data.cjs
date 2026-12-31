@@ -1,6 +1,37 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const hub = require('../js/hub-data.js');
+
+test('cachedRead rejects SPA fallback HTML lacking X-Feed-Age and falls back upstream', async () => {
+  const { location: oldLoc, fetch: oldFetch } = globalThis;
+  const calls = [];
+  try {
+    globalThis.location = new URL('https://finance.insistgang.top/ops-hub/');
+    globalThis.fetch = async (url) => {
+      calls.push(String(url));
+      if (String(url).startsWith('/feed-cache/')) {
+        return {
+          ok: true,
+          headers: { get: () => null },
+          text: async () => '<html><title>finance dashboard</title></html>',
+          json: async () => ({}),
+        };
+      }
+      return {
+        ok: true,
+        headers: { get: () => 'Wed, 31 Dec 2026 12:00:00 GMT' },
+        text: async () => '更新于 2026-12-31 12:00',
+        json: async () => ({}),
+      };
+    };
+    const res = await hub.cachedRead('quota', 'https://insistgang.top/ai-quota-monitor/', 'html');
+    assert.match(res.content, /更新于/);
+    assert.deepEqual(calls, ['/feed-cache/f/quota', 'https://insistgang.top/ai-quota-monitor/']);
+  } finally {
+    globalThis.location = oldLoc;
+    globalThis.fetch = oldFetch;
+  }
+});
 const fixed = new Date('2030-04-02T01:00:00Z');
 const service = (data, k, finance, at = fixed, status = null) =>
   hub.services(data, status, finance, at).services.find((s) => s.id === k);

@@ -35,6 +35,7 @@
         headers: opts.headers || {},
       });
       if (!r.ok) throw new Error('读取失败');
+      if (opts.requireFeedHeader && !r.headers?.get('x-feed-age')) throw new Error('非缓存代理响应');
       return {
         content: kind === 'html' ? await r.text() : await r.json(),
         modified: shanghai(r.headers?.get('last-modified')),
@@ -47,12 +48,13 @@
   async function cachedRead(key, upstreamUrl, kind, opts = {}) {
     if (scope.location && (scope.location.protocol === 'http:' || scope.location.protocol === 'https:')) {
       try {
-        return await read('/feed-cache/f/' + key, kind, { ...opts, timeout: opts.timeout || 8000 });
+        return await read('/feed-cache/f/' + key, kind, { ...opts, timeout: opts.timeout || 8000, requireFeedHeader: true });
       } catch (_) {
-        // Mirror or static host without feed-cache: fall back to public upstream with ETag revalidation.
+        // SPA fallback may return HTTP 200 HTML without X-Feed-Age; reject and fall back below.
       }
     }
-    return read(upstreamUrl, kind, opts);
+    const { requireFeedHeader, ...restOpts } = opts;
+    return read(upstreamUrl, kind, restOpts);
   }
 
   function lesson(feed, today) {
@@ -464,7 +466,7 @@
     });
     return { today, now, services: rows };
   }
-  const api = { load, diaryProgress, services, local, dates, shanghai, articles, quotaInfo, lesson, publishedTimes };
+  const api = { load, cachedRead, read, diaryProgress, services, local, dates, shanghai, articles, quotaInfo, lesson, publishedTimes };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else scope.OpsHubData = api;
 })(typeof window === 'object' ? window : globalThis);

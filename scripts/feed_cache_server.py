@@ -31,6 +31,7 @@ FEEDS = {
 
 _cache = {}
 _refreshing = set()
+_key_locks = {}
 _lock = threading.Lock()
 fetcher = None
 
@@ -82,21 +83,28 @@ def _load_disk(key):
 
 
 def _save_disk(key, entry):
+    import tempfile
+    tmp_path = None
     try:
         CONFIG_DIR.mkdir(parents=True, exist_ok=True)
         path = CONFIG_DIR / f"{key}.json"
-        tmp = CONFIG_DIR / f".{key}.tmp"
-        tmp.write_text(json.dumps({
-            "gz": base64.b64encode(entry["gz"]).decode("ascii"),
-            "etag": entry["etag"],
-            "content_type": entry["content_type"],
-            "last_modified": entry["last_modified"],
-            "fetched_at": entry["fetched_at"],
-        }), encoding="utf-8")
-        os.chmod(tmp, 0o600)
-        os.replace(tmp, path)
+        fd, tmp_path = tempfile.mkstemp(dir=str(CONFIG_DIR), prefix=f".{key}.")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump({
+                "gz": base64.b64encode(entry["gz"]).decode("ascii"),
+                "etag": entry["etag"],
+                "content_type": entry["content_type"],
+                "last_modified": entry["last_modified"],
+                "fetched_at": entry["fetched_at"],
+            }, fh)
+        os.chmod(tmp_path, 0o600)
+        os.replace(tmp_path, path)
     except OSError:
-        pass
+        if tmp_path:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
 
 
 _WORD_KEYS = ("id", "word", "phonetic", "definition_cn", "example_en", "example_cn", "group", "memory")
@@ -145,13 +153,13 @@ def refresh(key, fetch=None):
         }
         with _lock:
             _cache[key] = entry
-            _refreshing.discard(key)
         _save_disk(key, entry)
         return True
     except Exception:
+        return False
+    finally:
         with _lock:
             _refreshing.discard(key)
-        return False
 
 
 def get_entry(key, fetch=None, block=True):
@@ -171,12 +179,27 @@ def get_entry(key, fetch=None, block=True):
         if start_bg:
             _refreshing.add(key)
     if entry is None and block:
-        refresh(key, fetch)
+        with _lock:
+            klock = _key_locks.setdefault(key, threading.Lock())
+        with klock:
+            with _lock:
+                cached = _cache.get(key)
+            if cached is None:
+                cached = _load_disk(key)
+                if cached is not None:
+                    with _lock:
+                        _cache[key] = cached
+            if cached is None:
+                refresh(key, fetch)
         with _lock:
             entry = _cache.get(key)
         return entry, False
     if start_bg:
-        threading.Thread(target=refresh, args=(key, fetch), daemon=True).start()
+        try:
+            threading.Thread(target=refresh, args=(key, fetch), daemon=True).start()
+        except RuntimeError:
+            with _lock:
+                _refreshing.discard(key)
     return entry, True
 
 
@@ -199,7 +222,11 @@ def background_loop():
             for k in due:
                 _refreshing.add(k)
         for k in due:
-            threading.Thread(target=refresh, args=(k, default_fetch), daemon=True).start()
+            try:
+                threading.Thread(target=refresh, args=(k, default_fetch), daemon=True).start()
+            except RuntimeError:
+                with _lock:
+                    _refreshing.discard(k)
 
 
 class FeedCacheServer(ThreadingHTTPServer):
@@ -224,8 +251,10 @@ class FeedHandler(BaseHTTPRequestHandler):
 
     def _send(self, code, body=b"", content_type="application/json", extra=None, head_only=False):
         self.send_response(code)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
+        if content_type:
+            self.send_header("Content-Type", content_type)
+        if code not in (204, 304):
+            self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-cache")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
@@ -263,7 +292,7 @@ class FeedHandler(BaseHTTPRequestHandler):
             extra["Last-Modified"] = entry["last_modified"]
         inm = self.headers.get("If-None-Match")
         if inm and inm.strip() == entry["etag"]:
-            self._send(304, b"", extra={k: v for k, v in extra.items() if k != "Content-Type"}, head_only=True)
+            self._send(304, b"", content_type=None, extra=extra, head_only=True)
             return
 
         accepts_gzip = "gzip" in (self.headers.get("Accept-Encoding") or "").lower()

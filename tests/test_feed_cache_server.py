@@ -78,8 +78,11 @@ class FeedCacheTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
 
         # ETag conditional returns 304 empty body
-        st3, _, b3 = self.req("/f/words", {"If-None-Match": hdrs["etag"]})
+        st3, h3, b3 = self.req("/f/words", {"If-None-Match": hdrs["etag"]})
         self.assertEqual((st3, b3), (304, b""))
+        self.assertNotIn("content-length", h3)
+        self.assertNotIn("content-encoding", h3)
+        self.assertEqual(h3.get("etag"), hdrs["etag"])
 
     def test_stale_swr_serves_immediately_and_refreshes_in_background(self):
         old_fetch = mod.default_fetch
@@ -119,6 +122,27 @@ class FeedCacheTests(unittest.TestCase):
         self.assertIn("definition_cn", j["lessons"][0]["words"][0])
         self.assertNotIn("markdown", j["lessons"][0])
         self.assertNotIn("junk", j["lessons"][0]["words"][0])
+
+
+    def test_cold_single_flight_calls_upstream_once(self):
+        import time
+        calls = []
+        def slow_fetch(url, mode):
+            calls.append(url)
+            time.sleep(0.12)
+            return b'{"lessons": [{"date": "2027-01-01", "words": [{"word": "one"}]}]}', "application/json", None
+
+        results = []
+        def worker():
+            e, _ = mod.get_entry("words", slow_fetch, block=True)
+            results.append(e)
+
+        threads = [threading.Thread(target=worker) for _ in range(6)]
+        for t in threads: t.start()
+        for t in threads: t.join(timeout=5)
+        self.assertEqual(len(results), 6)
+        self.assertTrue(all(r is not None for r in results))
+        self.assertEqual(len(calls), 1)
 
 
 if __name__ == "__main__":
