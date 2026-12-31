@@ -1,11 +1,13 @@
 {
   "available": true,
-  "generated_at": "2026-12-30T21:06:00+08:00",
-  "today": "2026-12-30",
-  "warnings": [],
+  "generated_at": "2026-12-31T10:34:27+08:00",
+  "today": "2026-12-31",
+  "warnings": [
+    "缺少 2026-12-31 的今日计划，已回退到 2026-12-30-0810"
+  ],
   "today_plan": {
     "date": "2026-12-30",
-    "is_today": true,
+    "is_today": false,
     "file": "2026-12-30-0810.md",
     "headline": "📋 今日计划 -- 2026年12月30日 周三",
     "direction": "今天是返乡日，只留三个 10--15 分钟：出发前把人和包收口、小论文 A/B 写下一个字、上海电力 12/31 截止今天定报或不报。后台昨晚到今晨又叠了 V19 与 V11 两稿，本人一个字都还没落。",
@@ -42,7 +44,9 @@
         "note": "00-Inbox/硬节点台账.md L32 · 01-Daily/2026-12/2026-12-29.md L107 · [台账]"
       }
     ],
-    "warnings": []
+    "warnings": [
+      "缺少 2026-12-31 的今日计划，已回退到 2026-12-30-0810"
+    ]
   },
   "wip": {
     "file": "TODO.md",
@@ -75,23 +79,10 @@
         "day_basis": "单日",
         "date_precision": "day",
         "effective_date": "2026-12-28",
-        "days_left": -2,
+        "days_left": -3,
         "impact": "原 2026-10-27 为续费记录。本期按 12 月 28 日前后核对实际扣款。2026-12-24 凭证核实：每月 28 日前后自动扣款，11-29 14:05 实扣 667.64 元（招行 0441，12/01–02 另获汇率补贴 +6.39），继续保持自动续费；招行 0441 12/24 凭证余 840.56 元（够覆盖 12/28 扣款）",
-        "overdue_days": 2,
+        "overdue_days": 3,
         "needs_confirm": true
-      },
-      {
-        "kind": "node",
-        "date": "2026-12-30",
-        "type": "出行",
-        "title": "乘车返乡",
-        "decision": "按已约同行安排出发",
-        "status": "活跃",
-        "day_basis": "单日",
-        "date_precision": "day",
-        "effective_date": "2026-12-30",
-        "days_left": 0,
-        "impact": "12/24 已敲定去程。元旦婚礼另列，返沪时间按实确认。"
       },
       {
         "kind": "node",
@@ -103,7 +94,7 @@
         "day_basis": "单日",
         "date_precision": "day",
         "effective_date": "2026-12-31",
-        "days_left": 1,
+        "days_left": 0,
         "impact": "待报名 · 先向学工部（021-61655107）核实 2027 届取证时间、主要学生干部及荣誉认定，需入驻学生社区 2 年。将签名登记表 PDF、统计表、简历和证明材料发至 dlfdyzhaopin@126.com。公告未注明截止时刻。"
       },
       {
@@ -116,7 +107,7 @@
         "day_basis": "区间截止",
         "date_precision": "day",
         "effective_date": "2027-01-01",
-        "days_left": 2,
+        "days_left": 1,
         "impact": "同事 A 11/23 微信确认元旦结婚与行程；2026-11-26 本人确认：只随一份份子（1000 元），不担任伴郎、不额外张罗；12/24 10:20 已同大外部合作方 AAA立清 正式敲定 12/30 乘他的车返乡（返程上海亦已联系另一位外部合作方捎带）"
       },
       {
@@ -129,7 +120,7 @@
         "day_basis": "单日",
         "date_precision": "day",
         "effective_date": "2027-01-02",
-        "days_left": 3,
+        "days_left": 2,
         "impact": "2026-12-24 本人确认：当日用支付宝花呗 68.00 元新充 500 TRY 至同事 C土区账号，现有余额 500 TRY 专供 2027-01-02 扣费使用，下次需在 2027-02-02 前补款。下期补款单独提醒。"
       },
       {
@@ -142,7 +133,7 @@
         "day_basis": "单日",
         "date_precision": "day",
         "effective_date": "2027-01-04",
-        "days_left": 5,
+        "days_left": 4,
         "impact": "待核实 · 苏州，党员、硕士及以上、专业不限，团支书满1年，2027-08-31前取得双证，限报一岗，服务期至少4年"
       },
       {
@@ -155,7 +146,7 @@
         "day_basis": "单日",
         "date_precision": "day",
         "effective_date": "2027-01-09",
-        "days_left": 10,
+        "days_left": 9,
         "impact": "报名原截止 2026-12-21 16:00；12/19 08:25 微信零钱凭证已核实向「南通大学」实付 100.00 元报名缴费（早于 2026-12-24 12:00 缴费截止）；笔试 2027-01-09"
       },
       {
@@ -168,7 +159,7 @@
         "day_basis": "单日",
         "date_precision": "day",
         "effective_date": "2027-01-10",
-        "days_left": 11,
+        "days_left": 10,
         "impact": "12/24 官方支付宝 CSV 勾稽花呗总欠款 4,372.00 元（AirPods Max 2 实扣分期本金 3,104.65 − 12/06 还款 259.28 + 11-28 U净 0.55 + 12月 花呗有效消费 1,526.93 = 4,372.85，误差 0.85 元）；2026-12-10 首期已还清，后续每月 10 日按出账金额还"
       },
       {
@@ -181,7 +172,7 @@
         "day_basis": "单日",
         "date_precision": "day",
         "effective_date": "2027-02-02",
-        "days_left": 34,
+        "days_left": 33,
         "impact": "01/02 当期已备足，核对实际扣款后再补下一期。"
       },
       {
@@ -194,7 +185,7 @@
         "day_basis": "单日",
         "date_precision": "day",
         "effective_date": "2027-02-21",
-        "days_left": 53,
+        "days_left": 52,
         "impact": "在用账号两个：QQ 邮箱 1809009002、163 邮箱账号；2026-11-21 本人确认两账号均已使用，设备绑定无需再记"
       },
       {
@@ -207,7 +198,7 @@
         "day_basis": "单日",
         "date_precision": "day",
         "effective_date": "2027-09-22",
-        "days_left": 266,
+        "days_left": 265,
         "impact": "12/22 土区 Google AI Pro 年费掉线退回土区余额后，2026-12-24 本人截图实查（充值前）主账号余 4,115.72 TRY；按每月 22 日扣 500 TRY 估算，可覆盖 2027-01 至 2027-08 共 8 期，预计余 115.72 TRY，2027-09-22 前需补约 384.28 TRY"
       },
       {
@@ -220,7 +211,7 @@
         "day_basis": "单日",
         "date_precision": "day",
         "effective_date": "2027-11-17",
-        "days_left": 322,
+        "days_left": 321,
         "impact": "2026-11-21 本人确认自动续费已开启"
       },
       {
@@ -391,9 +382,9 @@
         "day_basis": "单日",
         "date_precision": "day",
         "effective_date": "2026-12-15",
-        "days_left": -15,
+        "days_left": -16,
         "impact": "导师 10/10 明确初稿截止 12/15。12/01 已有 V08；12/16 调整 3 个模块并起跑 8 组实验，12/17 未及当面汇报。12/21 送导师的是小论文。12/26 已形成 V10 扩充稿（128 页），本人审读、张老师问题清单、第五章实测及大论文实际交稿仍待核实。",
-        "overdue_days": 15
+        "overdue_days": 16
       },
       {
         "kind": "node",
@@ -405,9 +396,9 @@
         "day_basis": "单日",
         "date_precision": "day",
         "effective_date": "2026-12-28",
-        "days_left": -2,
+        "days_left": -3,
         "impact": "原 12/25，改至 12/28。12/28 16:00 前后本人已确认到账（15:58 告同事 D、16:06 告业务方 B）；原估 21 工作日 × 300 元 = 6,300.00 元，实发金额与入账卡号待查银行凭证后闭环并入账 finance。",
-        "overdue_days": 2
+        "overdue_days": 3
       },
       {
         "kind": "node",
@@ -419,9 +410,23 @@
         "day_basis": "单日",
         "date_precision": "day",
         "effective_date": "2026-12-28",
-        "days_left": -2,
+        "days_left": -3,
         "impact": "待核实 · 徐州，党员、主要学生干部满1年，认可班级团支书，2027-08-31前取得双证，限报1岗",
-        "overdue_days": 2
+        "overdue_days": 3
+      },
+      {
+        "kind": "node",
+        "date": "2026-12-30",
+        "type": "出行",
+        "title": "乘车返乡",
+        "decision": "按已约同行安排出发",
+        "status": "活跃",
+        "day_basis": "单日",
+        "date_precision": "day",
+        "effective_date": "2026-12-30",
+        "days_left": -1,
+        "impact": "12/24 已敲定去程。元旦婚礼另列，返沪时间按实确认。",
+        "overdue_days": 1
       }
     ],
     "weekly": [
@@ -494,22 +499,12 @@
     "file": "04-Resources/Archive/项目管理",
     "items": [
       {
-        "name": "发小婚礼随份子（元旦）",
-        "kind": "todo",
-        "relative": "00-Inbox/TODO.md#非论文事项状态台账",
-        "updated": "2026-12-30T00:00+08:00",
-        "updated_source": "file",
-        "date_hint": "2026-12-30",
-        "file_count": 1,
-        "summary": "当前状态：按 11/26 本人确认，随礼 1,000 元。12/24 10:20 已同大外部合作方 AAA立清 敲定 12/30 乘车返乡（返程上海亦已联系另一位外部合作方捎带）。；下一节点：按 硬节点台账 安排 12/30 出行；来源为 2026-12-24、微信#12月24日。"
-      },
-      {
         "name": "IEEE 论文",
         "kind": "todo",
         "relative": "00-Inbox/TODO.md#非论文事项状态台账",
-        "updated": "2026-12-30T00:00+08:00",
+        "updated": "2026-12-31T00:00+08:00",
         "updated_source": "file",
-        "date_hint": "2026-12-30",
+        "date_hint": "2026-12-31",
         "file_count": 1,
         "summary": "当前状态：⏸️ 暂停；下一节点：E-PAS 核心方法理解与状态决策完成后，本人重新排序"
       },
@@ -517,9 +512,9 @@
         "name": "日计划/Plog 生图、新模型、新 Skill 和工具链优化",
         "kind": "todo",
         "relative": "00-Inbox/TODO.md#非论文事项状态台账",
-        "updated": "2026-12-30T00:00+08:00",
+        "updated": "2026-12-31T00:00+08:00",
         "updated_source": "file",
-        "date_hint": "2026-12-30",
+        "date_hint": "2026-12-31",
         "file_count": 1,
         "summary": "当前状态：💤 可选冻结；下一节点：当前交付明确需要，且活跃 WIP 已完成"
       },
@@ -527,9 +522,9 @@
         "name": "知识库周日例行维护",
         "kind": "todo",
         "relative": "00-Inbox/TODO.md#非论文事项状态台账",
-        "updated": "2026-12-30T00:00+08:00",
+        "updated": "2026-12-31T00:00+08:00",
         "updated_source": "file",
-        "date_hint": "2026-12-30",
+        "date_hint": "2026-12-31",
         "file_count": 1,
         "summary": "当前状态：🔄 例行（2026-08-30 设立）：每周日对整个知识库做状态面更新，把过期 MD 文件完整刷新到当前口径；下一节点：每周日（可随周复盘一起执行）"
       },
@@ -537,17 +532,27 @@
         "name": "导师学术周报",
         "kind": "todo",
         "relative": "00-Inbox/TODO.md#非论文事项状态台账",
-        "updated": "2026-12-30T00:00+08:00",
+        "updated": "2026-12-31T00:00+08:00",
+        "updated_source": "file",
+        "date_hint": "2026-12-31",
+        "file_count": 1,
+        "summary": "当前状态：⏸️ 已豁免固定周报（2026-10-25 本人最新口径）：依据 硬节点台账，不再每周五例行生成并发送学术周报，改为论文有实质改稿或进展时直接把论文发导师审阅；下一节点：小论文已于 12/21 发给导师，跟进反馈；大论文待本人审读再汇报。见上方当前 WIP。"
+      },
+      {
+        "name": "发小婚礼随份子（元旦）",
+        "kind": "todo",
+        "relative": "00-Inbox/TODO.md#非论文事项状态台账",
+        "updated": "2026-12-31T00:00+08:00",
         "updated_source": "file",
         "date_hint": "2026-12-30",
         "file_count": 1,
-        "summary": "当前状态：⏸️ 已豁免固定周报（2026-10-25 本人最新口径）：依据 硬节点台账，不再每周五例行生成并发送学术周报，改为论文有实质改稿或进展时直接把论文发导师审阅；下一节点：小论文已于 12/21 发给导师，跟进反馈；大论文待本人审读再汇报。见上方当前 WIP。"
+        "summary": "当前状态：按 11/26 本人确认，随礼 1,000 元。12/24 10:20 已同大外部合作方 AAA立清 敲定 12/30 乘车返乡（返程上海亦已联系另一位外部合作方捎带）。；下一节点：按 硬节点台账 安排 12/30 出行；来源为 2026-12-24、微信#12月24日。"
       },
       {
         "name": "卓繁信息实习（后端／AI 落地）",
         "kind": "todo",
         "relative": "00-Inbox/TODO.md#非论文事项状态台账",
-        "updated": "2026-12-30T00:00+08:00",
+        "updated": "2026-12-31T00:00+08:00",
         "updated_source": "file",
         "date_hint": "2026-12-28",
         "file_count": 1,
@@ -557,7 +562,7 @@
         "name": "档案 MCP 对接",
         "kind": "todo",
         "relative": "00-Inbox/TODO.md#非论文事项状态台账",
-        "updated": "2026-12-30T00:00+08:00",
+        "updated": "2026-12-31T00:00+08:00",
         "updated_source": "file",
         "date_hint": "2026-12-24",
         "file_count": 1,
@@ -568,7 +573,7 @@
         "name": "个人资产与理财管理",
         "kind": "todo",
         "relative": "00-Inbox/TODO.md#非论文事项状态台账",
-        "updated": "2026-12-30T00:00+08:00",
+        "updated": "2026-12-31T00:00+08:00",
         "updated_source": "file",
         "date_hint": "2026-12-27",
         "file_count": 1,
@@ -649,7 +654,7 @@
         "name": "秋招与就业材料",
         "kind": "todo",
         "relative": "00-Inbox/TODO.md#非论文事项状态台账",
-        "updated": "2026-12-30T00:00+08:00",
+        "updated": "2026-12-31T00:00+08:00",
         "updated_source": "file",
         "date_hint": "2026-12-24",
         "file_count": 1,
@@ -659,7 +664,7 @@
         "name": "班务与近期协助事项（11/30 新一轮）",
         "kind": "todo",
         "relative": "00-Inbox/TODO.md#非论文事项状态台账",
-        "updated": "2026-12-30T00:00+08:00",
+        "updated": "2026-12-31T00:00+08:00",
         "updated_source": "file",
         "date_hint": "2026-12-17",
         "file_count": 1,
@@ -669,7 +674,7 @@
         "name": "英语六级（CET-6）",
         "kind": "todo",
         "relative": "00-Inbox/TODO.md#非论文事项状态台账",
-        "updated": "2026-12-30T00:00+08:00",
+        "updated": "2026-12-31T00:00+08:00",
         "updated_source": "file",
         "date_hint": "2026-12-24",
         "file_count": 1,
@@ -690,7 +695,7 @@
         "name": "井盖、软著、LinkAble、马德忠老师课题/论文",
         "kind": "todo",
         "relative": "00-Inbox/TODO.md#非论文事项状态台账",
-        "updated": "2026-12-30T00:00+08:00",
+        "updated": "2026-12-31T00:00+08:00",
         "updated_source": "file",
         "date_hint": "2026-10-04",
         "file_count": 1,
@@ -700,7 +705,7 @@
         "name": "高血压大创顾问",
         "kind": "todo",
         "relative": "00-Inbox/TODO.md#非论文事项状态台账",
-        "updated": "2026-12-30T00:00+08:00",
+        "updated": "2026-12-31T00:00+08:00",
         "updated_source": "file",
         "date_hint": "2026-09-02",
         "file_count": 1,
@@ -733,7 +738,7 @@
     "notes": [],
     "todo_ledger": {
       "file": "00-Inbox/TODO.md",
-      "updated": "2026-12-30T00:00+08:00",
+      "updated": "2026-12-31T00:00+08:00",
       "total": 13
     }
   },
