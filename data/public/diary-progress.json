@@ -1,67 +1,54 @@
 {
   "public": true,
-  "date": "2026-12-31",
-  "slot": "20:00",
-  "updatedAt": "2026-12-31T20:00:05+08:00",
-  "mode": "rules",
+  "date": "2027-01-01",
+  "slot": "",
+  "updatedAt": "",
+  "mode": "empty",
   "model": "",
-  "summary": "共 3 项安排，已完成 0 项，进行中 0 项，待做 3 项，待核实 0 项。",
-  "tasks": [
-    {
-      "text": "求职与申请",
-      "status": "todo"
-    },
-    {
-      "text": "论文写作与修改 · 1",
-      "status": "todo"
-    },
-    {
-      "text": "论文写作与修改 · 2",
-      "status": "todo"
-    }
-  ],
-  "next": "优先处理「求职与申请」",
+  "summary": "今日尚未刷新，可展开昨日记录。",
+  "tasks": [],
+  "next": "",
   "note": "仅展示脱敏主题和进度。草稿及核对依据保留在本机。",
   "previous": {
     "public": true,
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "slot": "24:00",
-    "updatedAt": "2026-12-31T00:00:00+08:00",
+    "updatedAt": "2027-01-01T00:00:00+08:00",
     "mode": "minimax",
     "model": "MiniMax-M3.1-Flash",
-    "summary": "共 7 项安排，已完成 1 项，进行中 1 项，待做 5 项，待核实 0 项。",
+    "summary": "共 7 项安排，已完成 0 项，进行中 1 项，待做 3 项，待核实 3 项。",
     "tasks": [
       {
-        "text": "出行与返程安排 · 1",
+        "text": "求职与申请",
         "status": "todo"
       },
       {
-        "text": "论文写作与修改",
+        "text": "论文写作与修改 · 1",
         "status": "todo"
       },
       {
-        "text": "求职与申请 · 1",
+        "text": "论文写作与修改 · 2",
         "status": "todo"
       },
       {
-        "text": "出行与返程安排 · 2",
+        "text": "其他事项 · 1",
+        "status": "unknown"
+      },
+      {
+        "text": "工作台与工具维护",
+        "status": "unknown"
+      },
+      {
+        "text": "其他事项 · 2",
+        "status": "unknown"
+      },
+      {
+        "text": "其他事项 · 3",
         "status": "doing"
-      },
-      {
-        "text": "个人事项",
-        "status": "todo"
-      },
-      {
-        "text": "求职与申请 · 2",
-        "status": "todo"
-      },
-      {
-        "text": "其他事项",
-        "status": "done"
       }
     ],
-    "next": "优先处理「论文写作与修改」",
+    "next": "优先处理「论文写作与修改 · 1」",
     "note": "仅展示脱敏主题和进度。草稿及核对依据保留在本机。"
   },
-  "nextAt": "2027-01-01T00:00:00+08:00"
+  "nextAt": "2027-01-01T10:00:00+08:00"
 }
