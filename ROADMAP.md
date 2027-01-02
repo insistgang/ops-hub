@@ -2,6 +2,12 @@
 
 ## 近期里程碑
 
+- **2026-12-31 23:33 · 定时流水线账本改为只读核验，消除与 GitHub Actions 的双写覆盖冲突**：
+  - **根因**：`finance/app` 私有仓 GitHub Actions 已负责将账本自动发布到阿里云（`--keep-names` 保留真实人名、遮蔽账户号码，Nginx `portal-auth` 保护，未登录返回 401），而本仓 `sync_all.py` 第 3 步仍在定时调用无参数 `finance_publish.py`（内部 `scrub_deep` 做姓名代号化）。实测当前线上 JSON 经旧代号化函数后有 35 个字段不同，下一次 09:00/21:00 定时触发即会把线上 `--keep-names` 版本覆盖回代号化版本。
+  - **改动**：`scripts/sync_all.py` 第 3 步改为执行 `finance_publish.py --verify`（只读核验线上账本，不触发日记入账、不做代号化、不写服务器或本地账本文件）；核验结果仍写入运行记录，但失败只告警、不阻断后续聊天同步。同步更新 `AGENTS.md`（保留原有未提交改动）、`docs/PRD.md`、`docs/finance-access.md`（修正匿名只读旧描述为当前密码保护状态，并注明发布分工）。新增 `tests/test_sync_all.py` 两项边界回归。
+  - **边界与回滚**：两个 Git 仓按主人决定保持独立不合并（外层本地无远端复盘仓 + 内层 GitHub 私有仓）；未 commit、未 push、未改服务器配置或当前线上版本。旧显式入口 `ops finance` 与无参数 `finance_publish.py` 仍保留旧代号化发布逻辑，已在文档标明未经本人确认勿用。原文件备份在 `.tmp/finance-publish-guard/20261231-233137/`。
+  - **验证**：全量 Python 测试 `Ran 335 tests ... OK`（含新增 2 项）；真实执行 `finance_publish.py --verify` 退出码 0，执行前后服务器线上 JSON SHA-256、`/var/www/finance` 指向及 JSON 目标路径完全一致；真实仓库 HEAD 仍为 `a128cdf2`。未直接运行完整 `sync_all.py`（避免触发未授权的 Git push、阿里云发布与聊天合并）。
+
 - 2026-12-26 10:10，新增行动工作台只读投影：`scripts/workbench_source.py`（规则移植自 guihua v2.2 的 `parsers.js`、`daily-context-core.js`、`decision-engine.js`）只读 `日记.md`、`微信.md`、`01-Daily/` 与项目状态文件，产出 25 分钟行动建议、项目真实状态、今日时间线与微信摘要；`knowledge_source.collect()` 将其写入 `workbench` 字段，`js/workbench-today.js` 在今日页渲染「下一步与项目状态」卡片（`index.html` 新增 `#workbench-card` 与脚本）。项目状态文件经本机私有映射 `data/private/workbench_paths.json` 指向论文总库 `/Users/insistgang/Documents/论文/01-大论文-违建识别/项目状态.md`。公开边界：`sanitize_public.build_public_knowledge` 白名单不变，`tests/test_workbench_source.py` 断言 `workbench` 不进入公开产物。新增 13 项 Python 回归与 2 项渲染器测试。
 
 - 2026-12-23 10:03，修复首页启动前闪现旧版外壳与静态占位：脚本就绪前只显示中性启动画面，版本徽标更新为 v3.4，关键脚本缺失时显示刷新提示。`knowledge_source.py` 支持 `YYYY-MM-DD-HHMM.md` 今日计划文件，公开脱敏别名补登 12 月新增姓名。阿里云 OPS 站点新增 `Cache-Control: no-cache, must-revalidate`。OPS 提交 `03ff945` 已推送并发布，线上核验 60/60，当日计划识别为 `2026-12-23-0955.md`；财务看板 `0094215` 已部署至 12-22（90 笔、4,316.51 元），OPS 财务工作区实测可读取。

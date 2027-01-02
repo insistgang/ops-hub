@@ -6,7 +6,7 @@
 1. 采集：探针 + 知识库投影 + 公开脱敏产物
 2. GitOps：提交并推送 GitHub（GitHub Pages 由此刷新）
 3. 阿里云：发布到独立 release 目录并切换 nginx（GitHub 推送不会自动更新它）
-4. 财务：把日记里的个人消费同步进账本并发布
+4. 财务：只读核验线上账本是否可读（不自动发布，避免覆盖 financial-dashboard Actions 发布版本）
 5. 助手聊天记录：本机与阿里云 SQLite 聊天记录双向合并并保留原始时间戳
 6. 同步服务：只读核对阿里云 ops-vita-sync 与仓库代码是否一致（不自动部署）
 
@@ -86,8 +86,11 @@ def main():
     collected = step("1/6 采集 + GitOps 推送", [sys.executable, str(SCRIPTS / "collector.py"), "--push"])
     ok &= collected
     ok &= step("2/6 发布阿里云", [sys.executable, str(SCRIPTS / "publish_aliyun.py")])
-    finance_ok = step("3/6 账本同步与发布", [sys.executable, str(SCRIPTS / "finance_publish.py")])
-    ok &= finance_ok
+    # 线上账本发布统一走私有仓 financial-dashboard 的 GitHub Actions；此处只读核验，不自动覆盖。
+    finance_ok = step("3/6 账本线上只读核验（不自动发布）", [sys.executable, str(SCRIPTS / "finance_publish.py"), "--verify"])
+    if not finance_ok:
+        print("ℹ️ 账本线上只读核验未通过，仅记录告警并继续后续步骤；定时流水线不会自动改写线上账本。")
+    print("ℹ️ 账本发布由私有仓 financial-dashboard 的 GitHub Actions 负责；此处不执行日记入账或姓名代号化发布。")
     chat_ok = step("4/6 助手聊天记录双向同步", [sys.executable, str(SCRIPTS / "sync_assistant_chats.py")])
     ok &= chat_ok
     try:

@@ -71,7 +71,7 @@ Desktop/个人工具/ops-hub/
 │   ├── sanitize_public.py     # 白名单裁剪、姓名/路径/私网 IP 脱敏与泄露阻断器
 │   ├── knowledge_source.py    # 知识库只读解析器（今日计划 + 硬节点 + 项目台账 + 财务复盘 + 日记精力/待办）
 │   ├── workbench_source.py    # 行动工作台只读解析（规则移植自 guihua v2.2：项目状态、今日时间线、微信摘要、25 分钟行动建议）
-│   ├── sync_all.py            # 五步定时同步总入口：采集+GitOps → 阿里云发布 → 账本同步 → 线上核验 → 同步服务核对
+│   ├── sync_all.py            # 六步定时同步总入口：采集+GitOps → 阿里云发布 → 账本只读核验 → 聊天同步 → 线上核验 → 同步服务核对
 │   ├── publish_aliyun.py      # 阿里云独立 release 发布、MD5 复核、nginx 切换与历史滚动清理
 │   ├── feed_cache_server.py   # 公开外部卡片来源的白名单缓存代理（SWR、gzip、ETag，仅监听回环）
 │   ├── deploy_vita_sync.py    # 阿里云 ops-vita-sync 同步服务：只读核对与显式部署（不碰口令与数据目录）
@@ -119,6 +119,7 @@ Desktop/个人工具/ops-hub/
 ### VitaFlow 接入边界
 - 原生挂载在 `#vitaflow-native`（无 iframe，单实例，Chart.js 在真实 `window` 上初始化），事件函数白名单见 `vitaflow/src/native/ui-handlers.json`（新增交互须同步名单与测试）。
 - 今日与详情共用 `vitaflow_*` 存储；公开只读快照仅存内存，不覆盖访客本机记录。本机回环桥接或私有连接沿用 `revision` 与冲突选择，空口令绝不回退旧凭据。
+- 宿主仅保留单页头、分区导航、紧凑同步状态条与页尾折叠参考/设置区；四维卡片在无手动评分时只读展示最近日记的精力/情绪/专注分数并标注日期，不回写到 `vitaflow_accounts`，主线推进不推断。
 - 修改 `vitaflow/` 源码后运行 `node build.mjs` 及 `(cd vitaflow && npm test)`。旧本地 `my-schedule.json` 已于 2026-11-08 退役，以阿里云 `ops-vita-sync` 当前记录为准，严禁从旧副本覆盖云端。
 - **服务端同步服务以仓库为准**：服务代码 `vitaflow/local-sync-server.mjs` 与 unit `vitaflow/sync-service/ops-vita-sync.service` 是唯一真源，服务器 `/opt/ops-vita-sync/` 只是部署副本。`ops sync-service status` 只读核对，`ops sync-service deploy` 显式部署；部署脚本只写服务代码、unit（含 drop-in）与 nginx 托管区域三处路径，严禁写入 `/etc/ops-vita-sync/sync-token` 与 `/var/lib/ops-vita-sync/`，定时流水线只做核对不自动部署。
 - **nginx 路由同样以仓库为准**：`vitaflow/sync-service/finance-api-routes.nginx` 是 `/api/public` 与 `/api/data` 两段路由的唯一真源，线上以 `# BEGIN/END ops-hub managed` 标注圈定托管区域，其余站点内容（鉴权、TLS、账本路径）不得改动；`ops sync-service nginx-install` 走「备份 → `nginx -t` 门禁 → reload」，不过就回滚。systemd drop-in `public-read.conf` 决定公开只读开关与允许来源域名，丢失会导致 finance/ops 域名被拒；本机桥接由 `ops sync-service bridge-install` 部署，脚本副本与 launchd 配置以仓库为准，令牌永不生成。
@@ -132,6 +133,7 @@ Desktop/个人工具/ops-hub/
 ### 体重与财务接入边界
 - **体重 (`#weight-native`)**：节点加 `weight-` 前缀，沿用 `weight-tracker:universal:v1` 格式。公开投影仅含本人记录（丢弃本机小组与他人）；浏览器已有记录时仅补齐缺失基准项，绝不覆盖或清空现有本机数据，存储损坏时原样保留待人工恢复。
 - **财务 (`#finance-native`)**：节点加 `finance-` 前缀，页面初始化自动请求 `https://finance.insistgang.top/data/financial_data.json`，账本**仅保存在页面内存**，不写 `localStorage` / `IndexedDB` / 公开快照，401/403 时清空可见值并如实提示，不索取密码。未经本人独立确认，不得修改服务器鉴权或 CORS 配置。
+- **账本发布单一来源（2026-12-31 起）**：线上账本发布由私有仓 `~/Desktop/个人工具/finance/app`（GitHub `insistgang/financial-dashboard`，私有）的 GitHub Actions 执行，采用密码保护下保留真实人名、遮蔽账户号码口径。`sync_all.py` 第 3 步只运行 `finance_publish.py --verify` 只读核验（不触发日记入账、不做姓名代号化、不写服务器或本地账本文件，失败只告警并写入运行记录，不阻断后续步骤）。注意：无参数直接运行 `finance_publish.py` 或显式运行 `ops finance` 仍会走旧的姓名代号化发布逻辑，未经本人明确确认不得执行。
 
 ### 静态资源缓存版本
 `index.html` 中所有本地 js/css 均带 `?v=x.y.z`。**修改任何前端代码或原生产物后必须同步提升对应版本号**，`tests/test_asset_versions.cjs` 会在测试阶段强制拦截漏升版本。
@@ -143,7 +145,7 @@ Desktop/个人工具/ops-hub/
 纯 Python 3 标准库实现，零第三方 pip 依赖：
 * `ops status`：终端彩色打印三端算力、求职置顶摘要、项目与六级倒计时、知识库必做与硬节点、体重及今日四勾。
 * `ops dispatch [关键词]`：展示三端分工矩阵，或按前后端同源规则给出任务归宿与 SSH 指引。
-* `ops sync [--push] [--all]`：采集刷新快照，并双向同步本机与阿里云的助手 SQLite 聊天记录；`--push` 触发 GitOps（带文件锁与脏工作区保护：暂存区含非托管文件时跳过提交并提示整理；仅存在于工作区的未暂存改动不阻断，本次只提交托管产物）；`--all` 执行完整同步流水线（聊天同步+采集+GitHub+阿里云+账本）。聊天原文只存私有 SQLite 与两端私有备份，严禁提交进公开 Git 仓库。
+* `ops sync [--push] [--all]`：采集刷新快照，并双向同步本机与阿里云的助手 SQLite 聊天记录；`--push` 触发 GitOps（带文件锁与脏工作区保护：暂存区含非托管文件时跳过提交并提示整理；仅存在于工作区的未暂存改动不阻断，本次只提交托管产物）；`--all` 执行完整同步流水线（采集+GitOps+阿里云发布+账本只读核验+聊天同步+线上/同步服务核对；不自动发布账本）。聊天原文只存私有 SQLite 与两端私有备份，严禁提交进公开 Git 仓库。
 * `ops chats [sync|list] [--query 关键词]`：`sync`（默认）经 SSH 双向合并本机 `data/private/assistant/chats.db` 与服务器 `/var/lib/ops-assistant/chat_history.db`，保留原始时间戳并各保留最近 5 份数据库备份；`list` 离线列出本机历史记录。
 * `ops career <list|add|update>`：查看求职投影；`add/update` 仅在上游 Career-Copilot 缺失时作为回退维护。
 * `ops check <起了|动了|写了|关了>`：打卡今日四勾（跨天自动归档重置）。

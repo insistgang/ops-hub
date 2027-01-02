@@ -168,15 +168,45 @@ def _proxy_opener(proxy):
     return urllib.request.build_opener(handler)
 
 
+_BASIC_AUTH_HOSTS = frozenset({"finance.insistgang.top", "ops.insistgang.top"})
+
+
+def _basic_auth_credential_for(url):
+    if not isinstance(url, str):
+        return None
+    import base64
+    import urllib.parse
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != "https" or parsed.hostname not in _BASIC_AUTH_HOSTS:
+        return None
+    raw = os.environ.get("OPS_BASIC_AUTH", "").strip()
+    if not raw:
+        try:
+            raw = json.loads((PRIVATE_DIR / "ops_basic_auth.json").read_text(encoding="utf-8")).get("credential", "").strip()
+        except (OSError, ValueError):
+            return None
+    if not raw or ":" not in raw:
+        return None
+    token = base64.b64encode(raw.encode("utf-8")).decode("ascii")
+    return f"Basic {token}"
+
+
+def _authed_request(url):
+    header = _basic_auth_credential_for(url)
+    if header is None:
+        return url
+    return urllib.request.Request(url, headers={"Authorization": header})
+
+
 def _read_once(url, timeout, proxy=None):
     opener = _proxy_opener(proxy) if proxy else urllib.request.build_opener()
-    with opener.open(url, timeout=timeout) as response:
+    with opener.open(_authed_request(url), timeout=timeout) as response:
         return response.read()
 
 
 def _read_once_with_status(url, timeout, proxy=None):
     opener = _proxy_opener(proxy) if proxy else urllib.request.build_opener()
-    with opener.open(url, timeout=timeout) as response:
+    with opener.open(_authed_request(url), timeout=timeout) as response:
         return response.read(), response.status
 
 

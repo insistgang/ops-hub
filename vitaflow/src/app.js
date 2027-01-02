@@ -288,12 +288,37 @@
                 const element = document.getElementById(id);
                 if (element) element.textContent = value;
             };
+            const diaryDay = (() => {
+                try {
+                    if (typeof window === 'undefined') return null;
+                    const privateKnowledge = window.__OPS_KNOWLEDGE__;
+                    const privateEnergy = privateKnowledge && privateKnowledge.available === true ? privateKnowledge.energy : null;
+                    const energy = privateEnergy || window.__OPS_PUBLIC_ENERGY__ || null;
+                    return energy && Array.isArray(energy.days) && energy.days[0] ? energy.days[0] : null;
+                } catch (_) { return null; }
+            })();
+            const diaryLabels = { physical: '精力', emotional: '情绪', focus: '专注' };
             ['physical', 'emotional', 'focus', 'meaning'].forEach(account => {
-                const score = accountsData[account].score;
-                const displayScore = score == null ? '—' : score;
+                const score = accountsData[account]?.score;
+                const manual = typeof score === 'number' && Number.isFinite(score);
+                const metric = diaryLabels[account] ? diaryDay?.metrics?.[diaryLabels[account]] : null;
+                const hasDiary = metric && Number.isFinite(metric.score) && Number.isFinite(metric.scale) && metric.scale > 0;
+                let displayScore = '—';
+                if (manual) displayScore = score;
+                else if (hasDiary) {
+                    const value = Number.isInteger(metric.score) ? String(metric.score) : metric.score.toFixed(1);
+                    displayScore = value + '/' + metric.scale;
+                }
+                const scoreEl = document.getElementById(account + 'Score');
                 setText(account + 'Score', displayScore);
+                if (scoreEl?.dataset) scoreEl.dataset.source = manual ? 'manual' : hasDiary ? 'diary' : 'none';
                 setText(account + 'Progress', displayScore);
-                updateProgressRing(account, score);
+                const badge = document.getElementById(account + 'TrendBadge');
+                if (badge) {
+                    const dateLabel = diaryDay?.date ? String(diaryDay.date).slice(5).replace('-', '/') : '';
+                    badge.textContent = manual ? '手动记录' : hasDiary ? ('日记参考' + (dateLabel ? ' · ' + dateLabel : '')) : '尚未记录';
+                }
+                updateProgressRing(account, manual ? score : null);
             });
             const streak = localStorage.getItem('vitaflow_streak') || '0';
             const completed = localStorage.getItem('vitaflow_completed') || '0';

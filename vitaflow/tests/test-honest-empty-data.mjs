@@ -112,6 +112,48 @@ vm.runInContext('updateMainScores()', scoreContext);
 assert.equal(scoreElements.get('physicalScore')?.textContent, 0, 'a recorded zero must remain visible');
 assert.equal(scoreElements.get('avgScore')?.textContent, 45, 'average only recorded numeric scores');
 
+const diaryScoreElements = new Map();
+const diaryScoreContext = vm.createContext({
+  accountsData: {
+    physical: { score: null, history: [] },
+    emotional: { score: null, history: [] },
+    focus: { score: null, history: [] },
+    meaning: { score: null, history: [] },
+  },
+  window: {
+    __OPS_PUBLIC_ENERGY__: {
+      days: [{ date: '2026-07-01', metrics: {
+        精力: { score: 7, scale: 10 },
+        情绪: { score: 5.5, scale: 10 },
+        专注: { score: 6, scale: 10 },
+      } }],
+    },
+  },
+  localStorage: new MemoryStorage(),
+  document: {
+    getElementById(id) {
+      if (!diaryScoreElements.has(id)) diaryScoreElements.set(id, { textContent: '', style: {}, dataset: {} });
+      return diaryScoreElements.get(id);
+    },
+    querySelector() { return { style: {} }; },
+  },
+  updateProgressRing() {},
+});
+vm.runInContext(extract('        function updateMainScores()', '        function renderAllTrendCharts()'), diaryScoreContext);
+vm.runInContext('updateMainScores()', diaryScoreContext);
+assert.equal(diaryScoreElements.get('physicalScore')?.textContent, '7/10', '无手动评分时只读回退到日记分数');
+assert.equal(diaryScoreElements.get('emotionalScore')?.textContent, '5.5/10');
+assert.equal(diaryScoreElements.get('focusScore')?.textContent, '6/10');
+assert.equal(diaryScoreElements.get('meaningScore')?.textContent, '—', '推进账户没有日记指标，不得推断');
+assert.equal(diaryScoreElements.get('physicalScore')?.dataset.source, 'diary');
+assert.equal(diaryScoreElements.get('physicalTrendBadge')?.textContent, '日记参考 · 07/01');
+assert.equal(diaryScoreElements.get('avgScore')?.textContent, '—', '平均分只统计手动记录');
+diaryScoreContext.accountsData.physical.score = 0;
+vm.runInContext('updateMainScores()', diaryScoreContext);
+assert.equal(diaryScoreElements.get('physicalScore')?.textContent, 0, '手动记录零分优先于日记回退');
+assert.equal(diaryScoreElements.get('physicalScore')?.dataset.source, 'manual');
+assert.equal(diaryScoreElements.get('physicalTrendBadge')?.textContent, '手动记录');
+
 const rangeContext = vm.createContext({
   Date: FixedDate,
   formatLocalDate: date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,

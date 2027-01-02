@@ -32,12 +32,33 @@ test('backup and restore controls sit below the four-account overview and keep t
 
 function setup(saved = {}, { failWrites = false, ready = true, connected = true, conflict = false, fetchImpl, permission = 'granted', hidden = false, online = true } = {}) {
   class Element {
-    constructor() { this.value = ''; this.textContent = ''; this.disabled = false; this.dataset = {}; this.listeners = {}; this.attrs = {}; this.classes = new Set(); this.classList = { contains: key => this.classes.has(key) }; }
+    constructor() {
+      this.value = '';
+      this.textContent = '';
+      this.disabled = false;
+      this.dataset = {};
+      this.listeners = {};
+      this.attrs = {};
+      this.classes = new Set();
+      this.classList = {
+        contains: (key) => this.classes.has(key),
+        add: (key) => this.classes.add(key),
+        remove: (key) => this.classes.delete(key),
+        toggle: (key, force) => {
+          const on = force === undefined ? !this.classes.has(key) : !!force;
+          if (on) this.classes.add(key);
+          else this.classes.delete(key);
+          return on;
+        },
+      };
+    }
     addEventListener(type, fn) { this.listeners[type] = fn; }
     getAttribute(key) { return this.attrs[key]; }
+    setAttribute(key, value) { this.attrs[key] = String(value); }
+    removeAttribute(key) { delete this.attrs[key]; }
     click() { return this.listeners.click?.(); }
   }
-  const ids = Object.fromEntries(['url','key','connect','status','builtin','open','source','native','enable-bridge'].map(id => [`vitaflow-${id}`, new Element()]));
+  const ids = Object.fromEntries(['url','key','connect','status','builtin','open','source','native','enable-bridge','today'].map(id => [`vitaflow-${id}`, new Element()]));
   ids['vitaflow-url'].value = 'https://finance.insistgang.top/';
   const navigation = new Element(); navigation.attrs['data-vf-view'] = 'dailyPlan';
   const tab = new Element(); tab.classes.add('active');
@@ -127,8 +148,9 @@ test('unavailable or malformed owner bridge keeps browser records without connec
     await flushBridge();
     assert.equal(app.calls.filter(([type]) => type === 'connect').length, 0);
     assert.equal(app.storage.size, 0);
-    assert.match(app.ids['vitaflow-source'].textContent, /浏览器/);
-    assert.match(app.ids['vitaflow-status'].textContent, /就绪/);
+    assert.match(app.ids['vitaflow-source'].textContent, /安排日程/);
+    assert.equal(app.ids['vitaflow-status'].textContent, '');
+    assert.equal(app.ids['vitaflow-builtin'].hidden, true);
   }
 });
 
@@ -171,14 +193,14 @@ test('an absent bridge leaves first migration unmarked and preserves legacy fall
   const migrated = setup({ ...saved, ops_vitaflow_bridge_initialized: '1' }, { fetchImpl: async () => { throw new Error('unavailable'); } });
   await flushBridge();
   assert.equal(migrated.calls.filter(([type]) => type === 'connect').length, 0, 'a migrated device must not fall back to an older writer');
-  assert.match(migrated.ids['vitaflow-source'].textContent, /浏览器/);
+  assert.match(migrated.ids['vitaflow-source'].textContent, /安排日程/);
 });
 
 test('failed native bridge activation is never marked as migrated', async () => {
   const app = setup({ ops_vitaflow_mode: 'builtin' }, { connected: false, fetchImpl: async () => bridgeResponse(bridgePayload()) });
   await flushBridge();
   assert.equal(app.storage.has('ops_vitaflow_bridge_initialized'), false);
-  assert.match(app.ids['vitaflow-source'].textContent, /浏览器/);
+  assert.match(app.ids['vitaflow-source'].textContent, /安排日程/);
 });
 
 test('owner bridge waits for native readiness and probes only once', async () => {
@@ -228,10 +250,10 @@ test('editing connection fields cancels in-flight automatic setup without saving
 test('an owner bridge connection preserves the native pending-conflict state', async () => {
   const app = setup({}, { conflict: true, fetchImpl: async () => bridgeResponse(bridgePayload()) });
   await flushBridge();
-  assert.match(app.ids['vitaflow-source'].textContent, /待核对/);
+  assert.equal(app.ids['vitaflow-builtin'].hidden, false);
   assert.match(app.ids['vitaflow-status'].textContent, /差异|选择/);
   assert.match(app.ids['vitaflow-source'].textContent + app.ids['vitaflow-status'].textContent, /后台|公开/);
-  assert.doesNotMatch(app.ids['vitaflow-source'].textContent + app.ids['vitaflow-status'].textContent, /私有同步服务/);
+  assert.doesNotMatch(app.ids['vitaflow-status'].textContent, /私有同步服务/);
   assert.deepEqual(Object.fromEntries(app.storage), { ops_vitaflow_bridge_initialized: '1' }, 'pending conflict is an activated connection, not a reason to retry legacy writers');
 });
 
@@ -503,8 +525,9 @@ test('the host uses the native workspace and keeps browser mode explicit', () =>
   assert.equal(app.ids['vitaflow-url'].value, 'https://finance.insistgang.top/');
   assert.equal(app.calls.filter(([type]) => type === 'connect').length, 0, '新的云端默认地址不能触发自动连接');
   assert.equal(app.storage.size, 0, '首次打开不能自动保存或上传连接设置');
-  assert.match(app.ids['vitaflow-source'].textContent, /浏览器/);
-  assert.match(app.ids['vitaflow-status'].textContent, /就绪/);
+  assert.match(app.ids['vitaflow-source'].textContent, /安排日程/);
+  assert.equal(app.ids['vitaflow-status'].textContent, '');
+  assert.equal(app.ids['vitaflow-builtin'].hidden, true);
   assert.equal(app.navigation.disabled, false);
   app.navigation.click();
   assert.deepEqual(app.calls.at(-1), ['activate', 'dailyPlan']);
@@ -517,6 +540,15 @@ test('home shortcuts carry the current Shanghai day into the native workspace', 
   assert.deepEqual(app.calls.at(-1), ['activate', 'dailyPlan', '2026-11-07']);
 });
 
+test('section navigation marks the active view and the today button jumps with the Shanghai day', () => {
+  const app = setup();
+  app.navigation.click();
+  assert.equal(app.navigation.attrs['aria-current'], 'page');
+  app.ids['vitaflow-today'].click();
+  assert.deepEqual(app.calls.at(-1), ['activate', 'dailyPlan', '2026-11-07']);
+  assert.match(app.ids['vitaflow-status'].textContent, /已回到今天/);
+});
+
 test('saved private settings connect through the native API and remain available after switching to browser mode', async () => {
   const app = setup({ ops_vitaflow_url: 'http://127.0.0.1:8787/schedule-system-2.0.html?key=synthetic' });
   await new Promise(resolve => setImmediate(resolve));
@@ -525,7 +557,8 @@ test('saved private settings connect through the native API and remain available
   assert.deepEqual(app.calls.find(([type]) => type === 'connect'), ['connect', 'http://127.0.0.1:8787/schedule-system-2.0.html', 'synthetic']);
   assert.equal(app.ids['vitaflow-url'].value, 'http://127.0.0.1:8787/schedule-system-2.0.html');
   assert.equal(app.storage.get('ops_vitaflow_url'), 'http://127.0.0.1:8787/schedule-system-2.0.html?key=synthetic', '旧设置不得被静默迁移');
-  assert.match(app.ids['vitaflow-source'].textContent, /服务/);
+  assert.match(app.ids['vitaflow-status'].textContent, /私有同步服务/);
+  assert.equal(app.ids['vitaflow-builtin'].hidden, false);
   await app.ids['vitaflow-builtin'].click();
   assert.ok(app.calls.some(([type]) => type === 'browser'));
   assert.ok(app.storage.has('ops_vitaflow_url'));
@@ -587,17 +620,18 @@ test('failed private connection preserves an honest local data source', async ()
   app.ids['vitaflow-key'].value = 'synthetic';
   await app.ids['vitaflow-connect'].click();
   assert.match(app.ids['vitaflow-status'].textContent, /未连接|连接失败/);
-  assert.match(app.ids['vitaflow-source'].textContent, /浏览器/);
+  assert.match(app.ids['vitaflow-status'].textContent, /浏览器/);
 });
 
 test('an unresolved private conflict is not presented as adopted server data and clears after resolution', async () => {
   const app = setup({}, { conflict: true });
   app.ids['vitaflow-key'].value = 'synthetic';
   await app.ids['vitaflow-connect'].click();
-  assert.match(app.ids['vitaflow-source'].textContent, /待核对/);
+  assert.match(app.ids['vitaflow-status'].textContent, /差异|选择/);
+  assert.equal(app.ids['vitaflow-builtin'].hidden, false);
   app.resolveConflict();
   assert.doesNotMatch(app.ids['vitaflow-status'].textContent, /差异|选择/);
-  assert.match(app.ids['vitaflow-source'].textContent, /服务/);
+  assert.match(app.ids['vitaflow-status'].textContent, /私有同步服务/);
 });
 
 test('reinitializing the host does not bind or connect the native workspace twice', async () => {

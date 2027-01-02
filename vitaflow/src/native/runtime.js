@@ -261,7 +261,11 @@
         renderCalendar();
         renderTodoList();
       }
-      document.getElementById(view)?.scrollIntoView({ behavior: 'auto', block: 'start' });
+      const target = document.getElementById(view);
+      const fold = target?.querySelector?.('details.hub-native-disclosure');
+      if (fold) fold.open = true;
+      for (let box = target?.closest?.('details'); box; box = box.parentElement?.closest?.('details')) box.open = true;
+      target?.scrollIntoView({ behavior: 'auto', block: 'start' });
     }
     const resize = () => {
       for (const chart of Object.values(accountCharts)) chart?.resize?.();

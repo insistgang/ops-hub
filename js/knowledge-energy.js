@@ -30,6 +30,11 @@
     }
   }
 
+  function formatDiaryScore(metric) {
+    const value = Number.isInteger(metric.score) ? String(metric.score) : metric.score.toFixed(1);
+    return `${value}/${metric.scale}`;
+  }
+
   function renderAccountReferences(day) {
     const links = [
       ['physicalScore', '精力', '日记整体精力'],
@@ -37,24 +42,71 @@
       ['focusScore', '专注', '日记专注'],
     ];
     for (const [id, metricName, label] of links) {
-      const parent = document.getElementById(id)?.parentElement;
-      const metric = day?.metrics?.[metricName];
+      const scoreEl = document.getElementById(id);
+      const parent = scoreEl?.parentElement;
       if (!parent) continue;
-      let reference = references.get(id);
-      if (!reference && metric && Number.isFinite(metric.score) && Number.isFinite(metric.scale) && metric.scale > 0) {
-        reference = document.createElement('span');
-        reference.className = 'diary-account-reference';
-        parent.appendChild(reference);
-        references.set(id, reference);
-      }
-      if (!reference) continue;
+      const metric = day?.metrics?.[metricName];
       const valid = metric && Number.isFinite(metric.score) && Number.isFinite(metric.scale) && metric.scale > 0;
-      reference.hidden = !valid;
-      reference.textContent = valid ? `${label} ${metric.score}/${metric.scale} · ${day.date || '日期未知'}` : '';
+      const source = scoreEl?.dataset?.source;
+      const text = String(scoreEl?.textContent ?? '').trim();
+      const manual = source === 'manual' || (source !== 'diary' && text !== '' && text !== '—');
+      const dateLabel = day?.date ? String(day.date) : '日期未知';
+      let badge = parent.querySelector?.('.trend-badge') || null;
+      let reference = references.get(id);
+      const ensureReference = () => {
+        if (!reference) {
+          reference = document.createElement('span');
+          reference.className = 'diary-account-reference';
+          parent.appendChild(reference);
+          references.set(id, reference);
+        }
+        return reference;
+      };
+      if (manual) {
+        if (badge && source === 'manual') badge.textContent = '手动记录';
+        if (valid) {
+          reference = ensureReference();
+          reference.hidden = false;
+          reference.textContent = `${label} ${formatDiaryScore(metric)} · ${dateLabel}`;
+        } else if (reference) {
+          reference.hidden = true;
+          reference.textContent = '';
+        }
+      } else if (valid) {
+        if (scoreEl) {
+          scoreEl.textContent = formatDiaryScore(metric);
+          if (scoreEl.dataset) scoreEl.dataset.source = 'diary';
+        }
+        if (badge) {
+          badge.textContent = '日记参考 · ' + dateLabel;
+          if (reference) {
+            reference.hidden = true;
+            reference.textContent = '';
+          }
+        } else {
+          reference = ensureReference();
+          reference.hidden = false;
+          reference.textContent = `${label} ${formatDiaryScore(metric)} · ${dateLabel}`;
+        }
+      } else {
+        if (source === 'diary' && scoreEl) {
+          scoreEl.textContent = '—';
+          if (scoreEl.dataset) scoreEl.dataset.source = 'none';
+          if (badge) badge.textContent = '尚未记录';
+        }
+        if (reference) {
+          reference.hidden = true;
+          reference.textContent = '';
+        }
+      }
     }
   }
 
   window.addEventListener('ops:vitaflow-ready', () => {
+    placeInAccounts();
+    renderAccountReferences(latestDay);
+  });
+  window.addEventListener('ops:vitaflow-data', () => {
     placeInAccounts();
     renderAccountReferences(latestDay);
   });
@@ -145,9 +197,8 @@
   const inline = privateEnergy || window.__OPS_PUBLIC_ENERGY__ || null;
   if (inline) render(inline);
 
-  // energy.js 用固定 ?v= 加载会被浏览器长期缓存，每日同步改的是内容不是 URL。
-  // 线上改为直接取 energy.json（带时间戳、no-store）；file:// 或离线时 fetch 失败，
-  // 保留上面的内联数据，不报错、不显示假数据。
+  // 线上统一由 energy.json 单通道读取，使用 ETag 条件验证（no-cache）避免重复下载相同内容；
+  // file:// 或离线时仅使用本机内联数据，不报错、不显示假数据。
   if (!privateEnergy && (location.protocol === 'http:' || location.protocol === 'https:')) {
     fetch('data/public/energy.json', { cache: 'no-cache' })
       .then(response => (response.ok ? response.json() : null))

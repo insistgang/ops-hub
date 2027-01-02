@@ -139,5 +139,19 @@ class FetchResilienceTests(unittest.TestCase):
         self.assertTrue(ops_common.PROXY_CANDIDATES)
 
 
+    def test_basic_auth_only_attaches_to_allowed_https_hosts(self):
+        from unittest.mock import patch
+        with patch.dict("os.environ", {"OPS_BASIC_AUTH": "tester:dummy-pass"}, clear=False):
+            req_fin = ops_common._authed_request("https://finance.insistgang.top/data/financial_data.json")
+            req_ops = ops_common._authed_request("https://ops.insistgang.top/index.html")
+            req_pub = ops_common._authed_request("https://finance.insistgang.top/api/public")
+            req_other = ops_common._authed_request("https://example.invalid/x")
+            self.assertTrue(req_fin.get_header("Authorization"))
+            self.assertTrue(req_ops.get_header("Authorization"))
+            self.assertTrue(req_pub.get_header("Authorization"))
+            self.assertIsInstance(req_other, str)
+            self.assertEqual(ops_common._basic_auth_credential_for("http://finance.insistgang.top/x"), None)
+
+
 if __name__ == "__main__":
     unittest.main()

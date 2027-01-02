@@ -30,13 +30,21 @@
 }
 :is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
   :is(.workspace-actions button, .vitaflow-actions button) {
-  font-size: 14px;
-  min-height: 44px;
+  font-size: 13px;
+  min-height: 36px;
   color: var(--hub-text);
   background: var(--hub-surface);
   border: 1px solid var(--hub-border);
   border-radius: 6px;
-  padding: 9px 12px;
+  padding: 7px 11px;
+}
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace .vitaflow-actions button[hidden] {
+  display: none;
+}
+#tab-vitaflow .vitaflow-actions #vitaflow-enable-bridge {
+  border-color: var(--hub-accent);
+  color: var(--hub-accent);
+  background: var(--hub-tint);
 }
 :is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
   :is(.workspace-navigation, .vitaflow-navigation, .finance-tabs) {
@@ -65,7 +73,8 @@
   color: var(--hub-text);
   border-color: var(--hub-border);
 }
-:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace .finance-tabs [aria-selected='true'] {
+:is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
+  :is(.finance-tabs [aria-selected='true'], .vitaflow-navigation button.active, .vitaflow-navigation button[aria-current='page']) {
   background: var(--hub-accent);
   color: var(--hub-accent-text);
   border-color: var(--hub-accent);
@@ -258,17 +267,25 @@
 }
 
 /* Native controls stay intact; only the long secondary sections fold. */
-#tab-vitaflow .hub-native-mode {
+#tab-vitaflow .hub-native-status-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  padding: 11px 14px;
+  gap: 4px 16px;
+  padding: 9px 14px;
+  margin: 0 0 18px;
   border: 1px solid var(--hub-border);
-  border-left: 3px solid var(--hub-accent);
-  border-radius: 6px;
-  background: var(--hub-soft);
-  font-size: 14px;
+  border-radius: var(--hub-native-radius);
+  background: var(--hub-surface);
+  font-size: 13px;
+  line-height: 1.55;
+}
+#tab-vitaflow .hub-native-mode {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 13px;
 }
 #tab-vitaflow .hub-native-mode strong {
   color: var(--hub-text);
@@ -277,23 +294,107 @@
 #tab-vitaflow .hub-native-mode span {
   color: var(--hub-muted);
 }
-#tab-vitaflow .hub-native-mode:is([data-mode='conflict'], [data-mode='error']) {
-  border-left-color: var(--hub-alert);
+#tab-vitaflow .hub-native-mode[data-mode='conflict'] strong,
+#tab-vitaflow .hub-native-mode[data-mode='error'] strong {
+  color: var(--hub-alert);
+}
+#tab-vitaflow #vitaflow-status {
+  margin: 0;
+  color: var(--hub-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+#tab-vitaflow #vitaflow-status:empty {
+  display: none;
 }
 #tab-vitaflow .vitaflow-connection {
   border: 1px solid var(--hub-border);
   border-radius: var(--hub-native-radius);
   background: var(--hub-surface);
   box-shadow: none;
-  padding: 14px 18px;
+  padding: 0;
+  margin-top: 8px;
   font-size: 14px;
+}
+#tab-vitaflow .vitaflow-connection > summary {
+  cursor: pointer;
+  min-height: 46px;
+  padding: 11px 14px;
+  color: var(--hub-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+#tab-vitaflow .vitaflow-connection[open] > summary {
+  border-bottom: 1px solid var(--hub-border);
+}
+#tab-vitaflow .vitaflow-connection > p {
+  margin: 0;
+  padding: 12px 14px 0;
+  color: var(--hub-muted);
+  font-size: 13px;
+}
+#tab-vitaflow .vitaflow-connection-fields {
+  padding: 12px 14px 14px;
 }
 #tab-vitaflow .vitaflow-connection :is(p, label, input, button) {
   font-size: 14px;
 }
-#tab-vitaflow .vitaflow-connection .hub-native-source-detail {
-  margin: 12px 0;
+#tab-vitaflow .hub-native-group-title {
+  margin: 24px 0 10px;
+  color: var(--hub-text);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+#tab-vitaflow .hub-native-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+#tab-vitaflow .hub-native-tool-grid > .hub-native-disclosure,
+#tab-vitaflow .hub-native-tool-grid > .data-tools {
+  margin: 0;
+  border: 1px solid var(--hub-border);
+  border-radius: var(--hub-native-radius);
+  background: var(--hub-surface);
+  box-shadow: none;
+  min-width: 0;
+}
+#tab-vitaflow .hub-native-tool-grid > details[open] {
+  grid-column: 1 / -1;
+}
+#tab-vitaflow .hub-native-tool-grid .hub-native-disclosure > summary,
+#tab-vitaflow .hub-native-tool-grid > .data-tools > summary {
+  min-height: 48px;
+  padding: 11px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--hub-text);
+}
+#tab-vitaflow .hub-native-tool-grid .hub-native-disclosure-note {
+  margin-left: 10px;
+  font-size: 13px;
   color: var(--hub-muted);
+}
+#tab-vitaflow .hub-native-tool-grid .hub-native-disclosure-body,
+#tab-vitaflow .hub-native-tool-grid > .data-tools[open] > :not(summary) {
+  padding: 14px;
+  margin: 0;
+}
+#tab-vitaflow.hub-native-workspace > .hub-native-disclosure {
+  margin-top: 8px;
+}
+#tab-vitaflow.hub-native-workspace > .hub-native-disclosure > summary {
+  min-height: 46px;
+  padding: 11px 14px;
+  font-size: 14px;
+}
+#tab-vitaflow.hub-native-workspace > .hub-native-disclosure .hub-native-disclosure-note {
+  font-size: 13px;
+}
+#tab-vitaflow.hub-native-workspace > .hub-native-disclosure .hub-native-disclosure-body {
+  padding: 14px;
 }
 .hub-native-workspace #vitaflow-native.hub-native-enhanced {
   --surface: var(--hub-surface);
@@ -314,7 +415,8 @@
   padding: 0;
   max-width: none;
 }
-.hub-native-workspace #vitaflow-native.hub-native-enhanced .hub-native-duplicate-heading {
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .hub-native-duplicate-heading,
+.hub-native-workspace #vitaflow-native.hub-native-enhanced .user-profile {
   display: none;
 }
 .hub-native-workspace #vitaflow-native.hub-native-enhanced :is(.section-heading h2, .panel-title) {
@@ -400,12 +502,12 @@
 }
 .hub-native-workspace #vitaflow-native.hub-native-enhanced .account-card {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   text-align: left;
   align-items: center;
-  gap: 4px 10px;
-  padding: 18px;
-  min-height: 104px;
+  gap: 4px 12px;
+  padding: 16px 18px;
+  min-height: 96px;
 }
 .hub-native-workspace #vitaflow-native.hub-native-enhanced .accounts-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -413,32 +515,38 @@
   margin-bottom: 24px;
 }
 .hub-native-workspace #vitaflow-native.hub-native-enhanced .account-icon {
-  font-size: 25px;
-  margin: 0;
-  grid-row: 1 / 3;
+  display: none;
 }
 .hub-native-workspace #vitaflow-native.hub-native-enhanced .account-title {
   font-size: 15px;
   color: var(--hub-text);
   margin: 0;
+  grid-column: 1;
+  grid-row: 1;
 }
 .hub-native-workspace #vitaflow-native.hub-native-enhanced .account-score {
   font-size: 26px;
+  font-variant-numeric: tabular-nums;
   color: var(--hub-accent);
   margin: 0;
-  grid-column: 3;
+  grid-column: 2;
   grid-row: 1 / 3;
+  align-self: center;
   background: none;
   -webkit-text-fill-color: currentColor;
 }
 .hub-native-workspace #vitaflow-native.hub-native-enhanced .trend-badge {
-  grid-column: 2;
+  grid-column: 1;
+  grid-row: 2;
   padding: 0;
+  margin: 0;
   background: transparent;
+  justify-self: start;
 }
 .hub-native-workspace #vitaflow-native.hub-native-enhanced .diary-account-reference:not([hidden]) {
   grid-column: 1 / -1;
-  font-size: 14px;
+  grid-row: 3;
+  font-size: 13px;
   line-height: 1.55;
   color: var(--hub-muted);
   border-top: 1px solid var(--hub-border);
@@ -745,11 +853,22 @@
     grid-template-columns: 1fr;
   }
 }
+@media (max-width: 760px) {
+  #tab-vitaflow .hub-native-tool-grid {
+    grid-template-columns: 1fr;
+  }
+}
 @media (max-width: 640px) {
   :is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
     :is(.workspace-heading, .vitaflow-heading, .finance-heading) {
     flex-direction: column;
     gap: 14px;
+  }
+  #tab-vitaflow .vitaflow-actions {
+    width: 100%;
+  }
+  #tab-vitaflow .vitaflow-actions button {
+    flex: 1 1 auto;
   }
   :is(#tab-finance, #tab-vitaflow, #tab-weight).hub-native-workspace
     :is(.workspace-navigation, .vitaflow-navigation, .finance-tabs) {

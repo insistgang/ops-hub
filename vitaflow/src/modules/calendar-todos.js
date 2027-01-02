@@ -10,6 +10,14 @@
             const monthLabel = document.getElementById('currentMonth');
             if (monthLabel) monthLabel.textContent = currentYear + '年' + (currentMonth + 1) + '月';
 
+            const todoInput = document.getElementById('todoInput');
+            if (todoInput) {
+                const todayStr = formatLocalDate(new Date());
+                todoInput.placeholder = selectedDate === todayStr
+                    ? '输入今日待办...'
+                    : '输入 ' + selectedDate.slice(5).replace('-', '/') + ' 待办...';
+            }
+
             for (let i = 0; i < firstDay; i++) {
                 const empty = document.createElement('div');
                 empty.className = 'cal-day';

@@ -142,12 +142,14 @@
       }[mode];
     if (text)
       text.textContent = {
-        pending: '当前状态见下方提示。',
-        conflict: '请先在原工作区核对差异，再继续操作。',
-        error: '原记录已保留，详情见工作区提示。',
-        private: '可操作 · 公开快照在下方单独查看',
-        browser: '可操作 · 保存在此浏览器，公开快照独立展示',
+        pending: '读取日程记录…',
+        conflict: '请先核对差异，再继续操作',
+        error: '原记录已保留，详情见下方提示',
+        private: '已连接同步服务 · 公开快照只读',
+        browser: '保存在当前浏览器，与今日入口共用',
       }[mode];
+    const builtin = get('vitaflow-builtin');
+    if (builtin) builtin.hidden = !(mode === 'private' || mode === 'conflict' || mode === 'error');
   }
 
   function vita() {
@@ -160,39 +162,55 @@
     root.classList.add('hub-native-enhanced');
 
     if (!get('hub-native-vita-mode')) {
+      const row = make('div', 'hub-native-status-row');
+      row.id = 'hub-native-vita-status';
+      row.setAttribute('role', 'status');
+      row.setAttribute('aria-live', 'polite');
       const badge = make('div', 'hub-native-mode');
       badge.id = 'hub-native-vita-mode';
-      badge.setAttribute('role', 'status');
-      badge.setAttribute('aria-live', 'polite');
       badge.appendChild(make('strong'));
       badge.appendChild(make('span'));
+      row.appendChild(badge);
       const status = get('vitaflow-status');
-      workspace.insertBefore(badge, status || root);
+      if (status) row.appendChild(status);
+      const nav = workspace.querySelector('.vitaflow-navigation');
+      if (nav?.parentNode === workspace) workspace.insertBefore(row, nav.nextSibling);
+      else if (status?.parentNode === workspace) status.parentNode.insertBefore(row, status);
+      else workspace.insertBefore(row, root);
+    }
+    const statusRow = get('hub-native-vita-status');
+    if (statusRow) {
+      const status = get('vitaflow-status');
+      if (status && status.parentNode !== statusRow) statusRow.appendChild(status);
     }
     // Put the operational workspace ahead of all independent reference projections.
-    after(root, get('vitaflow-status') || get('hub-native-vita-mode'));
+    after(root, statusRow || get('vitaflow-status') || get('hub-native-vita-mode'));
     let referenceAnchor = root;
+    let firstReference = null;
     for (const [id, wrapper, title, note] of [
-      ['public-vita', 'hub-native-public-vita', '公开快照', '只读 · 与操作区记录分开'],
-      ['diary-todos', 'hub-native-diary-todos', '日记待办参考', '展开查看与逐项导入'],
-      ['knowledge-energy', 'hub-native-energy-reference', '日记精力参考', '只读 · 不覆盖手动评分'],
+      ['public-vita', 'hub-native-public-vita', '公开快照', '只读参考'],
+      ['diary-todos', 'hub-native-diary-todos', '日记待办', '只读参考 · 可逐项导入日程'],
+      ['knowledge-energy', 'hub-native-energy-reference', '日记精力', '只读参考 · 不覆盖手动评分'],
     ]) {
       const details = disclosure(get(id), wrapper, title, note);
       if (details) {
         after(details, referenceAnchor);
         referenceAnchor = details;
+        if (!firstReference) firstReference = details;
+      }
+    }
+    if (firstReference) {
+      let heading = get('hub-native-vita-reference-title');
+      if (!heading) {
+        heading = make('h3', 'hub-native-group-title', '只读参考与同步');
+        heading.id = 'hub-native-vita-reference-title';
+      }
+      if (heading.parentNode !== firstReference.parentNode || heading.nextElementSibling !== firstReference) {
+        firstReference.parentNode.insertBefore(heading, firstReference);
       }
     }
     const connection = workspace.querySelector('.vitaflow-connection');
     if (connection && connection !== workspace.lastElementChild) workspace.appendChild(connection);
-    const source = get('vitaflow-source');
-    if (connection && source && source.parentNode !== connection) {
-      source.classList.add('hub-native-source-detail');
-      connection.insertBefore(
-        source,
-        connection.querySelector('summary')?.nextSibling || connection.firstChild
-      );
-    }
 
     if (!main.dataset.hubOrganized) {
       main.dataset.hubOrganized = 'true';
@@ -217,26 +235,52 @@
         if (node?.parentNode === main) main.insertBefore(node, first);
       }
       root.querySelector('.app-header')?.classList.add('hub-native-duplicate-heading');
+      const toolNodes = [];
+      const collectFold = (section, id, title, note) => {
+        const folded = foldContent(section, id, title, note);
+        if (folded) toolNodes.push(folded);
+        return folded;
+      };
       const stats = main.querySelector('.stats-grid');
-      if (stats) foldContent(stats, 'hub-native-vita-statistics', '累计记录与打卡', '历史统计');
+      if (stats) collectFold(stats, 'hub-native-vita-statistics', '累计记录与打卡', '历史统计');
       const kanban = root.querySelector('#todoKanbanPending')?.closest('.responsive-grid')?.parentNode;
-      if (kanban) foldContent(kanban, 'hub-native-vita-kanban', '全部待办看板', '未完成与已完成');
+      if (kanban) collectFold(kanban, 'hub-native-vita-kanban', '全部待办看板', '未完成与已完成');
       const trends = root.querySelector('#energyTrends');
-      if (trends) foldContent(trends, 'hub-native-vita-trends', '精力趋势分析', '按日期回看');
+      if (trends) foldContent(trends, 'hub-native-vita-trends', '状态趋势分析', '按日期回看');
       const emotions = root.querySelector('#emotionBoard')?.closest('.emotion-layout')?.parentNode;
-      if (emotions) foldContent(emotions, 'hub-native-vita-emotions', '情绪状态与波动记录');
+      if (emotions) collectFold(emotions, 'hub-native-vita-emotions', '情绪状态与波动记录', '月历与诱因');
       const goals = main.querySelector('.goal-section');
-      if (goals) foldContent(goals, 'hub-native-vita-goals', '目标拆解');
+      if (goals) collectFold(goals, 'hub-native-vita-goals', '目标拆解', '启动清单');
       for (const [index, section] of Array.from(main.querySelectorAll(':scope > .media-section'))
         .filter((node) => node !== creative)
         .entries()) {
         const title = section.querySelector('.panel-title')?.textContent?.trim() || '创作工具';
-        foldContent(section, 'hub-native-vita-media-' + index, title);
+        collectFold(section, 'hub-native-vita-media-' + index, title);
       }
       const pomodoro = root.querySelector('#pomodoroGrid')?.parentNode;
-      if (pomodoro) foldContent(pomodoro, 'hub-native-vita-pomodoro', '番茄钟与专注记录');
+      if (pomodoro) collectFold(pomodoro, 'hub-native-vita-pomodoro', '番茄钟与专注记录', '按需展开');
       const review = root.querySelector('#reviewList')?.parentNode;
-      if (review) foldContent(review, 'hub-native-vita-review', '每周复盘');
+      if (review) collectFold(review, 'hub-native-vita-review', '每周复盘', '按需展开');
+      const dataTools = main.querySelector('.data-tools');
+      if (dataTools && !dataTools.classList.contains('hub-native-tool-inline')) {
+        dataTools.classList.add('hub-native-tool-inline');
+        toolNodes.push(dataTools);
+      }
+      if (toolNodes.length && !get('hub-native-vita-tools')) {
+        const toolsTitle = make('h3', 'hub-native-group-title', '更多记录与工具');
+        toolsTitle.id = 'hub-native-vita-tools-title';
+        const toolsGrid = make('div', 'hub-native-tool-grid');
+        toolsGrid.id = 'hub-native-vita-tools';
+        const anchor = get('hub-native-vita-trends')?.parentNode || trends || creative;
+        if (anchor?.parentNode) {
+          anchor.parentNode.insertBefore(toolsTitle, anchor.nextSibling);
+          toolsTitle.parentNode.insertBefore(toolsGrid, toolsTitle.nextSibling);
+        } else {
+          main.appendChild(toolsTitle);
+          main.appendChild(toolsGrid);
+        }
+        for (const node of toolNodes) if (node) toolsGrid.appendChild(node);
+      }
       main.addEventListener(
         'toggle',
         (event) => {

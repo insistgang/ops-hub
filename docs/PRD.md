@@ -13,7 +13,7 @@
    - 本地真源（`data/*.json`、`data/private/`、口令配置）严格 `git-ignore`。
    - 公开产物（`data/public/`）经 `scripts/sanitize_public.py` 白名单裁剪、人物代号化、私网 IP 掩码与残余敏感词阻断校验后方可提交发布。
    - Career-Copilot 与 `~/Documents/knowledge` 均为单向只读上游，Ops-Hub 绝不回写上游真源。
-4. **🛠️ 双端自动对齐发布**：macOS 原生 `launchd` 每日 09:00 / 21:00 执行 `scripts/sync_all.py`，依次完成「探针采集 + GitHub 推送 → 阿里云独立目录发布与 MD5 校验 → 日记消费入账 → 线上核验」，消除双站分叉与备份堆积。
+4. **🛠️ 双端自动对齐发布**：macOS 原生 `launchd` 每日 09:00 / 21:00 执行 `scripts/sync_all.py`，依次完成「探针采集 + GitHub 推送 → 阿里云独立目录发布与 MD5 校验 → 账本线上只读核验（不自动发布）→ 助手聊天双向同步 → 线上核验与同步服务核对」。线上财务账本由私有仓 `insistgang/financial-dashboard` 的 GitHub Actions 自动发布，避免两套流水线互相覆盖。
 
 ---
 

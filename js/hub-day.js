@@ -191,7 +191,7 @@
       const route = getRoute();
       const bar = $('day-context');
       const isReader = route === 'reader';
-      const show = isReader || route === 'finance' || route === 'vitaflow';
+      const show = isReader || route === 'finance';
       bar.hidden = !show;
       if (show) {
         const kind = isReader ? getSection() : route;

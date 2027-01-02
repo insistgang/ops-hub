@@ -44,22 +44,22 @@
             <button type="button" class="account-card" onclick="openDetail('physical')">
                 <span class="account-title">精力状态</span>
                 <span class="account-score" id="physicalScore">—</span>
-                <span class="trend-badge">按记录计算</span>
+                <span class="trend-badge" id="physicalTrendBadge">尚未记录</span>
             </button>
             <button type="button" class="account-card" onclick="openDetail('emotional')">
                 <span class="account-title">情绪状态</span>
                 <span class="account-score" id="emotionalScore">—</span>
-                <span class="trend-badge">按记录计算</span>
+                <span class="trend-badge" id="emotionalTrendBadge">尚未记录</span>
             </button>
             <button type="button" class="account-card" onclick="openDetail('focus')">
                 <span class="account-title">专注状态</span>
                 <span class="account-score" id="focusScore">—</span>
-                <span class="trend-badge">按记录计算</span>
+                <span class="trend-badge" id="focusTrendBadge">尚未记录</span>
             </button>
             <button type="button" class="account-card" onclick="openDetail('meaning')">
                 <span class="account-title">主线推进</span>
                 <span class="account-score" id="meaningScore">—</span>
-                <span class="trend-badge">按记录计算</span>
+                <span class="trend-badge" id="meaningTrendBadge">尚未记录</span>
             </button>
         </div>
 
@@ -85,7 +85,7 @@
                         <button class="account-add-btn" data-account="meaning" onclick="selectAddAccount('meaning')">推进</button>
                     </div>
                     <div class="todo-input-group">
-                        <input type="text" id="todoInput" aria-label="待办内容" placeholder="输入今日待办...">
+                        <input type="text" id="todoInput" aria-label="待办内容" placeholder="输入当天待办...">
                         <button class="add-btn" onclick="addTodo()">添加</button>
                     </div>
                 </div>

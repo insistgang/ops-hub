@@ -260,12 +260,15 @@ html:not(.dark) .today-feedback { color:#92400e; }
 @media (prefers-reduced-motion:reduce) { .today-links button { transition:none; } }
 
 /* Complete VitaFlow workspace */
-.vitaflow-heading, .vitaflow-actions, .vitaflow-navigation { display:flex; align-items:center; gap:.6rem; }
+.vitaflow-heading, .vitaflow-actions, .vitaflow-navigation { display:flex; align-items:center; gap:.5rem; }
 .vitaflow-heading { justify-content:space-between; flex-wrap:wrap; gap:1rem; }
 .vitaflow-actions { flex-wrap:wrap; }
-.vitaflow-actions :is(button,a), .vitaflow-navigation button { border:1px solid #3f3f46; border-radius:.55rem; padding:.5rem .7rem; font-size:.8rem; color:#d4d4d8; background:#20202a; }
-.vitaflow-navigation { margin-top:1rem; flex-wrap:wrap; }
+.vitaflow-actions :is(button,a), .vitaflow-navigation button { border:1px solid #3f3f46; border-radius:.55rem; padding:.45rem .7rem; font-size:.8rem; color:#d4d4d8; background:#20202a; }
+.vitaflow-actions :is(button,a)[hidden] { display:none; }
+.vitaflow-actions #vitaflow-enable-bridge { border-color:var(--ops-accent,#818cf8); color:var(--ops-accent,#c7d2fe); }
+.vitaflow-navigation { margin-top:.8rem; flex-wrap:wrap; }
 .vitaflow-navigation button:disabled { opacity:.5; cursor:wait; }
+.vitaflow-navigation button.active { background:var(--ops-accent,#6366f1); border-color:var(--ops-accent,#6366f1); color:var(--ops-accent-contrast,#fff); }
 .vitaflow-navigation button:focus-visible, .vitaflow-actions :is(button,a):focus-visible { outline:2px solid #818cf8; outline-offset:3px; }
 .vitaflow-connection { margin-top:1rem; border-top:1px solid #3f3f46; padding-top:.8rem; }
 .vitaflow-connection summary { cursor:pointer; color:#a1a1aa; font-size:.8rem; }
@@ -274,6 +277,7 @@ html:not(.dark) .today-feedback { color:#92400e; }
 .vitaflow-connection-fields input { display:block; width:100%; min-width:0; margin-top:.3rem; padding:.65rem; border:1px solid #52525b; border-radius:.55rem; color:#fafafa; background:#18181b; }
 .vitaflow-connection-fields button { padding:.65rem .9rem; border-radius:.55rem; color:white; background:#047857; font-size:.8rem; }
 html:not(.dark) .vitaflow-actions :is(button,a), html:not(.dark) .vitaflow-navigation button { background:#fafafa; color:#27272a; border-color:#d4d4d8; }
+html:not(.dark) .vitaflow-navigation button.active { background:var(--ops-accent,#4f46e5); border-color:var(--ops-accent,#4f46e5); color:var(--ops-accent-contrast,#fff); }
 html:not(.dark) .vitaflow-connection { border-color:#e4e4e7; }
 html:not(.dark) .vitaflow-connection :is(summary,label) { color:#52525b; }
 html:not(.dark) .vitaflow-connection-fields input { background:#fff; color:#18181b; border-color:#d4d4d8; }
@@ -312,7 +316,7 @@ html:not(.dark) .vitaflow-connection-fields input { background:#fff; color:#1818
 .vita-summary-todos li { display:flex; align-items:center; gap:.75rem; padding:.6rem .2rem; border-bottom:1px solid var(--ops-border,#3f3f46); }
 .vita-summary-actions { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:.7rem; font-size:.8rem; color:var(--ops-accent,#a5b4fc); }
 .vitaflow-heading h3 { font-size:1.2rem; font-weight:750; color:var(--ops-text,#f4f4f5); }
-.vitaflow-navigation { position:sticky; top:64px; z-index:30; padding:.65rem 0; background:var(--ops-page,#090a0f); border-bottom:1px solid var(--ops-border,#3f3f46); }
+.vitaflow-navigation { position:sticky; top:var(--hq-header,64px); z-index:30; padding:.45rem 0; background:var(--hq-wall,var(--ops-page)); border-bottom:1px solid var(--ops-border,#3f3f46); }
 #vitaflow-native { min-width:0; }
 #vitaflow-native :is(#energyOverview, #dailyPlan, #energyTrends, #creativeSpace) { scroll-margin-top:140px; }
 @media (max-width:640px) { #vitaflow-native :is(#energyOverview, #dailyPlan, #energyTrends, #creativeSpace) { scroll-margin-top:190px; } }

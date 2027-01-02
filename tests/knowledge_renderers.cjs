@@ -11,6 +11,10 @@ function node(tag) {
     tag, className: '', textContent: '', hidden: false, title: '',
     children: [], style: {},
     appendChild(child) { this.children.push(child); return child; },
+    querySelector(selector) {
+      if (!selector.startsWith('.')) return null;
+      return this.children.find(child => String(child.className).split(/\s+/).includes(selector.slice(1))) || null;
+    },
     classList: { add() {}, remove() {}, toggle() {} },
   };
 }
@@ -159,6 +163,37 @@ test('日记状态作为账户参考展示日期与原始分数，不写入手�
   assert.match(flatten(store.physicalScore.parentElement), /日记整体精力.*7\/10.*2026-11-07/);
   assert.equal(store.meaningScore.parentElement.children.length, 0, '没有对应日记指标的推进账户不应被推断');
   for (const id of ['physicalScore', 'emotionalScore', 'focusScore', 'meaningScore']) assert.equal(store[id].textContent, '手动 6');
+});
+
+test('无手动评分时四维卡只读回退到最近日记分数并标注来源日期', () => {
+  const ids = ['knowledge-energy', 'knowledge-energy-label', 'knowledge-energy-rows',
+    'knowledge-energy-extra', 'knowledge-energy-source', 'physicalScore', 'emotionalScore', 'focusScore', 'meaningScore'];
+  const { store, document } = makeDocument(ids);
+  for (const id of ['physicalScore', 'emotionalScore', 'focusScore', 'meaningScore']) {
+    const button = node('button');
+    const badge = node('span');
+    badge.className = 'trend-badge';
+    badge.textContent = '尚未记录';
+    button.appendChild(badge);
+    store[id].textContent = '—';
+    store[id].dataset = {};
+    store[id].parentElement = button;
+  }
+  const window = { __OPS_PUBLIC_ENERGY__: { days: [{ date: '2026-11-07', metrics: {
+    精力: { score: 7, scale: 10 }, 情绪: { score: 8, scale: 10 }, 专注: { score: 6, scale: 10 },
+  }, extra: {} }] }, addEventListener() {} };
+  vm.runInNewContext(read('knowledge-energy.js'), { document, window, location: { protocol: 'file:' }, Date, Math, Number });
+  assert.equal(store.physicalScore.textContent, '7/10');
+  assert.equal(store.physicalScore.dataset.source, 'diary');
+  assert.equal(store.emotionalScore.textContent, '8/10');
+  assert.equal(store.focusScore.textContent, '6/10');
+  assert.equal(store.physicalScore.parentElement.querySelector('.trend-badge').textContent, '日记参考 · 2026-11-07');
+  assert.equal(store.meaningScore.textContent, '—', '主线推进无日记对应指标，不得推断');
+  assert.equal(
+    store.physicalScore.parentElement.children.filter(child => child.className === 'diary-account-reference').length,
+    0,
+    '回退展示不应再重复追加日记参考行'
+  );
 });
 
 test('私有日记优先，缺少的评分不推断也不请求公开快照', () => {

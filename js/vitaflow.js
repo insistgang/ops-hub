@@ -11,6 +11,7 @@ function initVitaFlow() {
   const nodes = Object.fromEntries(ids.map(id => [id, document.getElementById('vitaflow-' + id)]));
   if (Object.values(nodes).some(node => !node) || nodes.native.dataset.opsHostBound) return;
   const bridgeEnable = document.getElementById('vitaflow-enable-bridge');
+  const todayButton = document.getElementById('vitaflow-today');
   nodes.native.dataset.opsHostBound = 'true';
   nodes.url.value = defaultCloudOrigin + '/';
   const navigation = Array.from(document.querySelectorAll('[data-vf-view]'));
@@ -50,19 +51,26 @@ function initVitaFlow() {
   }
 
   function status(message) { nodes.status.textContent = message + notice; }
+  function setActiveView(view) {
+    const mapped = ['physical', 'emotional', 'focus', 'meaning'].includes(view) ? 'energyOverview' : view;
+    navigation.forEach(button => {
+      const active = button.getAttribute('data-vf-view') === mapped;
+      button.classList?.toggle?.('active', active);
+      if (active) button.setAttribute?.('aria-current', 'page');
+      else button.removeAttribute?.('aria-current');
+    });
+  }
   function source() {
     let summary = { storage: 'browser', conflict: false };
     try { summary = native()?.getSummary(calendarDay()) || summary; } catch (_) {}
-    nodes.source.textContent = summary.error ? '记录读取异常，原数据已保留，请检查日程工作区。'
-      : summary.conflict ? (connectionKind === 'bridge' ? '本机与后台记录待核对，当前仍显示浏览器中的记录；部分内容公开只读。' : '本机与服务的数据待核对，当前仍显示浏览器中的记录。')
-      : summary.storage === 'server'
-      ? (connectionKind === 'bridge' ? '日程、待办与精力记录已连接本机后台同步；部分内容公开只读。' : '日程、待办与精力记录由私有同步服务维护，并与今日入口共用。')
-      : '日程、待办与精力记录保存在当前浏览器，并与今日入口共用。';
+    nodes.source.textContent = '安排日程，记录精力、专注、情绪与推进。';
+    if (nodes.builtin) nodes.builtin.hidden = !(summary.storage === 'server' || summary.conflict || summary.error);
     return summary;
   }
   function setTheme(theme) { native()?.setTheme(theme); }
   function activate(view = 'energyOverview', day) {
     if (!views.has(view)) return;
+    setActiveView(view);
     if (!native()?.isReady()) { pendingView = { view, day }; return; }
     native().activate(view, day);
   }
@@ -116,9 +124,16 @@ function initVitaFlow() {
 
   navigation.forEach(button => {
     button.disabled = !native()?.isReady();
-    button.addEventListener('click', () => activate(button.getAttribute('data-vf-view')));
+    button.addEventListener('click', () => {
+      const view = button.getAttribute('data-vf-view');
+      activate(view);
+    });
   });
   shortcuts.forEach(button => button.addEventListener('click', () => open(button.getAttribute('data-vita-view'))));
+  todayButton?.addEventListener('click', () => {
+    activate('dailyPlan', calendarDay());
+    status(connectionMessage || '已回到今天。');
+  });
   nodes.builtin.addEventListener('click', () => {
     cancelAutomaticConnection();
     bridgeOptedOut = true;
@@ -208,7 +223,7 @@ function initVitaFlow() {
 
   function permissionNotice() {
     if (bridgePermission === 'denied') status('本机网络权限已关闭，请在浏览器的网站设置中允许后启用后台同步。');
-    else status('日程与状态已就绪；本机后台同步需浏览器允许访问本机网络，可点击“启用本机后台同步”。');
+    else status('');
   }
 
   function applyBridgePermission() {
@@ -375,9 +390,10 @@ function initVitaFlow() {
   function ready() {
     if (!native()?.isReady()) return;
     navigation.forEach(button => { button.disabled = false; });
+    if (!readyHandled) setActiveView('energyOverview');
     source();
     setTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-    status(connectionMessage || '日程与状态已就绪，与今日入口共用记录。');
+    status(connectionMessage || '');
     if (!readyHandled) {
       readyHandled = true;
       void startInitialConnection();
@@ -389,13 +405,39 @@ function initVitaFlow() {
   window.addEventListener('ops:vitaflow-data', () => {
     const summary = source();
     if (hadConflict && !summary.conflict) {
-      connectionMessage = summary.storage === 'server' ? (connectionKind === 'bridge' ? '数据核对已完成，后台同步已连接；部分内容公开只读。' : '数据核对已完成，已连接私有同步服务。') : '数据核对已完成，继续使用浏览器记录。';
+      connectionMessage = summary.storage === 'server' ? (connectionKind === 'bridge' ? '数据核对已完成，后台同步已连接；公开快照只读。' : '数据核对已完成，已连接私有同步服务。') : '数据核对已完成，继续使用浏览器记录。';
       status(connectionMessage);
     }
     hadConflict = !!summary.conflict;
     if (summary.conflict || summary.storage === 'server') clearBridgeRetry();
     else if (connectionKind === 'bridge') scheduleBridgeRetry();
   });
+  let navSpyQueued = false;
+  function syncActiveViewFromScroll() {
+    if (navSpyQueued) return;
+    navSpyQueued = true;
+    const run = () => {
+      navSpyQueued = false;
+      const tab = document.getElementById('tab-vitaflow');
+      if (!tab || tab.classList?.contains?.('hidden')) return;
+      let current = 'energyOverview';
+      let nearest = Infinity;
+      for (const view of ['energyOverview', 'dailyPlan', 'creativeSpace', 'energyTrends']) {
+        const node = document.getElementById(view);
+        if (!node?.getBoundingClientRect) continue;
+        const distance = Math.abs(node.getBoundingClientRect().top - 160);
+        if (distance < nearest) {
+          nearest = distance;
+          current = view;
+        }
+      }
+      if (nearest === Infinity) return;
+      setActiveView(current);
+    };
+    if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(run);
+    else run();
+  }
+  window.addEventListener('scroll', syncActiveViewFromScroll, { passive: true });
   // 原生模块在宿主脚本之前加载，可能在监听器注册前就已就绪，
   // 这里等到 DOMContentLoaded 再补一次检查，避免状态行永远停在占位文案。
   function settle(attempt = 0) {

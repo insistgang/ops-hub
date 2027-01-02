@@ -319,7 +319,8 @@ test('collapsed historical summary extracts the date without echoing the long so
 
 test('today and operational tools precede independent read-only projections without replacing controls', () => {
   const app = setup();
-  assert.equal(app.get('vitaflow-status').nextElementSibling, app.get('vitaflow-native'));
+  assert.equal(app.get('vitaflow-status').parentNode, app.get('hub-native-vita-status'));
+  assert.equal(app.get('hub-native-vita-status').nextElementSibling, app.get('vitaflow-native'));
   assert.deepEqual(
     app.main.children.slice(0, 5).map((node) => node.id || node.className),
     ['dailyPlan', 'row-split', 'energyOverview', 'accounts-grid', 'creativeSpace']
@@ -332,7 +333,7 @@ test('today and operational tools precede independent read-only projections with
   assert.equal(app.get('hub-native-public-vita').open, false);
   assert.equal(app.publicRow.textContent, 'public-reference-unchanged');
   assert.equal(app.get('tab-vitaflow').lastElementChild, app.connection);
-  assert.equal(app.sourceNote.parentNode, app.connection);
+  assert.notEqual(app.sourceNote.parentNode, app.connection);
   assert.equal(app.sourceNote.textContent, '原日程来源说明');
   assert.equal(app.key.value, 'secret-must-not-be-read');
   assert.equal(app.calendarPanel.parentNode, app.get('hub-native-vita-calendar'));
@@ -354,6 +355,10 @@ test('secondary tools fold while navigation targets and chart nodes remain intac
   assert.ok(reviewFold, 'review section must be foldable');
   assert.equal(app.get('reviewList').closest('details'), reviewFold);
   assert.equal(reviewFold.open, false);
+  assert.equal(emotionsFold.parentNode, app.get('hub-native-vita-tools'));
+  assert.equal(reviewFold.parentNode, app.get('hub-native-vita-tools'));
+  assert.equal(app.get('hub-native-vita-statistics').parentNode, app.get('hub-native-vita-tools'));
+  assert.equal(app.get('hub-native-vita-tools').parentNode, app.main);
   reviewFold.open = true;
   assert.equal(app.get('reviewList').closest('details').open, true);
   let resizes = 0;
@@ -368,13 +373,13 @@ test('secondary tools fold while navigation targets and chart nodes remain intac
 test('browser, private, conflict and error modes stay distinct without reading credentials or storage', () => {
   const app = setup();
   const badge = app.get('hub-native-vita-mode');
-  assert.match(badge.textContent, /本浏览器记录.*可操作/);
+  assert.match(badge.textContent, /本浏览器记录.*保存在当前浏览器/);
   app.summary.storage = 'server';
   app.emit('ops:vitaflow-data');
-  assert.match(badge.textContent, /私有同步记录.*公开快照/);
+  assert.match(badge.textContent, /私有同步记录.*公开快照只读/);
   app.summary.conflict = true;
   app.emit('ops:vitaflow-data');
-  assert.match(badge.textContent, /同步差异待核对.*先.*核对/);
+  assert.match(badge.textContent, /同步差异待核对.*先核对差异/);
   app.summary.conflict = false;
   app.summary.error = 'source error';
   app.emit('ops:vitaflow-data');
